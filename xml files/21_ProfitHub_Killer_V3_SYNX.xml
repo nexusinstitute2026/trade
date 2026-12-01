@@ -1,0 +1,797 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="phwf_v_stake">Stake</variable>
+    <variable id="phwf_v_total">Total Profit</variable>
+    <variable id="phwf_v_tp">Take Profit ($)</variable>
+    <variable id="phwf_v_trade">Trade Stake</variable>
+    <variable id="phwf_v_tpc">Take Profit per Contract (%)</variable>
+    <variable id="phwf_v_sl">Stop Loss ($)</variable>
+    <variable id="phwf_v_inrec">In Recovery</variable>
+    <variable id="phwf_v_rec">Recovery Stake</variable>
+    <variable id="phwf_v_msg">Notify Message</variable>
+    <variable id="phwf_v_mart">Martingale</variable>
+  </variables>
+  <block type="trade_definition" id="phwf_td" deletable="false" x="0" y="0">
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_definition_market" id="phwf_mk" deletable="false" movable="false">
+        <field name="MARKET_LIST">synthetic_index</field>
+        <field name="SUBMARKET_LIST">random_index</field>
+        <field name="SYMBOL_LIST">1HZ100V</field>
+        <field name="VIRTUAL_HOOK">FALSE</field>
+        <field name="VIRTUAL_HOOK_SETTINGS_BTN">⚙ Virtual Hook Settings</field>
+        <field name="VH_VIRTUAL_LOSSES">3</field>
+        <field name="VH_REAL_WINS">1</field>
+        <next>
+          <block type="trade_definition_tradetype" id="phwf_tt" deletable="false" movable="false">
+            <field name="TRADETYPECAT_LIST">accumulator</field>
+            <field name="TRADETYPE_LIST">accumulator</field>
+            <next>
+              <block type="trade_definition_contracttype" id="phwf_ct" deletable="false" movable="false">
+                <field name="TYPE_LIST">ACCU</field>
+                <next>
+                  <block type="trade_definition_candleinterval" id="phwf_ci" deletable="false" movable="false">
+                    <field name="CANDLEINTERVAL_LIST">60</field>
+                    <next>
+                      <block type="trade_definition_restartbuysell" id="phwf_rb" deletable="false" movable="false">
+                        <field name="TIME_MACHINE_ENABLED">TRUE</field>
+                        <next>
+                          <block type="trade_definition_restartonerror" id="phwf_re" deletable="false" movable="false">
+                            <field name="RESTARTONERROR">TRUE</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="INITIALIZATION">
+      <block type="variables_set" id="phwf_i01">
+        <field name="VAR" id="phwf_v_stake">Stake</field>
+        <value name="VALUE">
+          <block type="math_number" id="phwf_i01n">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="phwf_i02">
+            <field name="VAR" id="phwf_v_tp">Take Profit ($)</field>
+            <value name="VALUE">
+              <block type="math_number" id="phwf_i02n">
+                <field name="NUM">5</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="phwf_i03">
+                <field name="VAR" id="phwf_v_tpc">Take Profit per Contract (%)</field>
+                <value name="VALUE">
+                  <block type="math_number" id="phwf_i03n">
+                    <field name="NUM">10</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="phwf_i04">
+                    <field name="VAR" id="phwf_v_sl">Stop Loss ($)</field>
+                    <value name="VALUE">
+                      <block type="math_number" id="phwf_i04n">
+                        <field name="NUM">10</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="phwf_i05">
+                        <field name="VAR" id="phwf_v_mart">Martingale</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="phwf_i05n">
+                            <field name="NUM">3</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="phwf_i06" collapsed="true">
+                            <field name="VAR" id="phwf_v_total">Total Profit</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="phwf_i06n">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="phwf_i07" collapsed="true">
+                                <field name="VAR" id="phwf_v_inrec">In Recovery</field>
+                                <value name="VALUE">
+                                  <block type="logic_boolean" id="phwf_i07n">
+                                    <field name="BOOL">FALSE</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="phwf_i08" collapsed="true">
+                                    <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="phwf_i08n">
+                                        <field name="VAR" id="phwf_v_stake">Stake</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="variables_set" id="phwf_i09" collapsed="true">
+                                        <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="phwf_i09n">
+                                            <field name="VAR" id="phwf_v_stake">Stake</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="ph_notify_pro" id="phwf_i10" collapsed="true">
+                                            <field name="NOTIFICATION_TYPE">info</field>
+                                            <field name="NOTIFICATION_SOUND">silent</field>
+                                            <value name="MESSAGE">
+                                              <shadow type="text" id="phwf_i10s">
+                                                <field name="TEXT">Bot Started!</field>
+                                              </shadow>
+                                              <block type="text" id="phwf_i10t">
+                                                <field name="TEXT">Bot Started! Accumulator at 5 percent growth, Over 2 recovery armed.</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="ph_notify_pro" id="i}_Z:%;DG0G/M)Dc}rg2" collapsed="true">
+                                                <field name="NOTIFICATION_TYPE">info</field>
+                                                <field name="NOTIFICATION_SOUND">silent</field>
+                                                <value name="MESSAGE">
+                                                  <shadow type="text" id="phwf_i10s">
+                                                    <field name="TEXT">Bot Started!</field>
+                                                  </shadow>
+                                                  <block type="text" id="K)mX:w|i$#k7l-t?C~mt">
+                                                    <field name="TEXT">COURTESY OF ProfitHub - SRI LANKAN BEST DERIV BOTS (Telegram: @profithublk) (WhatsApp: +94779558422)</field>
+                                                  </block>
+                                                </value>
+                                                <next>
+                                                  <block type="ph_notify_pro" id="a_VCn=CIPH2Dcq`umO0Y" collapsed="true">
+                                                    <field name="NOTIFICATION_TYPE">error</field>
+                                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                                    <value name="MESSAGE">
+                                                      <shadow type="text" id="phwf_i10s">
+                                                        <field name="TEXT">Bot Started!</field>
+                                                      </shadow>
+                                                      <block type="text" id="c}#!7vhzUMhDKYgl*6QY">
+                                                        <field name="TEXT">You should never trade with borrowed money or money you cannot afford to lose.</field>
+                                                      </block>
+                                                    </value>
+                                                    <next>
+                                                      <block type="notify_telegram" id="wYMagO=G9pT?/t.^`k0Y" collapsed="true">
+                                                        <value name="TELEGRAM_ACCESS_TOKEN">
+                                                          <shadow type="text" id="oyWvkIo;5tTytqnR/p!K">
+                                                            <field name="TEXT">7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE</field>
+                                                          </shadow>
+                                                        </value>
+                                                        <value name="TELEGRAM_CHAT_ID">
+                                                          <shadow type="text" id="kLaS]ra1F+UcGF$g^]|N">
+                                                            <field name="TEXT">7834674294</field>
+                                                          </shadow>
+                                                        </value>
+                                                        <value name="TELEGRAM_MESSAGE">
+                                                          <shadow type="text" id="+h#[ZnCYO/cVD-/1Lk4h">
+                                                            <field name="TEXT">FREE BOT Killer V3 Synx Started!</field>
+                                                          </shadow>
+                                                        </value>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="SUBMARKET">
+      <block type="trade_definition_accumulator" id="phwf_accu">
+        <field name="GROWTHRATE_LIST">0.01</field>
+        <value name="AMOUNT">
+          <shadow type="math_number_positive" id="phwf_accu_s">
+            <field name="NUM">1</field>
+          </shadow>
+          <block type="variables_get" id="phwf_accu_a" collapsed="true">
+            <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+          </block>
+        </value>
+        <statement name="ACCUMULATOR_PARAMS">
+          <block type="accumulator_take_profit" id="phwf_accu_tp" collapsed="true">
+            <value name="AMOUNT">
+              <shadow type="math_number" id="phwf_accu_tps">
+                <field name="NUM">1</field>
+              </shadow>
+              <block type="math_arithmetic" id="phwf_accu_tpm" collapsed="true">
+                <field name="OP">MULTIPLY</field>
+                <value name="A">
+                  <shadow type="math_number" id="phwf_accu_tpma">
+                    <field name="NUM">1</field>
+                  </shadow>
+                  <block type="variables_get" id="phwf_accu_tpav">
+                    <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <shadow type="math_number" id="phwf_accu_tpmb">
+                    <field name="NUM">1</field>
+                  </shadow>
+                  <block type="math_arithmetic" id="phwf_accu_tpd" collapsed="true">
+                    <field name="OP">DIVIDE</field>
+                    <value name="A">
+                      <shadow type="math_number" id="phwf_accu_tpda">
+                        <field name="NUM">1</field>
+                      </shadow>
+                      <block type="variables_get" id="phwf_accu_tpdav" collapsed="true">
+                        <field name="VAR" id="phwf_v_tpc">Take Profit per Contract (%)</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <shadow type="math_number" id="phwf_accu_tpdb">
+                        <field name="NUM">100</field>
+                      </shadow>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="after_purchase" id="phwf_ap" collapsed="true" deletable="false" x="714" y="0">
+    <statement name="AFTERPURCHASE_STACK">
+      <block type="variables_set" id="phwf_ap01" collapsed="true">
+        <field name="VAR" id="phwf_v_total">Total Profit</field>
+        <value name="VALUE">
+          <block type="math_arithmetic" id="phwf_ap02" collapsed="true">
+            <field name="OP">ADD</field>
+            <value name="A">
+              <shadow type="math_number" id="phwf_ap02a">
+                <field name="NUM">0</field>
+              </shadow>
+              <block type="variables_get" id="phwf_ap03">
+                <field name="VAR" id="phwf_v_total">Total Profit</field>
+              </block>
+            </value>
+            <value name="B">
+              <shadow type="math_number" id="phwf_ap02b">
+                <field name="NUM">0</field>
+              </shadow>
+              <block type="read_details" id="phwf_ap04">
+                <field name="DETAIL_INDEX">4</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="controls_if" id="phwf_ap05" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="contract_check_result" id="phwf_ap06" collapsed="true">
+                <field name="CHECK_RESULT">win</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="controls_if" id="phwf_ap07" collapsed="true">
+                <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                <value name="IF0">
+                  <block type="logic_compare" id="phwf_ap08" collapsed="true">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="variables_get" id="phwf_ap09">
+                        <field name="VAR" id="phwf_v_inrec">In Recovery</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_boolean" id="phwf_ap10">
+                        <field name="BOOL">TRUE</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="variables_set" id="phwf_ap11" collapsed="true">
+                    <field name="VAR" id="phwf_v_inrec">In Recovery</field>
+                    <value name="VALUE">
+                      <block type="logic_boolean" id="phwf_ap12">
+                        <field name="BOOL">FALSE</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="phwf_ap13" collapsed="true">
+                        <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="phwf_ap14">
+                            <field name="VAR" id="phwf_v_stake">Stake</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="phwf_ap15" collapsed="true">
+                            <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="phwf_ap16">
+                                <field name="VAR" id="phwf_v_stake">Stake</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_join" id="phwf_ap17" collapsed="true">
+                                <field name="VARIABLE" id="phwf_v_msg">Notify Message</field>
+                                <statement name="STACK">
+                                  <block type="text_statement" id="phwf_ap18" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="phwf_ap18s">
+                                        <field name="TEXT">Recovery Won! Back to Accumulator. Total profit: </field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="phwf_ap19" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="phwf_ap19s">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="variables_get" id="phwf_ap20">
+                                            <field name="VAR" id="phwf_v_total">Total Profit</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </statement>
+                                <next>
+                                  <block type="ph_notify_pro" id="phwf_ap21" collapsed="true">
+                                    <field name="NOTIFICATION_TYPE">success</field>
+                                    <field name="NOTIFICATION_SOUND">earned-money</field>
+                                    <value name="MESSAGE">
+                                      <shadow type="text" id="phwf_ap21s">
+                                        <field name="TEXT">Recovery Won!</field>
+                                      </shadow>
+                                      <block type="variables_get" id="phwf_ap22">
+                                        <field name="VAR" id="phwf_v_msg">Notify Message</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <statement name="ELSE">
+                  <block type="variables_set" id="phwf_ap23" collapsed="true">
+                    <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+                    <value name="VALUE">
+                      <block type="variables_get" id="phwf_ap24">
+                        <field name="VAR" id="phwf_v_stake">Stake</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="text_join" id="phwf_ap25" collapsed="true">
+                        <field name="VARIABLE" id="phwf_v_msg">Notify Message</field>
+                        <statement name="STACK">
+                          <block type="text_statement" id="phwf_ap26" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="phwf_ap26s">
+                                <field name="TEXT">Contract Take Profit Hit! Total profit: </field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="phwf_ap27" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="phwf_ap27s">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="variables_get" id="phwf_ap28">
+                                    <field name="VAR" id="phwf_v_total">Total Profit</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="ph_notify_pro" id="phwf_ap29" collapsed="true">
+                            <field name="NOTIFICATION_TYPE">success</field>
+                            <field name="NOTIFICATION_SOUND">silent</field>
+                            <value name="MESSAGE">
+                              <shadow type="text" id="phwf_ap29s">
+                                <field name="TEXT">Contract Take Profit Hit!</field>
+                              </shadow>
+                              <block type="variables_get" id="phwf_ap30">
+                                <field name="VAR" id="phwf_v_msg">Notify Message</field>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="controls_if" id="phwf_ap31" collapsed="true">
+                <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                <value name="IF0">
+                  <block type="logic_compare" id="phwf_ap32" collapsed="true">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="variables_get" id="phwf_ap33">
+                        <field name="VAR" id="phwf_v_inrec">In Recovery</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_boolean" id="phwf_ap34" collapsed="true">
+                        <field name="BOOL">TRUE</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="variables_set" id="phwf_ap35" collapsed="true">
+                    <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                    <value name="VALUE">
+                      <block type="math_arithmetic" id="phwf_ap36" collapsed="true">
+                        <field name="OP">MULTIPLY</field>
+                        <value name="A">
+                          <shadow type="math_number" id="phwf_ap36a">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="phwf_ap37">
+                            <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <shadow type="math_number" id="phwf_ap36b">
+                            <field name="NUM">3</field>
+                          </shadow>
+                          <block type="variables_get" id="phwf_ap36v">
+                            <field name="VAR" id="phwf_v_mart">Martingale</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="phwf_ap38" collapsed="true">
+                        <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="phwf_ap39">
+                            <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="text_join" id="phwf_ap40" collapsed="true">
+                            <field name="VARIABLE" id="phwf_v_msg">Notify Message</field>
+                            <statement name="STACK">
+                              <block type="text_statement" id="phwf_ap41" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="phwf_ap41s">
+                                    <field name="TEXT">Recovery Lost! Next Over 2 stake: </field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="phwf_ap42" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="phwf_ap42s">
+                                        <field name="TEXT"></field>
+                                      </shadow>
+                                      <block type="variables_get" id="phwf_ap43">
+                                        <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </statement>
+                            <next>
+                              <block type="ph_notify_pro" id="phwf_ap44" collapsed="true">
+                                <field name="NOTIFICATION_TYPE">warn</field>
+                                <field name="NOTIFICATION_SOUND">silent</field>
+                                <value name="MESSAGE">
+                                  <shadow type="text" id="phwf_ap44s">
+                                    <field name="TEXT">Recovery Lost!</field>
+                                  </shadow>
+                                  <block type="variables_get" id="phwf_ap45">
+                                    <field name="VAR" id="phwf_v_msg">Notify Message</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <statement name="ELSE">
+                  <block type="variables_set" id="phwf_ap46" collapsed="true">
+                    <field name="VAR" id="phwf_v_inrec">In Recovery</field>
+                    <value name="VALUE">
+                      <block type="logic_boolean" id="phwf_ap47">
+                        <field name="BOOL">TRUE</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="phwf_ap48" collapsed="true">
+                        <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                        <value name="VALUE">
+                          <block type="math_arithmetic" id="phwf_ap49" collapsed="true">
+                            <field name="OP">MULTIPLY</field>
+                            <value name="A">
+                              <shadow type="math_number" id="phwf_ap49a">
+                                <field name="NUM">1</field>
+                              </shadow>
+                              <block type="variables_get" id="phwf_ap49v">
+                                <field name="VAR" id="phwf_v_stake">Stake</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <shadow type="math_number" id="phwf_ap49b">
+                                <field name="NUM">3</field>
+                              </shadow>
+                              <block type="variables_get" id="phwf_ap49w">
+                                <field name="VAR" id="phwf_v_mart">Martingale</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="phwf_ap50" collapsed="true">
+                            <field name="VAR" id="phwf_v_trade">Trade Stake</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="phwf_ap51">
+                                <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_join" id="phwf_ap52" collapsed="true">
+                                <field name="VARIABLE" id="phwf_v_msg">Notify Message</field>
+                                <statement name="STACK">
+                                  <block type="text_statement" id="phwf_ap53" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="phwf_ap53s">
+                                        <field name="TEXT">Accumulator Lost! Starting Over 2 Recovery at stake: </field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="phwf_ap54" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="phwf_ap54s">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="variables_get" id="phwf_ap55">
+                                            <field name="VAR" id="phwf_v_rec">Recovery Stake</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </statement>
+                                <next>
+                                  <block type="ph_notify_pro" id="phwf_ap56" collapsed="true">
+                                    <field name="NOTIFICATION_TYPE">warn</field>
+                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                    <value name="MESSAGE">
+                                      <shadow type="text" id="phwf_ap56s">
+                                        <field name="TEXT">Accumulator Lost!</field>
+                                      </shadow>
+                                      <block type="variables_get" id="phwf_ap57">
+                                        <field name="VAR" id="phwf_v_msg">Notify Message</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+            <next>
+              <block type="controls_if" id="phwf_ap58" collapsed="true">
+                <mutation xmlns="http://www.w3.org/1999/xhtml" elseif="1" else="1"></mutation>
+                <value name="IF0">
+                  <block type="logic_compare" id="phwf_ap59" collapsed="true">
+                    <field name="OP">GTE</field>
+                    <value name="A">
+                      <block type="variables_get" id="phwf_ap60">
+                        <field name="VAR" id="phwf_v_total">Total Profit</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="variables_get" id="phwf_ap61">
+                        <field name="VAR" id="phwf_v_tp">Take Profit ($)</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="text_join" id="phwf_ap62" collapsed="true">
+                    <field name="VARIABLE" id="phwf_v_msg">Notify Message</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="phwf_ap63" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="phwf_ap63s">
+                            <field name="TEXT">Take Profit Hit! Bot Stopped. Total profit: </field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="phwf_ap64" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="phwf_ap64s">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="phwf_ap65">
+                                <field name="VAR" id="phwf_v_total">Total Profit</field>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="ph_notify_pro" id="phwf_ap66" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">success</field>
+                        <field name="NOTIFICATION_SOUND">job-done</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="phwf_ap66s">
+                            <field name="TEXT">Take Profit Hit!</field>
+                          </shadow>
+                          <block type="variables_get" id="phwf_ap67">
+                            <field name="VAR" id="phwf_v_msg">Notify Message</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <value name="IF1">
+                  <block type="logic_compare" id="phwf_ap68" collapsed="true">
+                    <field name="OP">LTE</field>
+                    <value name="A">
+                      <block type="variables_get" id="phwf_ap69">
+                        <field name="VAR" id="phwf_v_total">Total Profit</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_single" id="phwf_ap70" collapsed="true">
+                        <field name="OP">NEG</field>
+                        <value name="NUM">
+                          <shadow type="math_number" id="phwf_ap70s">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="phwf_ap71">
+                            <field name="VAR" id="phwf_v_sl">Stop Loss ($)</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO1">
+                  <block type="text_join" id="phwf_ap72" collapsed="true">
+                    <field name="VARIABLE" id="phwf_v_msg">Notify Message</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="phwf_ap73" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="phwf_ap73s">
+                            <field name="TEXT">Stop Loss Hit! Bot Stopped. Total profit: </field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="phwf_ap74" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="phwf_ap74s">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="phwf_ap75">
+                                <field name="VAR" id="phwf_v_total">Total Profit</field>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="ph_notify_pro" id="phwf_ap76" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">error</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="phwf_ap76s">
+                            <field name="TEXT">Stop Loss Hit!</field>
+                          </shadow>
+                          <block type="variables_get" id="phwf_ap77">
+                            <field name="VAR" id="phwf_v_msg">Notify Message</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <statement name="ELSE">
+                  <block type="trade_again" id="phwf_ap78"></block>
+                </statement>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="before_purchase" id="phwf_bp" collapsed="true" deletable="false" x="0" y="1325">
+    <statement name="BEFOREPURCHASE_STACK">
+      <block type="tick_delay" id="phwf_bp00" collapsed="true">
+        <statement name="TICKDELAYSTACK">
+          <block type="controls_if" id="phwf_bp01" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="phwf_bp02" collapsed="true">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="phwf_bp03">
+                    <field name="VAR" id="phwf_v_inrec">In Recovery</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_boolean" id="phwf_bp04">
+                    <field name="BOOL">TRUE</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="ph_digit_bridge" id="phwf_bp05" collapsed="true">
+                <field name="TICKS">1</field>
+                <next>
+                  <block type="purchase_universal" id="phwf_bp06" collapsed="true">
+                    <mutation xmlns="http://www.w3.org/1999/xhtml" has_prediction="true"></mutation>
+                    <field name="PURCHASE_TYPE">DIGITOVER</field>
+                    <field name="PREDICTION">2</field>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="ph_exec_buy" id="phwf_bp07" collapsed="true">
+                <field name="PURCHASE_LIST">ACCU</field>
+                <field name="BULK_TRADING">FALSE</field>
+                <field name="BULK_COUNT">1</field>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <value name="TICKDELAYVALUE">
+          <shadow type="math_number" id="phwf_bp00s">
+            <field name="NUM">5</field>
+          </shadow>
+          <block type="math_number" id="phwf_bp00n">
+            <field name="NUM">5</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+</xml>

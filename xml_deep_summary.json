@@ -1,0 +1,1783 @@
+[
+  {
+    "file": "#22 ProfitHub_ Dual Edge 27.xml",
+    "kb": 97.2,
+    "symbol": [
+      "R_100"
+    ],
+    "tradetype": [
+      "accumulator"
+    ],
+    "contractType": [
+      "ACCU"
+    ],
+    "purchase": [
+      "ACCU"
+    ],
+    "growthRate": [
+      "0.05"
+    ],
+    "vars": [
+      "Stake",
+      "Last Digit",
+      "Take Profit",
+      "Trade Stake",
+      "Stop Loss",
+      "ACCU Take Profit",
+      "ProfitHub",
+      "Recover Amount",
+      "Ticks In Barrier",
+      "Martingale",
+      "ACCU Stake"
+    ],
+    "nums": [
+      "1",
+      "5",
+      "20",
+      "3",
+      "0",
+      "9",
+      "8"
+    ],
+    "texts": [
+      "abc",
+      "Stake",
+      "| Take Profit",
+      "| Stop Loss",
+      "| Martingale x",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Dual Edge 27 FREE bot started!",
+      "WIN on the digit trade. Total profit",
+      ". Rotating to a random market.",
+      "LOSS of",
+      ". Accumulator recovery on THIS market: stake",
+      "(x",
+      "), 5% growth, auto-sell at profit",
+      ". Waiting for a barrier hit."
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "10_ProfitHub_Signal_Hack.xml",
+    "kb": 26.2,
+    "symbol": [
+      "R_10"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "trade_type",
+      "Over Digit",
+      "stake",
+      "prediction",
+      "total_loss",
+      "Under Digit",
+      "initial_stake",
+      "take_profit",
+      "martingale",
+      "stop_loss"
+    ],
+    "nums": [
+      "0",
+      "1.75",
+      "1",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "Enter 1 for OVER | Enter 2 for UNDER",
+      "Enter here ENTRY POINT from signal hack:",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Hack Bot Started!",
+      "Congratulations! Your TAKE PROFIT achieved!",
+      "Oops! STOP LOSS hit!",
+      "Current Digit:",
+      "Entry Point:",
+      "abc"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "11_ProfitHub_Volt_X.xml",
+    "kb": 29.2,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Prediction after Play",
+      "ProfitHub Labs | Switch B",
+      "Digit Differs",
+      "Win Stake",
+      "ProfitHub Labs | Switch A",
+      "Digit Over",
+      "Take Profit",
+      "Stop Loss",
+      "Prediction after Win",
+      "Martingale",
+      "Martingale Prediction"
+    ],
+    "nums": [
+      "0",
+      "1",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot VoltX started!",
+      "Congratulations! Your TAKE PROFIT achieved! | $",
+      "abc",
+      "Oops! Your STOP LOSS hit! Check explanation video and run the bot again! | $",
+      "ProfitHub Labs | searching contracts...",
+      "ProfitHub Labs working..."
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "12_ProfitHub_Victory (2).xml",
+    "kb": 44.7,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Prediction",
+      "Trade Type",
+      "Under Prediction",
+      "Over Prediction",
+      "Take Profit",
+      "Stop Loss",
+      "Martingale",
+      "Stake Win"
+    ],
+    "nums": [
+      "0",
+      "2",
+      "3",
+      "6",
+      "1",
+      "4",
+      "5",
+      "7",
+      "8",
+      "9",
+      "10",
+      "0.35"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE bot VICTORY started!",
+      "Congratulations! Your TAKE PROFIT amount achieved!",
+      "Oops! Your STOP LOSS triggered!"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "12_ProfitHub_Victory (3).xml",
+    "kb": 44.7,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Prediction",
+      "Trade Type",
+      "Under Prediction",
+      "Over Prediction",
+      "Take Profit",
+      "Stop Loss",
+      "Martingale",
+      "Stake Win"
+    ],
+    "nums": [
+      "0",
+      "2",
+      "3",
+      "6",
+      "1",
+      "4",
+      "5",
+      "7",
+      "8",
+      "9",
+      "10",
+      "0.35"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE bot VICTORY started!",
+      "Congratulations! Your TAKE PROFIT amount achieved!",
+      "Oops! Your STOP LOSS triggered!"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "13_ProfitHub_Money_Maker.xml",
+    "kb": 26.6,
+    "symbol": [
+      "1HZ50V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Martingale Stake",
+      "Prediction",
+      "Signal",
+      "Stake",
+      "Take Profit",
+      "Martingale Size",
+      "Stop Loss",
+      "Last Stake"
+    ],
+    "nums": [
+      "0",
+      "5",
+      "1",
+      "0.35",
+      "-1",
+      "30",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot MONEY MAKER started!",
+      "Congratulations! Your TAKE PROFIT achieved! ",
+      "Oops! STOP LOSS reached! Make sure to run on proper digit stats market!",
+      "Confirming",
+      "Last Digit List ||",
+      "||",
+      "abc",
+      "Waiting for purchase"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "14_ProfitHub_Prime.xml",
+    "kb": 23.3,
+    "symbol": [
+      "R_75"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Initial Stake",
+      "Prediction",
+      "Take Profit",
+      "Stop Loss",
+      "Martingale"
+    ],
+    "nums": [
+      "0.5",
+      "2",
+      "5",
+      "3",
+      "1",
+      "0.35",
+      "9",
+      "0"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot PRIME started!",
+      "Congratulations! Your TAKE PROFIT level hit!",
+      "Oops! STOP LOSS hit! Try again!"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": true
+  },
+  {
+    "file": "15_ProfitHub_Capital_Guard.xml",
+    "kb": 28.5,
+    "symbol": [
+      "1HZ15V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Prediction After Play",
+      "Prediction After Win",
+      "Stake",
+      "Digit Differs",
+      "Prediction After Loss",
+      "Stake After Win",
+      "Digit Over",
+      "Take Profit",
+      "Stop Loss",
+      "Martingale"
+    ],
+    "nums": [
+      "0",
+      "1",
+      "2",
+      "6",
+      "4.5",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free Bot CAPITAL GUARD started!",
+      "Congratulations! Your Take Profit hit! : $ ",
+      "abc",
+      "Oops! Stop Loss hit!",
+      "9 after play and win , 0 after loss",
+      "0 after play and win , 1 after loss"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "16_ProfitHub_Digit_Flow.xml",
+    "kb": 19.9,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Initial Stake",
+      "Take Profit",
+      "Prediction",
+      "Prediction Count",
+      "Stop Loss",
+      "Martingale"
+    ],
+    "nums": [
+      "0",
+      "5",
+      "1",
+      "2",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free Bot DIGIT FLOW started!",
+      "Congratulations! Your TP Hit!",
+      "Oops! Your STOP LOSS Hit!"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "17_ProfitHub_Repeat_Edge.xml",
+    "kb": 34,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "matchesdiffers"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITDIFF"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Trade Text",
+      "Take Profit",
+      "Take Profit Text",
+      "Green Digit",
+      "Loop Stop",
+      "Last Digit 1",
+      "Prediction",
+      "Red Digit",
+      "Last Digit 2",
+      "Initial Stake",
+      "Mart",
+      "Martingale",
+      "Stop Loss Text",
+      "Martingale Level",
+      "Run Text"
+    ],
+    "nums": [
+      "1",
+      "2",
+      "5",
+      "3",
+      "0.35",
+      "0"
+    ],
+    "texts": [
+      "Last Digits: ",
+      "|",
+      "abc",
+      "Congratulations!!",
+      "You have reached your target profit.",
+      "Your Have Reached Maximum Loss!",
+      "Try again later when the market is good.",
+      "Trading On: ",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot REPEAT EDGE started!"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": true
+  },
+  {
+    "file": "18_ProfitHub_Digit_Rotator_Pro.xml",
+    "kb": 51,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Take Profit",
+      "Predict",
+      "Maximum Runs",
+      "Stop Loss",
+      "Set Maximum Runs",
+      "Count",
+      "Martingale",
+      "Use Compounding Stake",
+      "Stake Win",
+      "Use Martingale"
+    ],
+    "nums": [
+      "1",
+      "5",
+      "2",
+      "4.8",
+      "8",
+      "0",
+      "0.35",
+      "9",
+      "3",
+      "13",
+      "6",
+      "4",
+      "7"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot Digit Rotator Pro started!",
+      "Congratulations! Your TAKE PROFIT level hit!",
+      "Oops! STOP LOSS hit! Try again!",
+      "Maximum Run Hit! || Don't Over Trade.",
+      "abc",
+      "MAXIMUM NO. OF RUNS PER SESSION  [3-5 RECOMMENDED]"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": true
+  },
+  {
+    "file": "19_ProfitHub_Smart_Recovery_Bot.xml",
+    "kb": 21.3,
+    "symbol": [
+      "R_10"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Martingale",
+      "Recovery Mode",
+      "Take Profit",
+      "Initial Stake",
+      "Stop Loss"
+    ],
+    "nums": [
+      "1",
+      "2",
+      "10",
+      "50",
+      "0",
+      "9",
+      "4",
+      "5"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot Smart Recovery Bot",
+      "You have successfully hit the ",
+      "|| Total Profit ||",
+      "abc",
+      "Sorry! Stop Loss Hit!"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "1_ProfitHub_Vortex.xml",
+    "kb": 34.2,
+    "symbol": [
+      "R_50"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "totalProfit",
+      "initialStake",
+      "stake",
+      "target",
+      "stopLoss",
+      "amountLoss",
+      "winStreak",
+      "startRecoveringAfter",
+      "recovering"
+    ],
+    "nums": [
+      "0",
+      "9",
+      "1",
+      "3.1",
+      "100",
+      "3.3",
+      "8"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT Vortex Started!",
+      "abc",
+      "ProfitHub Labs Syncs..."
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "20_ProfitHub_Ghost_Digit.xml",
+    "kb": 727.1,
+    "symbol": [
+      "1HZ25V"
+    ],
+    "tradetype": [
+      "matchesdiffers"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITDIFF"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Digits",
+      "Initial Stake",
+      "Prediction",
+      "Take Profit",
+      "Use OU Recovery",
+      "In OU Recovery",
+      "Trade Allowed",
+      "Stop Loss",
+      "Martingale",
+      "Mart Size",
+      "Counts",
+      "OU Martingale",
+      "Hot Digit",
+      "Low Digit",
+      "Best Digit",
+      "Prev Target"
+    ],
+    "nums": [
+      "1",
+      "50",
+      "20",
+      "12",
+      "2",
+      "0",
+      "-1",
+      "10",
+      "1000",
+      "100",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "texts": [
+      "ProfitHub | +94779558422 (WhatsApp)",
+      "OU Recovery (Over 4, x2 martingale): ",
+      "   (TRUE auto-disables split martingale on Differs)",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free bot Ghost Digit Started!",
+      "Take Profit hit (",
+      "). Stopping bot.",
+      "Stop Loss hit (",
+      "WIN -&gt; reset to base stake ",
+      "LOSS -&gt; OU recovery (Over 4), next stake ",
+      "WIN at base -&gt; stay at base stake ",
+      "LOSS -&gt; recovery step 1/",
+      ", stake ",
+      "All "
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": true
+  },
+  {
+    "file": "21_ProfitHub_Killer_V3_SYNX.xml",
+    "kb": 41.7,
+    "symbol": [
+      "1HZ100V"
+    ],
+    "tradetype": [
+      "accumulator"
+    ],
+    "contractType": [
+      "ACCU"
+    ],
+    "purchase": [
+      "ACCU"
+    ],
+    "growthRate": [
+      "0.01"
+    ],
+    "vars": [
+      "Stake",
+      "Total Profit",
+      "Take Profit ($)",
+      "Trade Stake",
+      "Take Profit per Contract (%)",
+      "Stop Loss ($)",
+      "In Recovery",
+      "Recovery Stake",
+      "Martingale"
+    ],
+    "nums": [
+      "1",
+      "5",
+      "10",
+      "3",
+      "0",
+      "100"
+    ],
+    "texts": [
+      "Bot Started!",
+      "Bot Started! Accumulator at 5 percent growth, Over 2 recovery armed.",
+      "You should never trade with borrowed money or money you cannot afford to lose.",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT Killer V3 Synx Started!",
+      "Recovery Won! Back to Accumulator. Total profit: ",
+      "Recovery Won!",
+      "Contract Take Profit Hit! Total profit: ",
+      "Contract Take Profit Hit!",
+      "Recovery Lost! Next Over 2 stake: ",
+      "Recovery Lost!",
+      "Accumulator Lost! Starting Over 2 Recovery at stake: ",
+      "Accumulator Lost!",
+      "Take Profit Hit! Bot Stopped. Total profit: "
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "2_ProfitHub_Vanguard.xml",
+    "kb": 70.9,
+    "symbol": [
+      "R_50"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITUNDER",
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Take Profit",
+      "Prediction",
+      "Stop Loss",
+      "Count Loss",
+      "Martingale Split",
+      "Win Stake"
+    ],
+    "nums": [
+      "2",
+      "1",
+      "3",
+      "7",
+      "8",
+      "0",
+      "9",
+      "100",
+      "21",
+      "0.35"
+    ],
+    "texts": [
+      "Enter your STAKE here:",
+      "Enter your TAKE PROFIT amount here:",
+      "Enter your STOP LOSS amount here:",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT Vanguard Started!",
+      "ProfitHub Labs scanning LDP: ",
+      "|",
+      "abc",
+      "Oops! STOP LOSS amount reached! Go back and check the market and come again!"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": true
+  },
+  {
+    "file": "3_ProfitHub_Reaper.xml",
+    "kb": 29.4,
+    "symbol": [
+      "1HZ25V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "stake",
+      "prediction after play",
+      "stake after win",
+      "takeprofit",
+      "stopLoss",
+      "prediction after win",
+      "martingale",
+      "prediction after loss"
+    ],
+    "nums": [
+      "4.5",
+      "0",
+      "1",
+      "9"
+    ],
+    "texts": [
+      "Enter your STAKE here:",
+      "Enter your TAKE PROFIT amount here:",
+      "Enter your STOP LOSS amount here:",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT Reaper Started!",
+      "abc",
+      "Oops! STOP LOSS hit! Check again market and come back later!",
+      "ProfitHub Labs sync working..."
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "4_ProfitHub_Falcon.xml",
+    "kb": 22.5,
+    "symbol": [
+      "R_10"
+    ],
+    "tradetype": [
+      "accumulator"
+    ],
+    "contractType": [
+      "ACCU"
+    ],
+    "purchase": [
+      "ACCU"
+    ],
+    "growthRate": [
+      "0.05"
+    ],
+    "vars": [
+      "Count ticks",
+      "Last tick 1",
+      "Stake",
+      "Trade Check",
+      "Take Profit",
+      "Last tick 2",
+      "Barrier"
+    ],
+    "nums": [
+      "1",
+      "10",
+      "100",
+      "0",
+      "2",
+      "9"
+    ],
+    "texts": [
+      "abc",
+      "Enter your STAKE here:",
+      "Enter your TAKE PROFIT amount here:",
+      "Enter your BARRIER OFFSET amount here:",
+      "ProfitHub: Sri Lankan #1 Deriv Bots",
+      "WhatsApp: +94779558422",
+      "Telegram: @profithublk",
+      "TikTok: @derivprofithub",
+      "YouTube: @profithubslk",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT \"FALCON\" STARTED!",
+      "Please wait, ProfitHub Labs Syncs waiting for barrier hit!",
+      "ProfitHub Labs working..."
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "5_ProfitHub_Spectre.xml",
+    "kb": 55,
+    "symbol": [
+      "1HZ100V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITUNDER",
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Ticks Count",
+      "Initial Stake",
+      "Prediction",
+      "Take Profit",
+      "PH count",
+      "Stop Loss",
+      "Max Martingale Level",
+      "ProfitHub Labs Syncs",
+      "Win Stake",
+      "Martingale Profit Percentage"
+    ],
+    "nums": [
+      "0",
+      "1",
+      "34",
+      "10",
+      "5",
+      "2",
+      "0.35",
+      "-1",
+      "100",
+      "30",
+      "8"
+    ],
+    "texts": [
+      "Welcome to ProfitHub!",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT \"Specter\" Started!",
+      ":::",
+      "ProfitHub",
+      "abc",
+      "Ooops!! Stop Loss Level Reached:",
+      "Total Profit: ",
+      "You have stopped the bot!",
+      "Ticks:",
+      "  ::   ",
+      "ProfitHub Labs syncs analysis ::",
+      "+94779558422",
+      "https://www.tiktok.com/@derivprofithub"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "6_ProfitHub_Blaze.xml",
+    "kb": 124.5,
+    "symbol": [
+      "R_25"
+    ],
+    "tradetype": [
+      "evenodd"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITEVEN",
+      "DIGITODD"
+    ],
+    "growthRate": [],
+    "vars": [
+      "TRADE EVEN:",
+      "TRADE ODD:",
+      "TRADE BOTH:",
+      "TARGET (PROFIT):",
+      "STOPLOSS:",
+      "TICKS:",
+      "STAKE:",
+      "USE STAKE LIST:",
+      "STAKE LIST:",
+      "MARTINGALE:",
+      "MARTINGALE LEVEL:",
+      "NO. OF TICKS (DATA):",
+      "DO MARTINGALE AFTER (how many losses):",
+      "Last Digit Lists",
+      "Stats Period (Ticks)",
+      "[Win Result]",
+      "Detail Profit",
+      "Profit",
+      "Odd %",
+      "Even %",
+      "Ticks",
+      "Stake",
+      "ProfitHub",
+      "Trade Both",
+      "MartiLossLevel",
+      "Trade Even",
+      "TargetProfit",
+      "Even Do",
+      "STAKE LIST",
+      "Trade Odd",
+      "SECONDS DELAY AFTER TRADE",
+      "Odd Do",
+      "Seconds To Delay After Trade:",
+      "LOSS LEVEL TO DELAY",
+      "LD Count",
+      "Win Count",
+      "Loss Count",
+      "Loss Level To Delay:",
+      "Stoploss",
+      "MartiStart",
+      "FirstStake",
+      "Loss Level",
+      "MartiFactor"
+    ],
+    "nums": [
+      "0",
+      "2",
+      "5",
+      "1",
+      "0.35",
+      "3.1",
+      "100",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "6️⃣ FREE BOT \"BLAZE\" Started!",
+      "✔ PROFIT:",
+      " [$]",
+      "abc",
+      "✘ LOSS:",
+      "Martingale Reset",
+      "🛑 Oops! Stop Loss Hit! Please try again later!",
+      "Try again.",
+      "💲 Congratulations! Target Profit achieved!",
+      "Try Again.",
+      "♞ ProfitHub: This is where traders are made!",
+      "ODD ",
+      "%"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": true
+  },
+  {
+    "file": "7_ProfitHub_Shadow.xml",
+    "kb": 50.3,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "matchesdiffers"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITDIFF"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Take Profit",
+      "Change Prediction",
+      "Stop Loss",
+      "Prediction",
+      "Split Martingale",
+      "Count Loss",
+      "Win Stake"
+    ],
+    "nums": [
+      "0",
+      "2",
+      "12",
+      "1",
+      "0.35",
+      "9",
+      "100",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8"
+    ],
+    "texts": [
+      "www.profithub.trade",
+      "YouTube: @profithub",
+      "telegram: @profithublk",
+      "📞 WhatsApp: +94779558422",
+      "ProfitHub: Sri Lankan Best Deriv Bots",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free Bot SHADOW started!",
+      "Congratulations! You achieved your Take Profit amount!",
+      "abc",
+      "Oops! Stop Loss level reached. Please try again later!",
+      "Contract bought on :",
+      "please"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "8_ProfitHub_Daily_10_Profit_Bot.xml",
+    "kb": 32.8,
+    "symbol": [
+      "R_100"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Win"
+    ],
+    "nums": [
+      "100",
+      "1",
+      "0.1",
+      "0.35",
+      "0.01",
+      "6",
+      "11",
+      "4",
+      "10",
+      "-10",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Daily 10$ Profit Bot Started!",
+      "BOT AUTOMATICALLY STOPPED DUE TO REACHING MAXIMUM PROFIT OR LOSS!",
+      "ProfitHub Labs syncs: Market on DOWN trend",
+      "ProfitHub Labs syncs: Market on UP trend"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "9_ProfitHub_Profit_Pulse.xml",
+    "kb": 51,
+    "symbol": [
+      "R_100"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "ProfitHub1",
+      "Expected Profit",
+      "Prediction",
+      "ProfitHub2",
+      "Stop Loss",
+      "Trade Direction",
+      "ProfitHub3",
+      "Martingale Split",
+      "ProfitHub4",
+      "Martingale Payout %",
+      "Over Prediction",
+      "Under Prediction",
+      "Count Loss",
+      "Initial Stake"
+    ],
+    "nums": [
+      "0",
+      "2",
+      "17",
+      "1",
+      "8",
+      "0.35",
+      "9",
+      "100",
+      "4",
+      "7",
+      "6",
+      "3"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT Profit Pulse started!",
+      "COURTESY OF ProfitHub - SRI LANKAN BEST DERIV BOTS ||",
+      "Congratulations! You achived your TAKE PROFIT: $",
+      "abc",
+      "Oops! Your STOP LOSS hit! Get some rest and try again!",
+      "ProfitHub Labs: BUYING OVER CONTRACT",
+      "ProfitHub Labs: BUYING UNDER CONTRACT",
+      "ProfitHub Labs sync working for entry: LDP ",
+      "|"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": true
+  },
+  {
+    "file": "Free Deriv Bots — 26 ready- 💡 ProfitHub_ Signal Bot V1.xml",
+    "kb": 22.1,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "stake",
+      "trade_type",
+      "prediction",
+      "total_loss",
+      "initial_stake",
+      "take_profit",
+      "martingale",
+      "stop_loss"
+    ],
+    "nums": [
+      "1",
+      "3",
+      "6",
+      "5",
+      "10",
+      "1.75",
+      "0.35",
+      "0",
+      "9"
+    ],
+    "texts": [
+      "Enter your stake amount",
+      "What Are you trading Enter 1 for Over 3 and 2 for Under 6",
+      "Enter Entry Point From Signal Message",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Bot (1) Started!",
+      "Congratulations! Your TAKE PROFIT achieved!",
+      "Oops! STOP LOSS hit!",
+      "Current Digit:",
+      "Entry Point:",
+      "abc"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "Free Deriv Bots — 26 ready- 💡 ProfitHub_ Signal Bot V2.xml",
+    "kb": 22,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "stake",
+      "trade_type",
+      "prediction",
+      "total_loss",
+      "initial_stake",
+      "take_profit",
+      "martingale",
+      "stop_loss"
+    ],
+    "nums": [
+      "1",
+      "2",
+      "7",
+      "0",
+      "2.75",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "Enter your stake amount",
+      "What Are you trading: Enter 1 for Over 2 and 2 for Under 7",
+      "Enter Entry Point From Signal Message",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Bot (2) Started!",
+      "Congratulations! Your TAKE PROFIT achieved!",
+      "Oops! STOP LOSS hit!",
+      "Current Digit:",
+      "Entry Point:",
+      "abc"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "ProfitHub_5_to_1000_Challenge_Bot.xml",
+    "kb": 16.6,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Take Profit",
+      "Prediction Digit",
+      "Stop Loss",
+      "Entry Digit",
+      "Martingale",
+      "Martingale Split Times"
+    ],
+    "nums": [
+      "5",
+      "30",
+      "8",
+      "2",
+      "3.3",
+      "50",
+      "1",
+      "0.35"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE BOT $5-1000$ CHALLANGE STARTED",
+      "abc"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V2.xml",
+    "kb": 22,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "stake",
+      "trade_type",
+      "prediction",
+      "total_loss",
+      "initial_stake",
+      "take_profit",
+      "martingale",
+      "stop_loss"
+    ],
+    "nums": [
+      "1",
+      "2",
+      "7",
+      "0",
+      "2.75",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "Enter your stake amount",
+      "What Are you trading: Enter 1 for Over 2 and 2 for Under 7",
+      "Enter Entry Point From Signal Message",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Bot (2) Started!",
+      "Congratulations! Your TAKE PROFIT achieved!",
+      "Oops! STOP LOSS hit!",
+      "Current Digit:",
+      "Entry Point:",
+      "abc"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V3.xml",
+    "kb": 42.5,
+    "symbol": [
+      "1HZ30V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Prediction before loss",
+      "Tick 1",
+      "Prediction after loss",
+      "Stake",
+      "Prediction",
+      "Entry Point - Digit",
+      "Expected Profit",
+      "Stop Loss",
+      "Count Loss",
+      "Initial Stake",
+      "Martingale Split"
+    ],
+    "nums": [
+      "0",
+      "2.55",
+      "39",
+      "1",
+      "0.35",
+      "9",
+      "100"
+    ],
+    "texts": [
+      "analysis",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Bot V3 Started!",
+      "TP HIT!",
+      "Congratulations! Your TAKE PROFIT HIT! $",
+      "abc",
+      "SL Hit!",
+      "PH",
+      "ProfitHub",
+      " Last Appearing Digit&gt;  | "
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": true
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V4.xml",
+    "kb": 18.4,
+    "symbol": [
+      "R_10"
+    ],
+    "tradetype": [
+      "callput"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "CALL"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Number of Wins",
+      "Run Count",
+      "Stop Loss",
+      "Martingale",
+      "Initial Stake",
+      "Use Martingale",
+      "Loop Stop"
+    ],
+    "nums": [
+      "1",
+      "10",
+      "2",
+      "0",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE Rise Fall Signal Bot Started!",
+      "abc",
+      "Session Completed!",
+      "Oops! Stop Loss Hit!"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V5.xml",
+    "kb": 82.2,
+    "symbol": [
+      "R_10"
+    ],
+    "tradetype": [
+      "matchesdiffers"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITDIFF"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Base Stake",
+      "Prediction",
+      "In Recovery",
+      "Stop Loss",
+      "Split Counter",
+      "Win Count",
+      "Run With Signal",
+      "Martingale",
+      "Martingale Split Times",
+      "Number of Runs",
+      "Run Until Win"
+    ],
+    "nums": [
+      "1",
+      "20",
+      "5",
+      "12",
+      "3",
+      "10",
+      "2",
+      "0",
+      "9",
+      "4",
+      "6",
+      "7",
+      "8"
+    ],
+    "texts": [
+      "Volatility 10",
+      "🚀 ProfitHub Signal Bot V5 started — Matches/Differs (Differs)",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Free Signal Bot V5 Started!",
+      "🛑 STOP LOSS HIT | P/L: ",
+      "✅ RUNS COMPLETE | Profit: ",
+      "🎯 SIGNAL ",
+      " | digit ",
+      " hit x",
+      " → DIFFERS",
+      "🔍 Scanning ",
+      " | digit: ",
+      "📡 Signal ",
+      " | current "
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": true
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V6_Accumulator.xml",
+    "kb": 32.3,
+    "symbol": [
+      "R_100"
+    ],
+    "tradetype": [
+      "accumulator"
+    ],
+    "contractType": [
+      "ACCU"
+    ],
+    "purchase": [
+      "ACCU"
+    ],
+    "growthRate": [
+      "0.01"
+    ],
+    "vars": [
+      "Stake",
+      "Take Profit",
+      "Current Stake",
+      "Recovery",
+      "Stop Loss",
+      "Wins",
+      "Runs",
+      "Martingale"
+    ],
+    "nums": [
+      "1",
+      "0.2",
+      "10",
+      "2.5",
+      "0",
+      "2",
+      "9"
+    ],
+    "texts": [
+      "abc",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Bot V6 Accumulator started!",
+      "Recovery win (Over 2). Back to the accumulator at stake ",
+      " | Total profit: ",
+      "Win. Wins so far: ",
+      "Target reached: all runs won. Bot stopped.",
+      "Stop loss hit. Bot stopped."
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "💡 ProfitHub_ Signal Bot V1.xml",
+    "kb": 22.1,
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tradetype": [
+      "overunder"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "growthRate": [],
+    "vars": [
+      "stake",
+      "trade_type",
+      "prediction",
+      "total_loss",
+      "initial_stake",
+      "take_profit",
+      "martingale",
+      "stop_loss"
+    ],
+    "nums": [
+      "1",
+      "3",
+      "6",
+      "5",
+      "10",
+      "1.75",
+      "0.35",
+      "0",
+      "9"
+    ],
+    "texts": [
+      "Enter your stake amount",
+      "What Are you trading Enter 1 for Over 3 and 2 for Under 6",
+      "Enter Entry Point From Signal Message",
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "Signal Bot (1) Started!",
+      "Congratulations! Your TAKE PROFIT achieved!",
+      "Oops! STOP LOSS hit!",
+      "Current Digit:",
+      "Entry Point:",
+      "abc"
+    ],
+    "hasLastDigit": true,
+    "hasDigitList": false
+  },
+  {
+    "file": "💡 ProfitHub_ Signal Bot V3.xml",
+    "kb": 18.4,
+    "symbol": [
+      "R_10"
+    ],
+    "tradetype": [
+      "callput"
+    ],
+    "contractType": [
+      "both"
+    ],
+    "purchase": [
+      "CALL"
+    ],
+    "growthRate": [],
+    "vars": [
+      "Stake",
+      "Number of Wins",
+      "Run Count",
+      "Stop Loss",
+      "Martingale",
+      "Initial Stake",
+      "Use Martingale",
+      "Loop Stop"
+    ],
+    "nums": [
+      "1",
+      "10",
+      "2",
+      "0",
+      "0.35",
+      "9"
+    ],
+    "texts": [
+      "7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE",
+      "7834674294",
+      "FREE Rise Fall Signal Bot Started!",
+      "abc",
+      "Session Completed!",
+      "Oops! Stop Loss Hit!"
+    ],
+    "hasLastDigit": false,
+    "hasDigitList": false
+  }
+]

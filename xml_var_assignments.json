@@ -1,0 +1,1298 @@
+[
+  {
+    "file": "1_ProfitHub_Vortex.xml",
+    "symbol": [
+      "R_50"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "initialStake": [
+        "NUM"
+      ],
+      "target": [
+        "NUM"
+      ],
+      "stopLoss": [
+        "NUM"
+      ],
+      "stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "totalProfit": [
+        "BOOL"
+      ],
+      "winStreak": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "2_ProfitHub_Vanguard.xml",
+    "symbol": [
+      "R_50"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITUNDER",
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Win Stake": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "Count Loss": [
+        "NUM"
+      ],
+      "Total Lost": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "3_ProfitHub_Reaper.xml",
+    "symbol": [
+      "1HZ25V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "prediction after play": [
+        "NUM",
+        "BOOL"
+      ],
+      "prediction after win": [
+        "NUM"
+      ],
+      "prediction after loss": [
+        "NUM"
+      ],
+      "A": [
+        "BOOL"
+      ],
+      "B": [
+        "BOOL"
+      ]
+    }
+  },
+  {
+    "file": "4_ProfitHub_Falcon.xml",
+    "symbol": [
+      "R_10"
+    ],
+    "tt": [
+      "accumulator"
+    ],
+    "pur": [
+      "ACCU"
+    ],
+    "gr": [
+      "0.05"
+    ],
+    "duration": [],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Trade Check": [
+        "NUM"
+      ],
+      "Last tick 1": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "5_ProfitHub_Spectre.xml",
+    "symbol": [
+      "1HZ100V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITUNDER",
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Ticks Count": [
+        "NUM"
+      ],
+      "Martingale Profit Percentage": [
+        "NUM"
+      ],
+      "Max Martingale Level": [
+        "NUM"
+      ],
+      "Contract trigger time to place": [
+        "NUM"
+      ],
+      "Cool down time to place": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "ProfitHub Labs Syncs": [
+        "NUM"
+      ],
+      "Win Stake": [
+        "NUM"
+      ],
+      "PH test": [
+        "NUM"
+      ],
+      "PH2": [
+        "NUM"
+      ],
+      "scan": [
+        "NUM"
+      ],
+      "WhatsApp": [
+        "TEXT"
+      ],
+      "TikTok": [
+        "TEXT"
+      ],
+      "YouTube": [
+        "TEXT"
+      ]
+    }
+  },
+  {
+    "file": "6_ProfitHub_Blaze.xml",
+    "symbol": [
+      "R_25"
+    ],
+    "tt": [
+      "evenodd"
+    ],
+    "pur": [
+      "DIGITEVEN",
+      "DIGITODD"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "STAKE:": [
+        "NUM"
+      ],
+      "TARGET (PROFIT):": [
+        "NUM"
+      ],
+      "STOPLOSS:": [
+        "NUM"
+      ],
+      "MARTINGALE:": [
+        "NUM"
+      ],
+      "MARTINGALE LEVEL:": [
+        "NUM"
+      ],
+      "DO MARTINGALE AFTER (how many losses):": [
+        "NUM"
+      ],
+      "TICKS:": [
+        "NUM"
+      ],
+      "NO. OF TICKS (DATA):": [
+        "NUM"
+      ],
+      "TRADE EVEN:": [
+        "BOOL"
+      ],
+      "TRADE ODD:": [
+        "BOOL"
+      ],
+      "TRADE BOTH:": [
+        "BOOL"
+      ],
+      "ProfitHub": [
+        "BOOL"
+      ],
+      "Profit": [
+        "NUM"
+      ],
+      "Loss Count": [
+        "NUM"
+      ],
+      "Stake": [
+        "NUM"
+      ],
+      "Loss Level": [
+        "NUM"
+      ],
+      "MartiStart": [
+        "NUM"
+      ],
+      "MartiFactor": [
+        "NUM"
+      ],
+      "Stoploss": [
+        "NUM"
+      ],
+      "FirstStake": [
+        "NUM"
+      ],
+      "Ticks": [
+        "NUM"
+      ],
+      "Odd Do": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "7_ProfitHub_Shadow.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "matchesdiffers"
+    ],
+    "pur": [
+      "DIGITDIFF"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Split Martingale": [
+        "NUM"
+      ],
+      "Payout (%)": [
+        "NUM"
+      ],
+      "Win Stake": [
+        "NUM"
+      ],
+      "Count Loss": [
+        "NUM"
+      ],
+      "Total Lost": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "8_ProfitHub_Daily_10_Profit_Bot.xml",
+    "symbol": [
+      "R_100"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Opening Balance": [
+        "NUM"
+      ],
+      "Balance": [
+        "BOOL"
+      ],
+      "Stake": [
+        "BOOL"
+      ],
+      "Fall": [
+        "BOOL"
+      ]
+    }
+  },
+  {
+    "file": "9_ProfitHub_Profit_Pulse.xml",
+    "symbol": [
+      "R_100"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Expected Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale Split": [
+        "NUM"
+      ],
+      "Martingale Payout %": [
+        "NUM"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "Trade Direction": [
+        "NUM"
+      ],
+      "Total Lost": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "10_ProfitHub_Signal_Hack.xml",
+    "symbol": [
+      "R_10"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "trade_type": [
+        "NUM"
+      ],
+      "Under Digit": [
+        "NUM"
+      ],
+      "stake": [
+        "NUM"
+      ],
+      "take_profit": [
+        "NUM"
+      ],
+      "stop_loss": [
+        "NUM"
+      ],
+      "martingale": [
+        "NUM"
+      ],
+      "prediction": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "11_ProfitHub_Volt_X.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "Win Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Prediction after Play": [
+        "NUM",
+        "BOOL",
+        "TEXT"
+      ],
+      "Prediction after Win": [
+        "NUM"
+      ],
+      "Martingale Prediction": [
+        "NUM"
+      ],
+      "ProfitHub Labs | Switch A": [
+        "BOOL"
+      ],
+      "ProfitHub Labs | Switch B": [
+        "BOOL"
+      ],
+      "Digit Over": [
+        "TEXT"
+      ]
+    }
+  },
+  {
+    "file": "12_ProfitHub_Victory (2).xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Over Prediction": [
+        "NUM"
+      ],
+      "Under Prediction": [
+        "NUM"
+      ],
+      "Stake Win": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "Sequence Pick": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "13_ProfitHub_Money_Maker.xml",
+    "symbol": [
+      "1HZ50V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale Size": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "Last Stake": [
+        "TEXT"
+      ],
+      "Signal": [
+        "TEXT"
+      ]
+    }
+  },
+  {
+    "file": "14_ProfitHub_Prime.xml",
+    "symbol": [
+      "R_75"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "15_ProfitHub_Capital_Guard.xml",
+    "symbol": [
+      "1HZ15V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Prediction After Play": [
+        "NUM",
+        "BOOL",
+        "TEXT"
+      ],
+      "Prediction After Win": [
+        "NUM"
+      ],
+      "Prediction After Loss": [
+        "NUM"
+      ],
+      "Stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Stake After Win": [
+        "BOOL"
+      ],
+      "B": [
+        "BOOL"
+      ],
+      "A": [
+        "BOOL"
+      ],
+      "Digit Over": [
+        "TEXT"
+      ]
+    }
+  },
+  {
+    "file": "16_ProfitHub_Digit_Flow.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Prediction Count": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "17_ProfitHub_Repeat_Edge.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "matchesdiffers"
+    ],
+    "pur": [
+      "DIGITDIFF"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Green Digit": [
+        "NUM"
+      ],
+      "Red Digit": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Martingale Level": [
+        "NUM"
+      ],
+      "Last Digit 1": [
+        "BOOL"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Loop Stop": [
+        "BOOL"
+      ],
+      "Prediction": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "18_ProfitHub_Digit_Rotator_Pro.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Predict": [
+        "NUM"
+      ],
+      "Use Martingale": [
+        "BOOL"
+      ],
+      "Use Compounding Stake": [
+        "BOOL"
+      ],
+      "Switch Markets": [
+        "BOOL"
+      ],
+      "Set Maximum Runs": [
+        "BOOL"
+      ],
+      "Stake Win": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "19_ProfitHub_Smart_Recovery_Bot.xml",
+    "symbol": [
+      "R_10"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Initial Stake": [
+        "BOOL"
+      ],
+      "Recovery Mode": [
+        "BOOL"
+      ]
+    }
+  },
+  {
+    "file": "20_ProfitHub_Ghost_Digit.xml",
+    "symbol": [
+      "1HZ25V"
+    ],
+    "tt": [
+      "matchesdiffers"
+    ],
+    "pur": [
+      "DIGITDIFF"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Split": [
+        "NUM"
+      ],
+      "Use OU Recovery": [
+        "BOOL"
+      ],
+      "OU Martingale": [
+        "NUM"
+      ],
+      "Mart Size": [
+        "NUM"
+      ],
+      "Split Step": [
+        "NUM"
+      ],
+      "In OU Recovery": [
+        "BOOL"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "Prev Target": [
+        "NUM"
+      ],
+      "Counts": [
+        "NUM"
+      ],
+      "Hot Digit": [
+        "NUM"
+      ],
+      "Low Pct": [
+        "NUM"
+      ],
+      "Low Digit": [
+        "NUM"
+      ],
+      "Best Pct": [
+        "NUM"
+      ],
+      "Best Digit": [
+        "NUM"
+      ],
+      "Trade Allowed": [
+        "BOOL"
+      ],
+      "P0": [
+        "NUM"
+      ],
+      "Hot Pct": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "21_ProfitHub_Killer_V3_SYNX.xml",
+    "symbol": [
+      "1HZ100V"
+    ],
+    "tt": [
+      "accumulator"
+    ],
+    "pur": [
+      "ACCU"
+    ],
+    "gr": [
+      "0.01"
+    ],
+    "duration": [],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Take Profit ($)": [
+        "NUM"
+      ],
+      "Take Profit per Contract (%)": [
+        "NUM"
+      ],
+      "Stop Loss ($)": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Total Profit": [
+        "NUM"
+      ],
+      "In Recovery": [
+        "BOOL"
+      ],
+      "Recovery Stake": [
+        "BOOL"
+      ]
+    }
+  },
+  {
+    "file": "#22 ProfitHub_ Dual Edge 27.xml",
+    "symbol": [
+      "R_100"
+    ],
+    "tt": [
+      "accumulator"
+    ],
+    "pur": [
+      "ACCU"
+    ],
+    "gr": [
+      "0.05"
+    ],
+    "duration": [],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Mode": [
+        "NUM"
+      ],
+      "Rotate Next": [
+        "NUM"
+      ],
+      "Recover Amount": [
+        "NUM"
+      ],
+      "Trade Stake": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "ProfitHub_5_to_1000_Challenge_Bot.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Take Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Prediction Digit": [
+        "NUM"
+      ],
+      "Entry Digit": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Martingale Split Times": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "💡 ProfitHub_ Signal Bot V1.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "stake": [
+        "NUM"
+      ],
+      "stop_loss": [
+        "NUM"
+      ],
+      "martingale": [
+        "NUM"
+      ],
+      "initial_stake": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V2.xml",
+    "symbol": [
+      "1HZ10V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER",
+      "DIGITUNDER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "stake": [
+        "NUM"
+      ],
+      "stop_loss": [
+        "NUM"
+      ],
+      "martingale": [
+        "NUM"
+      ],
+      "initial_stake": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V3.xml",
+    "symbol": [
+      "1HZ30V"
+    ],
+    "tt": [
+      "overunder"
+    ],
+    "pur": [
+      "DIGITOVER"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Prediction before loss": [
+        "NUM"
+      ],
+      "Prediction after loss": [
+        "NUM"
+      ],
+      "Entry Point - Digit": [
+        "NUM"
+      ],
+      "Stake": [
+        "NUM"
+      ],
+      "Expected Profit": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ],
+      "Payout %": [
+        "NUM"
+      ],
+      "Prediction": [
+        "TEXT",
+        "NUM"
+      ],
+      "Count Loss": [
+        "NUM"
+      ],
+      "Total Lost": [
+        "NUM"
+      ],
+      "Analysis": [
+        "TEXT"
+      ]
+    }
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V4.xml",
+    "symbol": [
+      "R_10"
+    ],
+    "tt": [
+      "callput"
+    ],
+    "pur": [
+      "CALL"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM"
+      ],
+      "Number of Wins": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Use Martingale": [
+        "BOOL"
+      ],
+      "Loop Stop": [
+        "BOOL"
+      ],
+      "Initial Stake": [
+        "NUM"
+      ]
+    }
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V5.xml",
+    "symbol": [
+      "R_10"
+    ],
+    "tt": [
+      "matchesdiffers"
+    ],
+    "pur": [
+      "DIGITDIFF"
+    ],
+    "gr": [],
+    "duration": [
+      "t"
+    ],
+    "assigns": {
+      "Stake": [
+        "NUM",
+        "BOOL"
+      ],
+      "Base Stake": [
+        "NUM"
+      ],
+      "Stop Loss": [
+        "NUM"
+      ],
+      "Prediction": [
+        "NUM"
+      ],
+      "Martingale": [
+        "NUM"
+      ],
+      "Martingale Split Times": [
+        "NUM"
+      ],
+      "Number of Runs": [
+        "NUM"
+      ],
+      "Hit Threshold": [
+        "NUM"
+      ],
+      "Run With Signal": [
+        "BOOL"
+      ],
+      "Run Until Win": [
+        "BOOL"
+      ],
+      "Enable Market Scan": [
+        "BOOL"
+      ],
+      "In Recovery": [
+        "BOOL"
+      ],
+      "Split Counter": [
+        "NUM"
+      ],
+      "Win Count": [
+        "NUM"
+      ],
+      "Scan Market Index": [
+        "NUM"
+      ],
+      "Current Market": [
+        "TEXT"
+      ],
+      "Scan Start Epoch": [
+        "BOOL",
+        "TEXT"
+      ]
+    }
+  },
+  {
+    "file": "ProfitHub_Signal_Bot_V6_Accumulator.xml",
+    "symbol": [
+      "R_100"
+    ],
+    "tt": [
+      "accumulator"
+    ],
+    "pur": [
+      "ACCU"
+    ],
+    "gr": [
+      "0.01"
+    ],
+    "duration": [],
+    "assigns": {}
+  }
+]

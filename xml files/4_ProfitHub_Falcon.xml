@@ -1,0 +1,443 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="rP{Lz/FaH0,Z:$WwVkfq">Count ticks</variable>
+    <variable id="x`uL/QJeadJo6vYChD0^">Last tick 1</variable>
+    <variable id="%+Zj(DF[7j.fOt,dI(96">Stake</variable>
+    <variable id="1Vn(r!u+v=J|l*dYzD0-">Trade Check</variable>
+    <variable id="i:];:*2X,huUuU^a#tXO">Take Profit</variable>
+    <variable id="A#|W5g3]Dn2PJ*l8}HMX">Last tick 2</variable>
+    <variable id="sM}qcJ.+]O-m0vq7f3_.">Barrier</variable>
+  </variables>
+  <block type="trade_definition" id="j-oF%2Mc|vCyGHG.E]aA" deletable="false" x="0" y="0">
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_definition_market" id="$U{h]+O{etk_W.qIF5fe" deletable="false" movable="false">
+        <field name="MARKET_LIST">synthetic_index</field>
+        <field name="SUBMARKET_LIST">random_index</field>
+        <field name="SYMBOL_LIST">R_10</field>
+        <field name="VIRTUAL_HOOK">FALSE</field>
+        <field name="VIRTUAL_HOOK_SETTINGS_BTN">⚙ Virtual Hook Settings</field>
+        <field name="VH_VIRTUAL_LOSSES">3</field>
+        <field name="VH_REAL_WINS">1</field>
+        <next>
+          <block type="trade_definition_tradetype" id="AR#*FG7:=n[!aqm%je(8" deletable="false" movable="false">
+            <field name="TRADETYPECAT_LIST">accumulator</field>
+            <field name="TRADETYPE_LIST">accumulator</field>
+            <next>
+              <block type="trade_definition_contracttype" id="LOwY@fVp+JPs9XoFT~;o" deletable="false" movable="false">
+                <field name="TYPE_LIST">ACCU</field>
+                <next>
+                  <block type="trade_definition_candleinterval" id="A2!qKuZjil[$l|99Jhf?" deletable="false" movable="false">
+                    <field name="CANDLEINTERVAL_LIST">60</field>
+                    <next>
+                      <block type="trade_definition_restartbuysell" id="x`W=vBq{Fj]1kMtg^2bL" deletable="false" movable="false">
+                        <field name="TIME_MACHINE_ENABLED">FALSE</field>
+                        <next>
+                          <block type="trade_definition_restartonerror" id="{gyh%3o^{Hq.F|nqO9b9" deletable="false" movable="false">
+                            <field name="RESTARTONERROR">TRUE</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="INITIALIZATION">
+      <block type="text_print" id="QMS,JlK@(KF,moW/ai.v" collapsed="true">
+        <value name="TEXT">
+          <shadow type="text" id="xIn0eg2#$caLruIwQ.,M">
+            <field name="TEXT">ProfitHub: Falcon || COURTESY OF ProfitHub - SRI LANKAN BEST DERIV BOTS (telegram:@profithublk) (Tiktok:@derivprofithub) (WhatsApp: +94779558422)</field>
+          </shadow>
+        </value>
+        <next>
+          <block type="text_print" id="yK#Sh9KR4r/K(z/0LnTU" collapsed="true">
+            <value name="TEXT">
+              <shadow type="text" id="NTJl|Py7SXf4#siUbarK">
+                <field name="TEXT">You should never trade with borrowed money or with money that you cannot afford to lose.  // FOR MORE FREE BOTS: VISIT FREE BOTS SECTION //</field>
+              </shadow>
+            </value>
+            <next>
+              <block type="variables_set" id="uxy!uV%^U*,QPjoQgWjz" collapsed="true">
+                <field name="VAR" id="%+Zj(DF[7j.fOt,dI(96">Stake</field>
+                <value name="VALUE">
+                  <block type="text_prompt_ext" id=",suVeEn^1DKgRkV,ICVq">
+                    <field name="TYPE">TEXT</field>
+                    <value name="TEXT">
+                      <shadow type="text" id="YKXHobOx8j=stSy,]Y#r">
+                        <field name="TEXT">abc</field>
+                      </shadow>
+                      <block type="text" id="+b^-u}l=`]+uPqI+O/,q">
+                        <field name="TEXT">Enter your STAKE here:</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id=";(Dy%Z!VYr60O=ufl2;c" collapsed="true">
+                    <field name="VAR" id="i:];:*2X,huUuU^a#tXO">Take Profit</field>
+                    <value name="VALUE">
+                      <block type="text_prompt_ext" id="D2~Drh;4zR(_8m7t:F$%">
+                        <field name="TYPE">TEXT</field>
+                        <value name="TEXT">
+                          <shadow type="text" id="YKXHobOx8j=stSy,]Y#r">
+                            <field name="TEXT">abc</field>
+                          </shadow>
+                          <block type="text" id="WQ4nQr:AS@`9jEH?4Sr5">
+                            <field name="TEXT">Enter your TAKE PROFIT amount here:</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="w_29/L^2`*WWQ.gK!DJE" collapsed="true">
+                        <field name="VAR" id="sM}qcJ.+]O-m0vq7f3_.">Barrier</field>
+                        <value name="VALUE">
+                          <block type="text_prompt_ext" id="LM`;swEP~6#%`PvuU)2!">
+                            <field name="TYPE">TEXT</field>
+                            <value name="TEXT">
+                              <shadow type="text" id="YKXHobOx8j=stSy,]Y#r">
+                                <field name="TEXT">abc</field>
+                              </shadow>
+                              <block type="text" id="2sAkcX3E6JKyP#2@s|h/">
+                                <field name="TEXT">Enter your BARRIER OFFSET amount here:</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="notify" id="})}ubA!V@g=;_D3NLt{`" collapsed="true">
+                            <field name="NOTIFICATION_TYPE">error</field>
+                            <field name="NOTIFICATION_SOUND">announcement</field>
+                            <value name="MESSAGE">
+                              <shadow type="text" id="qmR8M;s:r4a2$kZ;v^}`">
+                                <field name="TEXT">ProfitHub: Sri Lankan #1 Deriv Bots</field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="notify" id="rQj.e2Td0SZ02!Xp_dC)" collapsed="true">
+                                <field name="NOTIFICATION_TYPE">info</field>
+                                <field name="NOTIFICATION_SOUND">silent</field>
+                                <value name="MESSAGE">
+                                  <shadow type="text" id="`;NwQVPtb-DI7`W8s*@9">
+                                    <field name="TEXT">WhatsApp: +94779558422</field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="notify" id="y71BkDfV|ACO7X_=xnL2" collapsed="true">
+                                    <field name="NOTIFICATION_TYPE">info</field>
+                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                    <value name="MESSAGE">
+                                      <shadow type="text" id="k-)oa#y!(rLKct4i:O5]">
+                                        <field name="TEXT">Telegram: @profithublk</field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="notify" id="0JS_2w~]F#]q)?HqJ6B[" collapsed="true">
+                                        <field name="NOTIFICATION_TYPE">info</field>
+                                        <field name="NOTIFICATION_SOUND">silent</field>
+                                        <value name="MESSAGE">
+                                          <shadow type="text" id="f8zrE}?B`3t$V4JbDnro">
+                                            <field name="TEXT">TikTok: @derivprofithub</field>
+                                          </shadow>
+                                        </value>
+                                        <next>
+                                          <block type="notify" id="}jD5Sf[0cS;bT%/d_Xf~" collapsed="true">
+                                            <field name="NOTIFICATION_TYPE">info</field>
+                                            <field name="NOTIFICATION_SOUND">silent</field>
+                                            <value name="MESSAGE">
+                                              <shadow type="text" id="8E%|I5Mt.$oygD7.tzQ|">
+                                                <field name="TEXT">YouTube: @profithubslk</field>
+                                              </shadow>
+                                            </value>
+                                            <next>
+                                              <block type="notify_telegram" id="|yQ%%G:WI}L$YzR_S|1j" collapsed="true">
+                                                <value name="TELEGRAM_ACCESS_TOKEN">
+                                                  <shadow type="text" id="=$-_1e?)}Q`35R[PbH:@">
+                                                    <field name="TEXT">7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE</field>
+                                                  </shadow>
+                                                </value>
+                                                <value name="TELEGRAM_CHAT_ID">
+                                                  <shadow type="text" id="XZ@doDb!]V/q*(eEy=;Q">
+                                                    <field name="TEXT">7834674294</field>
+                                                  </shadow>
+                                                </value>
+                                                <value name="TELEGRAM_MESSAGE">
+                                                  <shadow type="text" id="zE5KaOP+uY;NP8^0iF4q">
+                                                    <field name="TEXT">FREE BOT "FALCON" STARTED!</field>
+                                                  </shadow>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="SUBMARKET">
+      <block type="trade_definition_accumulator" id="nsKW/SeM2jjt_!L0}Q,@">
+        <field name="GROWTHRATE_LIST">0.05</field>
+        <value name="AMOUNT">
+          <shadow type="math_number_positive" id="|!(MWNFkAa]fAQ=I%O`f">
+            <field name="NUM">1</field>
+          </shadow>
+          <block type="variables_get" id="CZn_2CwmR,]?M2zV=Mm[">
+            <field name="VAR" id="%+Zj(DF[7j.fOt,dI(96">Stake</field>
+          </block>
+        </value>
+        <statement name="ACCUMULATOR_PARAMS">
+          <block type="accumulator_take_profit" id="X:jr6^PpNvOJguBe4sls" collapsed="true">
+            <value name="AMOUNT">
+              <shadow type="math_number_positive" id="mR46):;SP/i_Bt+Fogv6">
+                <field name="NUM">10</field>
+              </shadow>
+              <block type="variables_get" id="Le1I#:khuXxcG(/oK2jD">
+                <field name="VAR" id="i:];:*2X,huUuU^a#tXO">Take Profit</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="during_purchase" id="VS])H}Yqp#Sl$nO#zUe!" x="714" y="0">
+    <statement name="DURING_PURCHASE_STACK">
+      <block type="controls_if" id="/7W+qlhly!xo|BIRhbiG" collapsed="true">
+        <value name="IF0">
+          <block type="check_sell" id="rz_+OQKoro%I:`F-JQer" collapsed="true"></block>
+        </value>
+        <statement name="DO0">
+          <block type="controls_if" id="(=w:Z@C}bKe@ub^B}oiO" collapsed="true">
+            <value name="IF0">
+              <block type="logic_compare" id="j-|fz6m;+xU~P(RVXk.$">
+                <field name="OP">GT</field>
+                <value name="A">
+                  <block type="variables_get" id="wSXc-!6);L6i@y-ux2z2">
+                    <field name="VAR" id="rP{Lz/FaH0,Z:$WwVkfq">Count ticks</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="PmzG,$j+?K:tWx517`=Q">
+                    <field name="NUM">100</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="sell_at_market" id="1ggxU~0#UQ0aD@]HXtx|" collapsed="true"></block>
+            </statement>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="after_purchase" id="Yw5nMiscg;nl0r0q81T7" collapsed="true" x="714" y="176">
+    <statement name="AFTERPURCHASE_STACK">
+      <block type="variables_set" id="MCF^,/C4_5l^y2P%Sloj" collapsed="true">
+        <field name="VAR" id="rP{Lz/FaH0,Z:$WwVkfq">Count ticks</field>
+        <value name="VALUE">
+          <block type="math_number" id="VwZ6EXQpT(Z|T?uUR6M*">
+            <field name="NUM">0</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="Rp^3}|!=9s9(N!bx{gu$" collapsed="true">
+            <field name="VAR" id="1Vn(r!u+v=J|l*dYzD0-">Trade Check</field>
+            <value name="VALUE">
+              <block type="math_number" id="vIWz6teEj`ktqXX)ZK9=">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+            <next>
+              <block type="trade_again" id="|%yj6|abSIuU%OVr.Y)O" collapsed="true"></block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="before_purchase" id="yq2B0CHA;i@,qUb~66|t" collapsed="true" deletable="false" x="0" y="1229">
+    <statement name="BEFOREPURCHASE_STACK">
+      <block type="variables_set" id="fm{Qo9+%)22wR|p,/pcv" collapsed="true">
+        <field name="VAR" id="x`uL/QJeadJo6vYChD0^">Last tick 1</field>
+        <value name="VALUE">
+          <block type="lists_getIndex" id="e}Whhl~gLnhK!%[9?LFH">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" statement="false" at="true"></mutation>
+            <field name="MODE">GET</field>
+            <field name="WHERE">FROM_END</field>
+            <value name="VALUE">
+              <block type="ticks" id="eu@5pz;@40O#=kU~+2A*"></block>
+            </value>
+            <value name="AT">
+              <block type="math_number" id=":9!p$WpM!T,zpmcmaV$O">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <next>
+          <block type="notify" id="[CIDG@6;+b6,jKa0!Ow]" collapsed="true">
+            <field name="NOTIFICATION_TYPE">success</field>
+            <field name="NOTIFICATION_SOUND">silent</field>
+            <value name="MESSAGE">
+              <shadow type="text" id="hZQ]RA_|R6RK$F[W0EGj">
+                <field name="TEXT">Please wait, ProfitHub Labs Syncs waiting for barrier hit!</field>
+              </shadow>
+            </value>
+            <next>
+              <block type="variables_set" id="w3L32E/m7E$7DG75~Kvy" collapsed="true">
+                <field name="VAR" id="A#|W5g3]Dn2PJ*l8}HMX">Last tick 2</field>
+                <value name="VALUE">
+                  <block type="lists_getIndex" id="pv7c.k`!p+*Z0~]x+MPS">
+                    <mutation xmlns="http://www.w3.org/1999/xhtml" statement="false" at="true"></mutation>
+                    <field name="MODE">GET</field>
+                    <field name="WHERE">FROM_END</field>
+                    <value name="VALUE">
+                      <block type="ticks" id="d/XZpEE+%-DSe6:DIay6"></block>
+                    </value>
+                    <value name="AT">
+                      <block type="math_number" id="4gKj+3$QEb1,x-vr+Y6p">
+                        <field name="NUM">2</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="notify" id="p9w~Q^evMHkDOncV8Zx0" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">success</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="U9I7[uu]lFmZlVDBeDP*">
+                        <field name="TEXT">Please wait, ProfitHub Labs Syncs waiting for barrier hit!</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="controls_if" id=",sDc1?QuM)S0/jWhFxi*" collapsed="true">
+                        <value name="IF0">
+                          <block type="logic_compare" id="aITf#[0YX*WboC=B;`um">
+                            <field name="OP">GT</field>
+                            <value name="A">
+                              <block type="math_single" id="DW4$BRo4a5Fc+y*st)yE" collapsed="true">
+                                <field name="OP">ABS</field>
+                                <value name="NUM">
+                                  <shadow type="math_number" id="3SNC(n@w^889%A^Iq)im">
+                                    <field name="NUM">9</field>
+                                  </shadow>
+                                  <block type="math_arithmetic" id="P-Ht{Qs*{(BQ:X@@Om##">
+                                    <field name="OP">MINUS</field>
+                                    <value name="A">
+                                      <shadow type="math_number" id="}xhM4}3nAE;0g~[%qe$*">
+                                        <field name="NUM">1</field>
+                                      </shadow>
+                                      <block type="variables_get" id="U!U~IK]0qRnse.)vlvg4">
+                                        <field name="VAR" id="A#|W5g3]Dn2PJ*l8}HMX">Last tick 2</field>
+                                      </block>
+                                    </value>
+                                    <value name="B">
+                                      <shadow type="math_number" id="rEeXQvMEDwhHO,)2N5fp">
+                                        <field name="NUM">1</field>
+                                      </shadow>
+                                      <block type="variables_get" id="N(L*=j2+U]5|oA~n*nyK">
+                                        <field name="VAR" id="x`uL/QJeadJo6vYChD0^">Last tick 1</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="variables_get" id="y+ck@FJB4XPw=vU8,z;`">
+                                <field name="VAR" id="sM}qcJ.+]O-m0vq7f3_.">Barrier</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="XkQmCf{Z#m!C,prD7z*N" collapsed="true">
+                            <field name="VAR" id="1Vn(r!u+v=J|l*dYzD0-">Trade Check</field>
+                            <value name="VALUE">
+                              <block type="math_number" id=";*gRRxKXqoB:G/IjY|Ay">
+                                <field name="NUM">1</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="purchase" id="`)i8yG#}o*A}_1(Nrq[3" collapsed="true">
+                                <field name="PURCHASE_LIST">ACCU</field>
+                                <field name="BULK_TRADING">FALSE</field>
+                                <field name="BULK_COUNT">1</field>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="tick_analysis" id="_J#hHx%2}=ztc_^495bK" collapsed="true" x="0" y="1325">
+    <statement name="TICKANALYSIS_STACK">
+      <block type="controls_if" id="y?V)Ow,5lE1^oT*O1Sr2" collapsed="true">
+        <value name="IF0">
+          <block type="logic_compare" id="27Z*a$hg`7f2^A_l..uA">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="]Fw6ih57o:7oOjjHPnh6">
+                <field name="VAR" id="1Vn(r!u+v=J|l*dYzD0-">Trade Check</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="Tr;,=XjrZVRh.?mqqH;}">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="math_change" id="8^rZCj5E9h:Si#WlIPz}" collapsed="true">
+            <field name="VAR" id="rP{Lz/FaH0,Z:$WwVkfq">Count ticks</field>
+            <value name="DELTA">
+              <shadow type="math_number" id="55[;8zvDLXJCc#p}vUyW">
+                <field name="NUM">1</field>
+              </shadow>
+            </value>
+            <next>
+              <block type="notify" id="H4`|jypRtquP4]Xim9QB" collapsed="true">
+                <field name="NOTIFICATION_TYPE">success</field>
+                <field name="NOTIFICATION_SOUND">silent</field>
+                <value name="MESSAGE">
+                  <shadow type="text" id="yHMka5$fbya?`3hvlETd">
+                    <field name="TEXT">ProfitHub Labs working...</field>
+                  </shadow>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+</xml>

@@ -1,0 +1,1576 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="x6rvnduEsc0TmkZaviPK">Stake</variable>
+    <variable id="f1l0dUfSompzHNcVPJMl">Last Digit</variable>
+    <variable id="K2F278GaP49xLghHOJXY">Take Profit</variable>
+    <variable id="UmhffuV8pKbjziFXuO5o">Trade Stake</variable>
+    <variable id="UfpGmPnxkKd4YmbQ6dUA">Stop Loss</variable>
+    <variable id="X1eBwNZGSPP9BB5KiQdk">ACCU Take Profit</variable>
+    <variable id="cYhhNyWqg5okukA5fUNO">Mode</variable>
+    <variable id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</variable>
+    <variable id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</variable>
+    <variable id="4x1Z3yM6BrH5N5vlkbjw">Ticks In Barrier</variable>
+    <variable id="W6L1rSRt0bFgyL3GPZqL">Martingale</variable>
+    <variable id="UE0817v6ojfWbJrNRLCH">ACCU Stake</variable>
+    <variable id="MT9bHK994BBqLrPCveVi">Rotate Next</variable>
+  </variables>
+  <block type="trade_definition" id="aCiFmkrmAsX5XGZS2SDc" deletable="false" x="0" y="0">
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_definition_market" id="d28I9K01Gk2nTPaYPyLY" deletable="false" movable="false">
+        <field name="MARKET_LIST">synthetic_index</field>
+        <field name="SUBMARKET_LIST">random_index</field>
+        <field name="SYMBOL_LIST">R_100</field>
+        <field name="VIRTUAL_HOOK">FALSE</field>
+        <field name="VIRTUAL_HOOK_SETTINGS_BTN">⚙ Virtual Hook Settings</field>
+        <field name="VH_VIRTUAL_LOSSES">3</field>
+        <field name="VH_REAL_WINS">1</field>
+        <next>
+          <block type="trade_definition_tradetype" id="VvXDi0RAtTP88X5ogeph" deletable="false" movable="false">
+            <field name="TRADETYPECAT_LIST">accumulator</field>
+            <field name="TRADETYPE_LIST">accumulator</field>
+            <next>
+              <block type="trade_definition_contracttype" id="pV32f9QgHWFt5jRI4g19" deletable="false" movable="false">
+                <field name="TYPE_LIST">ACCU</field>
+                <next>
+                  <block type="trade_definition_candleinterval" id="5h7F0p2h9a7cLfcQHSub" deletable="false" movable="false">
+                    <field name="CANDLEINTERVAL_LIST">60</field>
+                    <next>
+                      <block type="trade_definition_restartbuysell" id="ZFpq8AkcvBoIudDQIDPH" deletable="false" movable="false">
+                        <field name="TIME_MACHINE_ENABLED">FALSE</field>
+                        <next>
+                          <block type="trade_definition_restartonerror" id="BrhwOFvNXpovnBVrRyX3" deletable="false" movable="false">
+                            <field name="RESTARTONERROR">TRUE</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="INITIALIZATION">
+      <block type="variables_set" id="4im5d4EZIFgMRUEZsIVZ">
+        <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+        <value name="VALUE">
+          <shadow type="math_number" id="oZ88SrnmJGDfjXSRtIgf">
+            <field name="NUM">1</field>
+          </shadow>
+        </value>
+        <next>
+          <block type="variables_set" id="ZnDEgRYsLQjnxXUgj3wb">
+            <field name="VAR" id="K2F278GaP49xLghHOJXY">Take Profit</field>
+            <value name="VALUE">
+              <shadow type="math_number" id="jZJ7l563vwTcc88vyWel">
+                <field name="NUM">5</field>
+              </shadow>
+            </value>
+            <next>
+              <block type="variables_set" id="JuOBrgCd71kpdDtzRfc4">
+                <field name="VAR" id="UfpGmPnxkKd4YmbQ6dUA">Stop Loss</field>
+                <value name="VALUE">
+                  <shadow type="math_number" id="ebQ06AjHE37JSXK1eXfu">
+                    <field name="NUM">20</field>
+                  </shadow>
+                </value>
+                <next>
+                  <block type="variables_set" id="s7rUxoy1DM0E4Rhdxwxj">
+                    <field name="VAR" id="W6L1rSRt0bFgyL3GPZqL">Martingale</field>
+                    <value name="VALUE">
+                      <shadow type="math_number" id="kTYHkfGfESRG7yHRBfAS">
+                        <field name="NUM">3</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="S6FZlCUmnmag44euzbku" collapsed="true">
+                        <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="ZKfqDO9WGXNtLjmfdeoI">
+                            <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="N41ZhQ8E1ual8nrK9qNh" collapsed="true">
+                            <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="5XjTgQRAoN0IaEPTa183">
+                                <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="UODAVxjHQFZZ2CHPDmhi" collapsed="true">
+                                <field name="VAR" id="X1eBwNZGSPP9BB5KiQdk">ACCU Take Profit</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="VbMbuat4UT1CujcNa1mh">
+                                    <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="IGvATjmrxsrJbQS8W0a8" collapsed="true">
+                                    <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                    <value name="VALUE">
+                                      <block type="math_number" id="3Vhohf7JYYNxV3BgJyrC">
+                                        <field name="NUM">0</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="variables_set" id="TmKqXNZzChzVXyTh3buk" collapsed="true">
+                                        <field name="VAR" id="cYhhNyWqg5okukA5fUNO">Mode</field>
+                                        <value name="VALUE">
+                                          <block type="math_number" id="uYengK2SYt610g1NBuao">
+                                            <field name="NUM">0</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="variables_set" id="nhYVy81EoYtI46x7FNsb" collapsed="true">
+                                            <field name="VAR" id="MT9bHK994BBqLrPCveVi">Rotate Next</field>
+                                            <value name="VALUE">
+                                              <block type="math_number" id="el75KNf1EE4z15FmAxcn">
+                                                <field name="NUM">0</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="text_join" id="W8QfrV2xv4noPb9QvmKB" collapsed="true">
+                                                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                                <statement name="STACK">
+                                                  <block type="text_statement" id="EUUquL6Nkcs08ilwLrlc" collapsed="true">
+                                                    <value name="TEXT">
+                                                      <shadow type="text" id="nr7NRCanLm5oWfzElmjr">
+                                                        <field name="TEXT">ProfitHub Dual Edge 27 started. Digit 0 or 1 = Over 2, digit 8 or 9 = Under 7 (1 tick), then a random Volatility market every cycle.</field>
+                                                      </shadow>
+                                                    </value>
+                                                  </block>
+                                                </statement>
+                                                <next>
+                                                  <block type="ph_notify_pro" id="PbUCWy8Cp0UfRoHiR4TP" collapsed="true">
+                                                    <field name="NOTIFICATION_TYPE">success</field>
+                                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                                    <value name="MESSAGE">
+                                                      <shadow type="text" id="C6CHCnaS2w5eK4FssMVq">
+                                                        <field name="TEXT">abc</field>
+                                                      </shadow>
+                                                      <block type="variables_get" id="Lm70uBdobmHJRLwrEpa9">
+                                                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                                      </block>
+                                                    </value>
+                                                    <next>
+                                                      <block type="text_join" id="UZGZm331gcKQJk6tkt05" collapsed="true">
+                                                        <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                                        <statement name="STACK">
+                                                          <block type="text_statement" id="s61kPKXFn3XCezS2JFee" collapsed="true">
+                                                            <value name="TEXT">
+                                                              <shadow type="text" id="xvGcu9qyU7FGSZmgcIWk">
+                                                                <field name="TEXT">On a loss: accumulator recovery on the SAME market, stake x Martingale, 5% growth rate, enters only after a barrier hit, auto-sells once the lost amount is recovered.</field>
+                                                              </shadow>
+                                                            </value>
+                                                          </block>
+                                                        </statement>
+                                                        <next>
+                                                          <block type="ph_notify_pro" id="nTIEppZWhX0BSMuyNAzZ" collapsed="true">
+                                                            <field name="NOTIFICATION_TYPE">info</field>
+                                                            <field name="NOTIFICATION_SOUND">silent</field>
+                                                            <value name="MESSAGE">
+                                                              <shadow type="text" id="LmCzS6U9afBzszTJRRBI">
+                                                                <field name="TEXT">abc</field>
+                                                              </shadow>
+                                                              <block type="variables_get" id="nCEW3cQ4F6wMSZwh1O4M">
+                                                                <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                                              </block>
+                                                            </value>
+                                                            <next>
+                                                              <block type="text_join" id="IlPUunswbSbbbIXOpDbd" collapsed="true">
+                                                                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                                                <statement name="STACK">
+                                                                  <block type="text_statement" id="EQRHubrh2rEH2pGAXUXM" collapsed="true">
+                                                                    <value name="TEXT">
+                                                                      <shadow type="text" id="g7IMTWv00onndvhLJ40O">
+                                                                        <field name="TEXT">Stake</field>
+                                                                      </shadow>
+                                                                    </value>
+                                                                    <next>
+                                                                      <block type="text_statement" id="NznUKFxEiQ2gepUpH1I4" collapsed="true">
+                                                                        <value name="TEXT">
+                                                                          <shadow type="text" id="cyNgJ3PY9zPK6dz162YP">
+                                                                            <field name="TEXT"></field>
+                                                                          </shadow>
+                                                                          <block type="variables_get" id="3BVtDu5lhPucOqfMZZdD">
+                                                                            <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                                                                          </block>
+                                                                        </value>
+                                                                        <next>
+                                                                          <block type="text_statement" id="Rf00HvMVhfqcDeI5Ht7a" collapsed="true">
+                                                                            <value name="TEXT">
+                                                                              <shadow type="text" id="bBTaO2IxUyMl58a1Zah2">
+                                                                                <field name="TEXT">| Take Profit</field>
+                                                                              </shadow>
+                                                                            </value>
+                                                                            <next>
+                                                                              <block type="text_statement" id="X3DjtQcusJEMhc62sPBH" collapsed="true">
+                                                                                <value name="TEXT">
+                                                                                  <shadow type="text" id="tWg3B2q06BXvurD5z3mI">
+                                                                                    <field name="TEXT"></field>
+                                                                                  </shadow>
+                                                                                  <block type="variables_get" id="rmHGQS8kqlVAFlqKeBQP">
+                                                                                    <field name="VAR" id="K2F278GaP49xLghHOJXY">Take Profit</field>
+                                                                                  </block>
+                                                                                </value>
+                                                                                <next>
+                                                                                  <block type="text_statement" id="Zk9AtMwHEcBzg8BQwKqo" collapsed="true">
+                                                                                    <value name="TEXT">
+                                                                                      <shadow type="text" id="jUYNjMdQqiBjrPtKigti">
+                                                                                        <field name="TEXT">| Stop Loss</field>
+                                                                                      </shadow>
+                                                                                    </value>
+                                                                                    <next>
+                                                                                      <block type="text_statement" id="tVGgYDP8Nlws3JpuPTjv" collapsed="true">
+                                                                                        <value name="TEXT">
+                                                                                          <shadow type="text" id="Rcak0WSuKh9WZ8rIoD8G">
+                                                                                            <field name="TEXT"></field>
+                                                                                          </shadow>
+                                                                                          <block type="variables_get" id="4dSD7rnWrXlDzuQjzinv">
+                                                                                            <field name="VAR" id="UfpGmPnxkKd4YmbQ6dUA">Stop Loss</field>
+                                                                                          </block>
+                                                                                        </value>
+                                                                                        <next>
+                                                                                          <block type="text_statement" id="8951k0cOYRjyHkOhaL9a" collapsed="true">
+                                                                                            <value name="TEXT">
+                                                                                              <shadow type="text" id="2PejEoVOnEyLaW5ZMYGD">
+                                                                                                <field name="TEXT">| Martingale x</field>
+                                                                                              </shadow>
+                                                                                            </value>
+                                                                                            <next>
+                                                                                              <block type="text_statement" id="gdVCsfeEdOv0FFGlYTwn" collapsed="true">
+                                                                                                <value name="TEXT">
+                                                                                                  <shadow type="text" id="rsGrEomfCNdlqdPC66fI">
+                                                                                                    <field name="TEXT"></field>
+                                                                                                  </shadow>
+                                                                                                  <block type="variables_get" id="BwgJSu5RA8JhUmUlwZCl">
+                                                                                                    <field name="VAR" id="W6L1rSRt0bFgyL3GPZqL">Martingale</field>
+                                                                                                  </block>
+                                                                                                </value>
+                                                                                              </block>
+                                                                                            </next>
+                                                                                          </block>
+                                                                                        </next>
+                                                                                      </block>
+                                                                                    </next>
+                                                                                  </block>
+                                                                                </next>
+                                                                              </block>
+                                                                            </next>
+                                                                          </block>
+                                                                        </next>
+                                                                      </block>
+                                                                    </next>
+                                                                  </block>
+                                                                </statement>
+                                                                <next>
+                                                                  <block type="ph_notify_pro" id="Y8GPJI77CDNXEqSO7TVY" collapsed="true">
+                                                                    <field name="NOTIFICATION_TYPE">info</field>
+                                                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                                                    <value name="MESSAGE">
+                                                                      <shadow type="text" id="Em3AEI7P6K77DUngUes3">
+                                                                        <field name="TEXT">abc</field>
+                                                                      </shadow>
+                                                                      <block type="variables_get" id="f46fa5OL9UkkJKHRwTdL">
+                                                                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                                                      </block>
+                                                                    </value>
+                                                                    <next>
+                                                                      <block type="notify_telegram" id="xH/Z8Xy.{vMbh7!74$i:" collapsed="true">
+                                                                        <value name="TELEGRAM_ACCESS_TOKEN">
+                                                                          <shadow type="text" id="H*,qe25bk@^rE%lj^$2Z">
+                                                                            <field name="TEXT">7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE</field>
+                                                                          </shadow>
+                                                                        </value>
+                                                                        <value name="TELEGRAM_CHAT_ID">
+                                                                          <shadow type="text" id="!7}`I(7U?HKna{2bR$}r">
+                                                                            <field name="TEXT">7834674294</field>
+                                                                          </shadow>
+                                                                        </value>
+                                                                        <value name="TELEGRAM_MESSAGE">
+                                                                          <shadow type="text" id="cUbBkj!pd7ZQa]JK{a9L">
+                                                                            <field name="TEXT">Dual Edge 27 FREE bot started!</field>
+                                                                          </shadow>
+                                                                        </value>
+                                                                      </block>
+                                                                    </next>
+                                                                  </block>
+                                                                </next>
+                                                              </block>
+                                                            </next>
+                                                          </block>
+                                                        </next>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="SUBMARKET">
+      <block type="trade_definition_accumulator" id="L4Ap76V8E6kLSFivIXvd">
+        <field name="GROWTHRATE_LIST">0.05</field>
+        <value name="AMOUNT">
+          <shadow type="math_number_positive" id="WCplonsU3n3vGd4QnuA9">
+            <field name="NUM">1</field>
+          </shadow>
+          <block type="variables_get" id="gSQXVHx1gLAeF4EdtZIy" collapsed="true">
+            <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+          </block>
+        </value>
+        <statement name="ACCUMULATOR_PARAMS">
+          <block type="accumulator_take_profit" id="22QT4hvEsbElt1YZYJIM" collapsed="true">
+            <value name="AMOUNT">
+              <shadow type="math_number_positive" id="p5UeAIL5yMWYdtgkwTaq">
+                <field name="NUM">0</field>
+              </shadow>
+              <block type="variables_get" id="lMIBJl34Qs6o5dslKHNk" collapsed="true">
+                <field name="VAR" id="X1eBwNZGSPP9BB5KiQdk">ACCU Take Profit</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="after_purchase" id="HtNgnYk2VukTXrJDXwou" collapsed="true" x="714" y="0">
+    <statement name="AFTERPURCHASE_STACK">
+      <block type="controls_if" id="iD0wzDbEwq4etAbykjwO" collapsed="true">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+        <value name="IF0">
+          <block type="logic_compare" id="bWEUmwhAmSKRMcfoC4sP" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="uxmoVvCxc3MXU8ANGNIX">
+                <field name="VAR" id="cYhhNyWqg5okukA5fUNO">Mode</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="DFwxybyuxT6tvlJrxJ3u">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="controls_if" id="F3ENNjyvjmPiTLZ3iYzw" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="contract_check_result" id="gvFZh4NKXTC0izQVnn3V" collapsed="true">
+                <field name="CHECK_RESULT">win</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="text_join" id="6hiMTkspwGDZAve4GN5V" collapsed="true">
+                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                <statement name="STACK">
+                  <block type="text_statement" id="PGIvaYBJSVAnxuGGxYCf" collapsed="true">
+                    <value name="TEXT">
+                      <shadow type="text" id="58v1topXpFO7YADM6Eei">
+                        <field name="TEXT">WIN on the digit trade. Total profit</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="text_statement" id="10Xsq6ndWU1RGNCb5DTo" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="EJU4pNR9OjOY5kYogWt9">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="total_profit" id="8uc43QtTk57nK5p1ahrJ"></block>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="3zYP855EhrhSzDnKSyRm" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="U06Qd4huTS3XgFnErZCJ">
+                                <field name="TEXT">. Rotating to a random market.</field>
+                              </shadow>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="ph_notify_pro" id="p5krGhK3x02Z1RKhOZER" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">success</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="yxhjh6IRx0A0VzJ3AKeX">
+                        <field name="TEXT">abc</field>
+                      </shadow>
+                      <block type="variables_get" id="X72c1jahLKtlpiHQSxRU">
+                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="Cdb16JGpfDSVHsVZyDzp" collapsed="true">
+                        <field name="VAR" id="MT9bHK994BBqLrPCveVi">Rotate Next</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="RuZnrlp5wMTgYbV8BrAe">
+                            <field name="NUM">1</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="ybRC9xemcfdW8L8pWPQ4" collapsed="true">
+                <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                <value name="VALUE">
+                  <block type="variables_get" id="GxEYgWQIrwzL9Ddo3EAu">
+                    <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="tCAqNoxOn8bqj5vZ6lUD" collapsed="true">
+                    <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                    <value name="VALUE">
+                      <block type="math_arithmetic" id="qfnsVBDs9cme6EAHVse5" collapsed="true">
+                        <field name="OP">MULTIPLY</field>
+                        <value name="A">
+                          <shadow type="math_number" id="dTxyAVSHf5MY6MBFsTTz">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="6nzdqLuahZ4yhDN9Hu72">
+                            <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <shadow type="math_number" id="saEmjS1qQyg3kYPXhLYA">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="XSALbEL7gA69UvBs6kQQ">
+                            <field name="VAR" id="W6L1rSRt0bFgyL3GPZqL">Martingale</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="7FPIlDY09TwoF29ahqLR" collapsed="true">
+                        <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="6BWJ74Ot1kkwlYTDPNg1">
+                            <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="2wdrbfdacUh2UcE9a8jS" collapsed="true">
+                            <field name="VAR" id="X1eBwNZGSPP9BB5KiQdk">ACCU Take Profit</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="HhZLw19RlPZp8ylKWAeN">
+                                <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="cvV0CBlbTv9Y5kaSfa0g" collapsed="true">
+                                <field name="VAR" id="cYhhNyWqg5okukA5fUNO">Mode</field>
+                                <value name="VALUE">
+                                  <block type="math_number" id="y9xvSj29lPHJPlzzTUfR">
+                                    <field name="NUM">1</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="text_join" id="78PUwetWoWoI5DIaUCV8" collapsed="true">
+                                    <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                    <statement name="STACK">
+                                      <block type="text_statement" id="UAsPXnwH7Z1fTBB049Tn" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="62PoDUHTDKwwAvcrnsrl">
+                                            <field name="TEXT">LOSS of</field>
+                                          </shadow>
+                                        </value>
+                                        <next>
+                                          <block type="text_statement" id="TBf5mrwXfGVQuSmcJE4i" collapsed="true">
+                                            <value name="TEXT">
+                                              <shadow type="text" id="1EiJMCmGErw42yzBbaXj">
+                                                <field name="TEXT"></field>
+                                              </shadow>
+                                              <block type="variables_get" id="0nyxDf6fcTAaSZHsL8wU">
+                                                <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="text_statement" id="FaHVaQzG6LPAMzJipXvo" collapsed="true">
+                                                <value name="TEXT">
+                                                  <shadow type="text" id="NjInWwlgazWRtgBgFhPU">
+                                                    <field name="TEXT">. Accumulator recovery on THIS market: stake</field>
+                                                  </shadow>
+                                                </value>
+                                                <next>
+                                                  <block type="text_statement" id="NoP5uHGwFBqc7GCoaaHA" collapsed="true">
+                                                    <value name="TEXT">
+                                                      <shadow type="text" id="amxGJzBNg9eMxiaFZJM1">
+                                                        <field name="TEXT"></field>
+                                                      </shadow>
+                                                      <block type="variables_get" id="yPwftO7uTFTH8YObojlj">
+                                                        <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                                                      </block>
+                                                    </value>
+                                                    <next>
+                                                      <block type="text_statement" id="LqZbcqyi991bp37FvLN7" collapsed="true">
+                                                        <value name="TEXT">
+                                                          <shadow type="text" id="9QoSLMA8uwXKz8UUTqec">
+                                                            <field name="TEXT">(x</field>
+                                                          </shadow>
+                                                        </value>
+                                                        <next>
+                                                          <block type="text_statement" id="NLoksKoDe13Mo96JKfaZ" collapsed="true">
+                                                            <value name="TEXT">
+                                                              <shadow type="text" id="uVzAB4cDF09PQCegXztw">
+                                                                <field name="TEXT"></field>
+                                                              </shadow>
+                                                              <block type="variables_get" id="9FeZGfLD8ykuFRJapqCI">
+                                                                <field name="VAR" id="W6L1rSRt0bFgyL3GPZqL">Martingale</field>
+                                                              </block>
+                                                            </value>
+                                                            <next>
+                                                              <block type="text_statement" id="8uPVOG8lxYyldX41qM8S" collapsed="true">
+                                                                <value name="TEXT">
+                                                                  <shadow type="text" id="DXlefpQcNjiGs2nOCbpL">
+                                                                    <field name="TEXT">), 5% growth, auto-sell at profit</field>
+                                                                  </shadow>
+                                                                </value>
+                                                                <next>
+                                                                  <block type="text_statement" id="9mD4223U0hYzJ02Bn8fk" collapsed="true">
+                                                                    <value name="TEXT">
+                                                                      <shadow type="text" id="cRn4WQBq5M39VEvIQVB8">
+                                                                        <field name="TEXT"></field>
+                                                                      </shadow>
+                                                                      <block type="variables_get" id="FdCTUqfc949kz3rcaMMv">
+                                                                        <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                                                      </block>
+                                                                    </value>
+                                                                    <next>
+                                                                      <block type="text_statement" id="KS4kpxj4uEqDc3o8i1WF" collapsed="true">
+                                                                        <value name="TEXT">
+                                                                          <shadow type="text" id="qRs864lIvNHynrqgXppb">
+                                                                            <field name="TEXT">. Waiting for a barrier hit.</field>
+                                                                          </shadow>
+                                                                        </value>
+                                                                      </block>
+                                                                    </next>
+                                                                  </block>
+                                                                </next>
+                                                              </block>
+                                                            </next>
+                                                          </block>
+                                                        </next>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </statement>
+                                    <next>
+                                      <block type="ph_notify_pro" id="u6o8VXyMGSI4G3hiaFqK" collapsed="true">
+                                        <field name="NOTIFICATION_TYPE">error</field>
+                                        <field name="NOTIFICATION_SOUND">silent</field>
+                                        <value name="MESSAGE">
+                                          <shadow type="text" id="2nXUIr4ASMmpOXmPoxal">
+                                            <field name="TEXT">abc</field>
+                                          </shadow>
+                                          <block type="variables_get" id="fUmtwVlSdCjxOMArgQKl">
+                                            <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="controls_if" id="gi1Q5sVCt2bqzoTy2QQ0" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="contract_check_result" id="b3QRsHSGS1vWr5eukzlv" collapsed="true">
+                <field name="CHECK_RESULT">win</field>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="text_join" id="GpsWlmQlPCwVlNWpcmAs" collapsed="true">
+                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                <statement name="STACK">
+                  <block type="text_statement" id="pNFIIv8zGwekkZjBbnDc" collapsed="true">
+                    <value name="TEXT">
+                      <shadow type="text" id="G16UPo4jqND2Jqt7MzDo">
+                        <field name="TEXT">RECOVERED. Accumulator sold at profit</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="text_statement" id="7zRiIwSZTwoMjjX0e9zF" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="Q6UhMtoobNHDIExBfCOR">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="variables_get" id="0eAx0Iqn5pJLhkgPeFAt">
+                            <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="mKoRnjs1lM674RE66S3z" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="nJONrdooWClGV4G9FBFX">
+                                <field name="TEXT">. Back to digit trades at stake</field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="GD59MxrJeu2FGkFqKyaq" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="dTdwZ1TKJBDlkYJutzZF">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="variables_get" id="MRLnQ2xJUALgENnJeCNC">
+                                    <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="jJJBCseD7UKTfuwkkPQ5" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="MLLA2L9v4nQkibPCBnSQ">
+                                        <field name="TEXT">. Total profit</field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="jKCQIbwjfvlsp4R7yB9q" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="BEin3FGJJqcRpPSx2Ap9">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="total_profit" id="rSks4IkMZLEBujM4Ivda"></block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="ph_notify_pro" id="TK4bCP3Dtkcgwcihtid5" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">success</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="yQwpKXA4j4pq8WgTZWdi">
+                        <field name="TEXT">abc</field>
+                      </shadow>
+                      <block type="variables_get" id="jRt4z7lQxKic1deNjtMH">
+                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="IK8m4FOkorwO91A7MBH2" collapsed="true">
+                        <field name="VAR" id="cYhhNyWqg5okukA5fUNO">Mode</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="aPuuDruiOp5HyyrTbA6z">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="aOISLa3A6rSvWd95nXvp" collapsed="true">
+                            <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="H83S4XlQpLT0sXFyAgkW">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="NgXxUBT1yibdkfnytUux" collapsed="true">
+                                <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="3WgLJQ1wXY5ULP3mwiZs">
+                                    <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="cfRE2XkPlFomC4GDVwQc" collapsed="true">
+                                    <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                                    <value name="VALUE">
+                                      <block type="variables_get" id="rbQMNhg6pJQULoOh9mJy">
+                                        <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="variables_set" id="SZgOj7Cy3O0roPG12wXn" collapsed="true">
+                                        <field name="VAR" id="X1eBwNZGSPP9BB5KiQdk">ACCU Take Profit</field>
+                                        <value name="VALUE">
+                                          <block type="variables_get" id="DkGk1f3Ojs3QQdlAz56r">
+                                            <field name="VAR" id="x6rvnduEsc0TmkZaviPK">Stake</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="variables_set" id="D6Y4xuJeNqQCNIoERF0i" collapsed="true">
+                                            <field name="VAR" id="MT9bHK994BBqLrPCveVi">Rotate Next</field>
+                                            <value name="VALUE">
+                                              <block type="math_number" id="0nGdoc26Q5gUWwfLsmTc">
+                                                <field name="NUM">1</field>
+                                              </block>
+                                            </value>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="pIyv1Xh9JfYquINh0ltI" collapsed="true">
+                <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                <value name="VALUE">
+                  <block type="math_arithmetic" id="bArAXNuJUNbxHbBfCmSU" collapsed="true">
+                    <field name="OP">ADD</field>
+                    <value name="A">
+                      <shadow type="math_number" id="gKPAcsTPhoptD3SeVeWM">
+                        <field name="NUM">1</field>
+                      </shadow>
+                      <block type="variables_get" id="TCuXVZFh9EvWYgzHZH9v">
+                        <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <shadow type="math_number" id="s0AxFFud4SraALqW3HmV">
+                        <field name="NUM">1</field>
+                      </shadow>
+                      <block type="variables_get" id="KVp2Pj6i7llLgI02LrlC">
+                        <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="QQ8wB5HqpW1pQivOuVdr" collapsed="true">
+                    <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                    <value name="VALUE">
+                      <block type="math_arithmetic" id="OyAePCnpPlrpCCUkmcQf" collapsed="true">
+                        <field name="OP">MULTIPLY</field>
+                        <value name="A">
+                          <shadow type="math_number" id="AnM4NrMkmSAc2eNB3HMi">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="NJnGttHo2PNdSCkLgwTO">
+                            <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <shadow type="math_number" id="fzjZIh9ay1kiDz3eJhMF">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="GvlOIzsi0tXQGiCRYN5U">
+                            <field name="VAR" id="W6L1rSRt0bFgyL3GPZqL">Martingale</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="0k7FjzChekQ4jbxS0ZDN" collapsed="true">
+                        <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                        <value name="VALUE">
+                          <block type="variables_get" id="WXHQJKIjUs8qiomfu0tn">
+                            <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="hDbNtsvHublXPhz2xuGy" collapsed="true">
+                            <field name="VAR" id="X1eBwNZGSPP9BB5KiQdk">ACCU Take Profit</field>
+                            <value name="VALUE">
+                              <block type="variables_get" id="cRLdNIxkcNtTiONafSUL">
+                                <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_join" id="9CAf8k9AwZCaVdAlEsrN" collapsed="true">
+                                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                <statement name="STACK">
+                                  <block type="text_statement" id="b4cJivl6bi4szAXa6cBS" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="40Xx9uIyDGtQ9uVdVhYw">
+                                        <field name="TEXT">Accumulator barrier breached. Total to recover</field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="Ho7ysjaHsDOeFUGbGoqb" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="NPkKoHxA6TTUHtaMG9HR">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="variables_get" id="0LrTkeu0P660uOg2dxS4">
+                                            <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="text_statement" id="SLrNbYmFQJU8doR1OgTy" collapsed="true">
+                                            <value name="TEXT">
+                                              <shadow type="text" id="c9Dg9kqUMhxRKFeDwfkB">
+                                                <field name="TEXT">. Next accumulator stake</field>
+                                              </shadow>
+                                            </value>
+                                            <next>
+                                              <block type="text_statement" id="x4yl9qPdj1I8hBIEXTsL" collapsed="true">
+                                                <value name="TEXT">
+                                                  <shadow type="text" id="urEwZ2Kf4ZQ1d5dNu9hs">
+                                                    <field name="TEXT"></field>
+                                                  </shadow>
+                                                  <block type="variables_get" id="o6tqUYKNaDTRiCt31wUT">
+                                                    <field name="VAR" id="UE0817v6ojfWbJrNRLCH">ACCU Stake</field>
+                                                  </block>
+                                                </value>
+                                                <next>
+                                                  <block type="text_statement" id="7ul2Sov2Qoo7B4owMjp7" collapsed="true">
+                                                    <value name="TEXT">
+                                                      <shadow type="text" id="8Npmy448SPfKThKBfaDf">
+                                                        <field name="TEXT">(x</field>
+                                                      </shadow>
+                                                    </value>
+                                                    <next>
+                                                      <block type="text_statement" id="amhSDLezTPkaw5eho5yO" collapsed="true">
+                                                        <value name="TEXT">
+                                                          <shadow type="text" id="yBWDUVH0AKisrhCiBPeH">
+                                                            <field name="TEXT"></field>
+                                                          </shadow>
+                                                          <block type="variables_get" id="LueRxPlyOz5xaeYQsgKc">
+                                                            <field name="VAR" id="W6L1rSRt0bFgyL3GPZqL">Martingale</field>
+                                                          </block>
+                                                        </value>
+                                                        <next>
+                                                          <block type="text_statement" id="EwKmRtmm4FCBPbAoTAQq" collapsed="true">
+                                                            <value name="TEXT">
+                                                              <shadow type="text" id="NxNPDZ2wAdO13lHos6V4">
+                                                                <field name="TEXT">) on the same market, auto-sell at profit</field>
+                                                              </shadow>
+                                                            </value>
+                                                            <next>
+                                                              <block type="text_statement" id="srmLt2oL6I1fef5fbWlO" collapsed="true">
+                                                                <value name="TEXT">
+                                                                  <shadow type="text" id="9IMHurZMQNdI7lXW9fWW">
+                                                                    <field name="TEXT"></field>
+                                                                  </shadow>
+                                                                  <block type="variables_get" id="tBNU5ph6VMsEs7EmbtpV">
+                                                                    <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                                                  </block>
+                                                                </value>
+                                                                <next>
+                                                                  <block type="text_statement" id="LOtVQ0S5Zhngnl1tyCno" collapsed="true">
+                                                                    <value name="TEXT">
+                                                                      <shadow type="text" id="6ZZybmIZ3qQR0MvxnkGs">
+                                                                        <field name="TEXT">.</field>
+                                                                      </shadow>
+                                                                    </value>
+                                                                  </block>
+                                                                </next>
+                                                              </block>
+                                                            </next>
+                                                          </block>
+                                                        </next>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </statement>
+                                <next>
+                                  <block type="ph_notify_pro" id="IVC257eU7tw7DI1lKhag" collapsed="true">
+                                    <field name="NOTIFICATION_TYPE">error</field>
+                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                    <value name="MESSAGE">
+                                      <shadow type="text" id="6OUQGDykZwJGoWU7jOHx">
+                                        <field name="TEXT">abc</field>
+                                      </shadow>
+                                      <block type="variables_get" id="RqobPALPRkRDrLzpmwzQ">
+                                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="VHUQtNZwwGlywlOdERke" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" elseif="1" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="rCU9IV6T5EjbYeHTA2pI" collapsed="true">
+                <field name="OP">GTE</field>
+                <value name="A">
+                  <block type="total_profit" id="dn9guA8BPKB8GsNg2jAY"></block>
+                </value>
+                <value name="B">
+                  <block type="variables_get" id="9Ffn3Hb6cGtZwjRYwV7V">
+                    <field name="VAR" id="K2F278GaP49xLghHOJXY">Take Profit</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="text_join" id="fii83gqrexZSMXB77Iwn" collapsed="true">
+                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                <statement name="STACK">
+                  <block type="text_statement" id="gLg19POvVKvZ0G1E5O9h" collapsed="true">
+                    <value name="TEXT">
+                      <shadow type="text" id="68utE2UmcEgJbtwoRgi1">
+                        <field name="TEXT">TAKE PROFIT hit. Total profit</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="text_statement" id="h8yV2Tqc7msd5ulecgbU" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="lUDUryGy4bLqt7oseyZf">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="total_profit" id="6QkaEtLNrvM5wKng7arz"></block>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="eF8c93zjExrQ98QFUCpt" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="gKKa0QHLVRdObh5qUqHX">
+                                <field name="TEXT">. Bot stopped.</field>
+                              </shadow>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="ph_notify_pro" id="YSj5YKZY9MQhPb5MoU7J" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">success</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="TpSjWs8I0yRzkGdcIgPe">
+                        <field name="TEXT">abc</field>
+                      </shadow>
+                      <block type="variables_get" id="6dxYmqSCfVhZcl0tGJ8A">
+                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <value name="IF1">
+              <block type="logic_compare" id="DZIOpNAmYhiysBZCGQ40" collapsed="true">
+                <field name="OP">LTE</field>
+                <value name="A">
+                  <block type="total_profit" id="VCUd0HQBG2MQpTk966RF"></block>
+                </value>
+                <value name="B">
+                  <block type="math_single" id="fiHqJahNBeg5D4o9YRJS" collapsed="true">
+                    <field name="OP">NEG</field>
+                    <value name="NUM">
+                      <shadow type="math_number" id="o9h6ySTLaC8nC0VITtQp">
+                        <field name="NUM">9</field>
+                      </shadow>
+                      <block type="variables_get" id="NBZJaDpLZXlFgC8bzY5q">
+                        <field name="VAR" id="UfpGmPnxkKd4YmbQ6dUA">Stop Loss</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO1">
+              <block type="text_join" id="WTMv1pHkfDxAhzhVtzc8" collapsed="true">
+                <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                <statement name="STACK">
+                  <block type="text_statement" id="MsCKAEQUJ6hBjFiWbrK1" collapsed="true">
+                    <value name="TEXT">
+                      <shadow type="text" id="KX388R523xpaBf4cy8Am">
+                        <field name="TEXT">STOP LOSS hit. Total profit</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="text_statement" id="7OK0tE1K9yUI0Mfhhq1X" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="8uMkfn6sOtvu1nEvLMfA">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="total_profit" id="2SbhpdFMryqr67WCNTc0"></block>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="uH9zaN0Us3tqlaN32Hlr" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="Ud49BgMI1WKVIXUaYfp3">
+                                <field name="TEXT">. Bot stopped.</field>
+                              </shadow>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="ph_notify_pro" id="kmmDeda9m96LK5nCjbjo" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">error</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="OWFWvdhl5iMyuFsSlicX">
+                        <field name="TEXT">abc</field>
+                      </shadow>
+                      <block type="variables_get" id="zrlItqpzkuyWCNbfVHwk">
+                        <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="controls_if" id="dm8yOOYKzakvqsvg2X7e" collapsed="true">
+                <value name="IF0">
+                  <block type="logic_compare" id="KJJozYiXpTxxsf6VWTb7" collapsed="true">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="variables_get" id="XGiToJjHvfv56w5Hui7G">
+                        <field name="VAR" id="MT9bHK994BBqLrPCveVi">Rotate Next</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="T5EgY5oW0SWrZP96SFzn">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="ph_rotate_market_v3" id="3B8CdTmpAOAajHu5wgHu" collapsed="true">
+                    <next>
+                      <block type="variables_set" id="sB1QQ0xgaxrNMmzz20YG" collapsed="true">
+                        <field name="VAR" id="MT9bHK994BBqLrPCveVi">Rotate Next</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="EtHXn7XYI4sWngeCHwTn">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="timeout" id="Nx3gmNXoZJwyyLvce3S1" collapsed="true">
+                    <statement name="TIMEOUTSTACK">
+                      <block type="trade_again" id="dKlie0MSIFnAkcMGw83T" collapsed="true"></block>
+                    </statement>
+                    <value name="SECONDS">
+                      <shadow type="math_number" id="4XSQJaUisIdiUiXCaqvW">
+                        <field name="NUM">3</field>
+                      </shadow>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="before_purchase" id="seHfKf1mYHKQY8y1bB12" collapsed="true" deletable="false" x="0" y="1529">
+    <statement name="BEFOREPURCHASE_STACK">
+      <block type="variables_set" id="2bcnQkqFR0YXhA6kJsB2" collapsed="true">
+        <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+        <value name="VALUE">
+          <block type="last_digit" id="lPg6G7dchY5ooVLWmBdM"></block>
+        </value>
+        <next>
+          <block type="controls_if" id="PbjR0csNWkfUPAlLtcwR" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="ZB5lHjVOy54wPPdvBRLB" collapsed="true">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="nmiGXuBkbqqOAUutBl8l">
+                    <field name="VAR" id="cYhhNyWqg5okukA5fUNO">Mode</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="FawC1NOYMRkszhZ6idvu">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="controls_if" id="LCCqFlx4wWPlebqaj8R8" collapsed="true">
+                <mutation xmlns="http://www.w3.org/1999/xhtml" elseif="1" else="1"></mutation>
+                <value name="IF0">
+                  <block type="logic_compare" id="sx191oYjPTn7OJzsHfW0" collapsed="true">
+                    <field name="OP">LTE</field>
+                    <value name="A">
+                      <block type="variables_get" id="aNr3J7bd6OHdVfryv0Se">
+                        <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="hEgezmTv8qLeSfBtsaPo">
+                        <field name="NUM">1</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="text_join" id="7hqDy33gENy6vIw2E5Gz" collapsed="true">
+                    <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="GmsJxnVAL6OcWA9Dffgi" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="yHuUsFyLpANDzRxDgPLJ">
+                            <field name="TEXT">Digit</field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="KFRtso6lfrRh7a6jqYyU" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="0BMyq7LTS1qalnJsnCbr">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="Tm58GwXSctcx29HTItFd">
+                                <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="LrUbsLMCGkeG4zAD7hum" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="SVm8QJQxFMS2p1mCAUJK">
+                                    <field name="TEXT">hit. Buying OVER 2 (1 tick) at stake</field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="LyFjfzPrTIeL4bIM5cXY" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="9hGzYXFaMYT9tK20QJrQ">
+                                        <field name="TEXT"></field>
+                                      </shadow>
+                                      <block type="variables_get" id="ase3ba9H6vOOs7o8vRH2">
+                                        <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="ph_notify_pro" id="n4XmKqXTxIN7KcCB4F2r" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">success</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="WiDaDFiD2sdZg2RANO2g">
+                            <field name="TEXT">abc</field>
+                          </shadow>
+                          <block type="variables_get" id="zUqyHmTEnfuwbLnCqq4E">
+                            <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="ph_digit_bridge" id="p9eGeZ9Oa0FyJQb2OuWO" collapsed="true">
+                            <field name="TICKS">1</field>
+                            <next>
+                              <block type="purchase_universal" id="cJvCk892OgOz1PHPOKiq" collapsed="true">
+                                <mutation xmlns="http://www.w3.org/1999/xhtml" has_prediction="true"></mutation>
+                                <field name="PURCHASE_TYPE">DIGITOVER</field>
+                                <field name="PREDICTION">2</field>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <value name="IF1">
+                  <block type="logic_compare" id="KTAOKVu1LBX93hqtKKmU" collapsed="true">
+                    <field name="OP">GTE</field>
+                    <value name="A">
+                      <block type="variables_get" id="fR7UovyiRDMebNWIEfVh">
+                        <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="VK74pfhPxcg4WAY9o0ap">
+                        <field name="NUM">8</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO1">
+                  <block type="text_join" id="PKDvrJBsj3fvqMb99wTI" collapsed="true">
+                    <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="87Rjh9tYLLTpfSOULWLv" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="U4NarTOzu7WYmCEavhIe">
+                            <field name="TEXT">Digit</field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="djkAJUwScMHNrB0T1neS" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="MrtfT9oBjciVhysfyFy9">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="FE8zTFXJg8clqByCZXyE">
+                                <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="P0EPI7GoCAuWvhmD2yfZ" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="9JywdvNiiE9MngKRHUqM">
+                                    <field name="TEXT">hit. Buying UNDER 7 (1 tick) at stake</field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="9zhkmGp3OPbYZU3DpvmO" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="TWIVrJkvxATI5oh7Ntb2">
+                                        <field name="TEXT"></field>
+                                      </shadow>
+                                      <block type="variables_get" id="MwVJEhRwPN84Hl3Av52f">
+                                        <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                                      </block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="ph_notify_pro" id="XhVjnFoDPWOn8fUQkN7T" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">success</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="gQKFtCxeNFOZ6GN7vynx">
+                            <field name="TEXT">abc</field>
+                          </shadow>
+                          <block type="variables_get" id="Smvz1U4Vqp9N8hsp7gZ3">
+                            <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="ph_digit_bridge" id="dHBBeatQiExDFNMk67yj" collapsed="true">
+                            <field name="TICKS">1</field>
+                            <next>
+                              <block type="purchase_universal" id="7FBkdYXx6WUCfgcNYuHF" collapsed="true">
+                                <mutation xmlns="http://www.w3.org/1999/xhtml" has_prediction="true"></mutation>
+                                <field name="PURCHASE_TYPE">DIGITUNDER</field>
+                                <field name="PREDICTION">7</field>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <statement name="ELSE">
+                  <block type="text_join" id="htKo8NS9qVHWeMm80UWS" collapsed="true">
+                    <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="YBeF8Xru55FHJFVRASvo" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="NsJNcvxSm5zJjs0g0iuv">
+                            <field name="TEXT">Last digit</field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="pg96GWzlBTW397UKcnEo" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="1BxOGRT09e1zg5BHwgSE">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="jRQpJhayWh8jgGI175nX">
+                                <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="6mllVthdiEXvqcAJAifr" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="BNhKmhg7k2m13S1Pku7v">
+                                    <field name="TEXT">. Waiting for 0 or 1 (Over 2) or 8 or 9 (Under 7).</field>
+                                  </shadow>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="ph_notify_pro" id="xFcTTlZBDYdhA2alJjDI" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">info</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="6NwnZBtWNIAnsOzfCHby">
+                            <field name="TEXT">abc</field>
+                          </shadow>
+                          <block type="variables_get" id="hzSL93YNsGRvVzp1Nl61">
+                            <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="j6ujSbhHcMlS48NRQUwg" collapsed="true">
+                <field name="VAR" id="4x1Z3yM6BrH5N5vlkbjw">Ticks In Barrier</field>
+                <value name="VALUE">
+                  <block type="stat" id="fpt0GzEje2PfkvXrRnPv"></block>
+                </value>
+                <next>
+                  <block type="controls_if" id="cKsibKM0LNbwtxwW5Gut" collapsed="true">
+                    <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                    <value name="IF0">
+                      <block type="logic_compare" id="xr5aOgraum6AEtFrNjcp" collapsed="true">
+                        <field name="OP">EQ</field>
+                        <value name="A">
+                          <block type="variables_get" id="gFjKr1rrs1I5TKaOioTP">
+                            <field name="VAR" id="4x1Z3yM6BrH5N5vlkbjw">Ticks In Barrier</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="0r2JlIfiehxcZPIQrigu">
+                            <field name="NUM">0</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="text_join" id="jB0J10HlcmLZuu8hJ709" collapsed="true">
+                        <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                        <statement name="STACK">
+                          <block type="text_statement" id="UYsV8LjvFWAdXMP4k77s" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="dYq7xUcgVipzWdsxu4ni">
+                                <field name="TEXT">Barrier hit. Starting ACCUMULATOR recovery: stake</field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="IUK9pYVzeebFaoEW22ih" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="rU2Gcvpovtiyj2OYrgx2">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="variables_get" id="mjnC0FkYoF5DjBrDm8nL">
+                                    <field name="VAR" id="UmhffuV8pKbjziFXuO5o">Trade Stake</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="oWCfD8aiKEUDF9zEuJ7G" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="iGdPGnVaaMUY5HTL5QZD">
+                                        <field name="TEXT">, growth 5%, auto-sell at profit</field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="DPOyElHYGkgfVFgUfRn0" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="qAE1iaup6Rz1jSgt83Jz">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="variables_get" id="LhmS26iAPDfuY5nd3gKI">
+                                            <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="ph_notify_pro" id="IE0pRC88umjPRvgJcXZQ" collapsed="true">
+                            <field name="NOTIFICATION_TYPE">warn</field>
+                            <field name="NOTIFICATION_SOUND">silent</field>
+                            <value name="MESSAGE">
+                              <shadow type="text" id="WuwwPKppbsGcwxaLEYzV">
+                                <field name="TEXT">abc</field>
+                              </shadow>
+                              <block type="variables_get" id="Ex89kvS9oQEadfW4GkYx">
+                                <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="ph_exec_buy" id="2k7YtnIoxQPfikI3vbdo" collapsed="true">
+                                <field name="PURCHASE_LIST">ACCU</field>
+                                <field name="BULK_TRADING">FALSE</field>
+                                <field name="BULK_COUNT">1</field>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <statement name="ELSE">
+                      <block type="text_join" id="frFiw3nVoH40Kzugznr4" collapsed="true">
+                        <field name="VARIABLE" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                        <statement name="STACK">
+                          <block type="text_statement" id="89DcNjIMbIMNEgsQNxPp" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="97pHBfpMM1lAMaOJAYif">
+                                <field name="TEXT">Recovery: waiting for a barrier hit on this market. Ticks inside barrier:</field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="pbemib0GpstdpAOkzPgB" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="XjrS8GYhxsnUdVglxVER">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="variables_get" id="WIwI2LH6oqnmKwNUg3vA">
+                                    <field name="VAR" id="4x1Z3yM6BrH5N5vlkbjw">Ticks In Barrier</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="XeINVx9UfKpKKDuAdTep" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="ypuTkQD6zgT23ww5Qz7t">
+                                        <field name="TEXT">| Last digit</field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="QxXwLF4uSudQUsBeq2wy" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="WnztNjf2vC5ElX0Mg0da">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="variables_get" id="0OBUgHR9LZNArUjhLwbT">
+                                            <field name="VAR" id="f1l0dUfSompzHNcVPJMl">Last Digit</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="text_statement" id="ifdPqils771UKRV3kpp7" collapsed="true">
+                                            <value name="TEXT">
+                                              <shadow type="text" id="4bzy6iG0TWi3wPpriOLl">
+                                                <field name="TEXT">| Need profit</field>
+                                              </shadow>
+                                            </value>
+                                            <next>
+                                              <block type="text_statement" id="Rp7EXfED6vC1CShXXevw" collapsed="true">
+                                                <value name="TEXT">
+                                                  <shadow type="text" id="p30QKWU4h0gALPBynuGn">
+                                                    <field name="TEXT"></field>
+                                                  </shadow>
+                                                  <block type="variables_get" id="f995uUOX0bcY4HlPcVZ1">
+                                                    <field name="VAR" id="B5UrI1Dnm1R2zq0qRv5v">Recover Amount</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="ph_notify_pro" id="RTP5LVTiGxb26i66828B" collapsed="true">
+                            <field name="NOTIFICATION_TYPE">info</field>
+                            <field name="NOTIFICATION_SOUND">silent</field>
+                            <value name="MESSAGE">
+                              <shadow type="text" id="YU2R9RamgvB3lWQJKjCb">
+                                <field name="TEXT">abc</field>
+                              </shadow>
+                              <block type="variables_get" id="WfXqFAxtjAeb94CAftIX">
+                                <field name="VAR" id="dV2y2MkLNDZwB7aZYh4l">ProfitHub</field>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+</xml>

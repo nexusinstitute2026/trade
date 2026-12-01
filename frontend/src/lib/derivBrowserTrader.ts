@@ -1,0 +1,647 @@
+export interface BrowserTradeRequest {
+  token: string;
+  symbol: string;
+  contractType: string;
+  stakeUsd: number;
+  maxStakeUsd: number;
+  demoOnly: boolean;
+  predictionDigit?: number;
+  growthRate?: string;
+  durationTicks?: number;
+  durationUnit?: "t" | "m" | "h";
+  appId?: string;
+}
+
+export interface BrowserTradeResult {
+  ok: boolean;
+  contractId?: number;
+  buyPrice?: number;
+  payout?: number;
+  longcode?: string;
+  isVirtual?: boolean;
+  currency?: string;
+  balanceAfter?: number;
+  error?: string;
+}
+
+interface OtpResolvedAccount {
+  wsUrl: string;
+  accountId: string;
+  currency: string;
+  balance: number;
+  isVirtual: boolean;
+}
+
+/**
+ * Resolve an authenticated WebSocket URL via Deriv's modern api.derivws.com REST + OTP endpoint.
+ * Returns null if the token isn't an OAuth/PAT token for api.derivws.com (so legacy v3 WS fallback runs).
+ */
+async function tryResolveDerivOtpWs(
+  token: string,
+  appId: string,
+  preferDemo = true
+): Promise<{ account: OtpResolvedAccount | null; errorDetail?: string }> {
+  try {
+    const accRes = await fetch(
+      "https://api.derivws.com/trading/v1/options/accounts",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Deriv-App-ID": appId || "1089",
+        },
+      }
+    );
+    if (!accRes.ok) {
+      const errText = await accRes.text().catch(() => "");
+      return {
+        account: null,
+        errorDetail: `Deriv Options API HTTP ${accRes.status}: ${errText.slice(0, 120)}`,
+      };
+    }
+    const accJson = (await accRes.json()) as {
+      data?: Array<{
+        account_id?: string;
+        account_type?: string;
+        currency?: string;
+        balance?: string | number;
+      }>;
+    };
+    const accounts = accJson.data ?? [];
+    if (accounts.length === 0) {
+      return { account: null, errorDetail: "No Deriv options accounts returned." };
+    }
+
+    const chosen =
+      (preferDemo
+        ? accounts.find(
+            (a) =>
+              a.account_type === "demo" || a.account_id?.startsWith("VRTC")
+          )
+        : undefined) ?? accounts[0];
+    if (!chosen?.account_id) return { account: null };
+
+    const otpRes = await fetch(
+      `https://api.derivws.com/trading/v1/options/accounts/${encodeURIComponent(
+        chosen.account_id
+      )}/otp`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Deriv-App-ID": appId || "1089",
+        },
+      }
+    );
+    if (!otpRes.ok) {
+      const errText = await otpRes.text().catch(() => "");
+      return {
+        account: null,
+        errorDetail: `Deriv OTP HTTP ${otpRes.status}: ${errText.slice(0, 120)}`,
+      };
+    }
+    const otpJson = (await otpRes.json()) as { data?: { url?: string } };
+    if (!otpJson.data?.url) return { account: null };
+
+    const isVirtual =
+      chosen.account_type === "demo" ||
+      chosen.account_id.startsWith("VRTC");
+    return {
+      account: {
+        wsUrl: otpJson.data.url,
+        accountId: chosen.account_id,
+        currency: chosen.currency || "USD",
+        balance: Number(chosen.balance ?? 0),
+        isVirtual,
+      },
+    };
+  } catch (err) {
+    return {
+      account: null,
+      errorDetail: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function executeBrowserDerivTrade(
+  req: BrowserTradeRequest
+): Promise<BrowserTradeResult> {
+  const token = req.token.trim();
+  if (!token) {
+    return { ok: false, error: "Deriv API token is required." };
+  }
+  if (req.stakeUsd <= 0) {
+    return { ok: false, error: "Stake must be greater than $0." };
+  }
+  if (req.stakeUsd > req.maxStakeUsd) {
+    return {
+      ok: false,
+      error: `Stake $${req.stakeUsd.toFixed(2)} exceeds Max Stake Limit ($${req.maxStakeUsd.toFixed(2)}).`,
+    };
+  }
+
+  const safeAppId = encodeURIComponent(req.appId || "1089");
+  const endpoints = [
+    `wss://ws.derivws.com/websockets/v3?app_id=${safeAppId}`,
+    `wss://ws.binaryws.com/websockets/v3?app_id=${safeAppId}`,
+    `wss://green.derivws.com/websockets/v3?app_id=${safeAppId}`,
+  ];
+  const wsUrl = endpoints[0];
+
+  return new Promise<BrowserTradeResult>((resolve) => {
+    const ws = new WebSocket(wsUrl);
+    const timer = setTimeout(() => {
+      ws.close();
+      resolve({ ok: false, error: "Deriv trade execution timed out." });
+    }, 15_000);
+
+    let currency = "USD";
+    let isVirtual = true;
+
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ authorize: token }));
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data)) as {
+          msg_type?: string;
+          error?: { message?: string };
+          authorize?: {
+            currency?: string;
+            is_virtual?: number;
+            loginid?: string;
+          };
+          buy?: {
+            contract_id?: number;
+            buy_price?: number;
+            payout?: number;
+            longcode?: string;
+            balance_after?: number;
+          };
+        };
+
+        if (msg.error) {
+          clearTimeout(timer);
+          ws.close();
+          resolve({ ok: false, error: msg.error.message || "Deriv API error" });
+          return;
+        }
+
+        if (msg.msg_type === "authorize" && msg.authorize) {
+          isVirtual =
+            msg.authorize.is_virtual === 1 ||
+            Boolean(msg.authorize.loginid?.startsWith("VRTC"));
+          currency = msg.authorize.currency || "USD";
+
+          if (req.demoOnly && !isVirtual) {
+            clearTimeout(timer);
+            ws.close();
+            resolve({
+              ok: false,
+              error:
+                "Demo-Only safety lock is ON — real-money Deriv tokens are blocked.",
+            });
+            return;
+          }
+
+          const isAccu = req.contractType === "ACCU";
+          const growthPct = Number(
+            (req.growthRate || "1%").replace("%", "").trim()
+          );
+          const growthRateDecimal = Number.isFinite(growthPct)
+            ? Math.min(0.05, Math.max(0.01, growthPct / 100))
+            : 0.01;
+
+          const parameters: Record<string, unknown> = {
+            amount: Number(req.stakeUsd.toFixed(2)),
+            basis: "stake",
+            contract_type: req.contractType,
+            currency,
+            symbol: req.symbol,
+          };
+
+          if (isAccu) {
+            parameters.growth_rate = growthRateDecimal;
+          } else {
+            parameters.duration =
+              req.durationTicks ??
+              (req.contractType.startsWith("DIGIT") ? 1 : 5);
+            parameters.duration_unit = req.durationUnit ?? "t";
+            if (
+              typeof req.predictionDigit === "number" &&
+              ["DIGITDIFF", "DIGITMATCH", "DIGITOVER", "DIGITUNDER"].includes(
+                req.contractType
+              )
+            ) {
+              parameters.barrier = String(req.predictionDigit);
+            }
+          }
+
+          ws.send(
+            JSON.stringify({
+              buy: 1,
+              price: Number(req.stakeUsd.toFixed(2)),
+              parameters,
+            })
+          );
+          return;
+        }
+
+        if (msg.msg_type === "buy" && msg.buy) {
+          clearTimeout(timer);
+          ws.close();
+          resolve({
+            ok: true,
+            contractId: msg.buy.contract_id,
+            buyPrice: msg.buy.buy_price,
+            payout: msg.buy.payout,
+            longcode: msg.buy.longcode,
+            isVirtual,
+            currency,
+            balanceAfter: msg.buy.balance_after,
+          });
+        }
+      } catch (err) {
+        clearTimeout(timer);
+        ws.close();
+        resolve({
+          ok: false,
+          error: err instanceof Error ? err.message : "Invalid Deriv response",
+        });
+      }
+    };
+
+    ws.onerror = () => {
+      clearTimeout(timer);
+      resolve({ ok: false, error: "WebSocket connection failed" });
+    };
+  });
+}
+
+export interface BrowserAccountTransaction {
+  contractId: number;
+  transactionId: number;
+  shortcode: string;
+  longcode: string;
+  buyPrice: number;
+  sellPrice: number;
+  payout: number;
+  profitUsd: number;
+  purchaseTime: number;
+  sellTime: number;
+  won: boolean;
+}
+
+export interface BrowserAccountHistoryResult {
+  ok: boolean;
+  loginid?: string;
+  currency?: string;
+  balance?: number;
+  isVirtual?: boolean;
+  transactions: BrowserAccountTransaction[];
+  summary?: {
+    totalTrades: number;
+    wins: number;
+    losses: number;
+    winRatePct: number;
+    netProfitUsd: number;
+  };
+  error?: string;
+}
+
+export async function fetchBrowserDerivHistory(
+  token: string,
+  limit = 50,
+  appId = "1089"
+): Promise<BrowserAccountHistoryResult> {
+  const cleanToken = token.trim();
+  if (!cleanToken) {
+    return {
+      ok: false,
+      transactions: [],
+      error: "Deriv API token is required.",
+    };
+  }
+
+  const safeLimit = Math.min(100, Math.max(1, limit));
+  const safeAppId = encodeURIComponent(appId || "1089");
+
+  const otpResolution = await tryResolveDerivOtpWs(cleanToken, appId, true);
+  const otpAcc = otpResolution.account;
+  if (otpAcc) {
+    const otpAttempt = await new Promise<BrowserAccountHistoryResult>(
+      (resolve) => {
+        const ws = new WebSocket(otpAcc.wsUrl);
+        const timer = setTimeout(() => {
+          ws.close();
+          resolve({
+            ok: false,
+            transactions: [],
+            error: "Deriv OTP history request timed out.",
+          });
+        }, 12_000);
+
+        ws.onopen = () => {
+          ws.send(
+            JSON.stringify({
+              profit_table: 1,
+              description: 1,
+              limit: safeLimit,
+              offset: 0,
+              sort: "DESC",
+            })
+          );
+        };
+
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              msg_type?: string;
+              error?: { message?: string };
+              profit_table?: {
+                transactions?: Array<{
+                  contract_id?: number;
+                  transaction_id?: number;
+                  shortcode?: string;
+                  longcode?: string;
+                  buy_price?: number;
+                  sell_price?: number;
+                  payout?: number;
+                  purchase_time?: number;
+                  sell_time?: number;
+                }>;
+              };
+            };
+            if (msg.error) {
+              clearTimeout(timer);
+              ws.close();
+              resolve({
+                ok: false,
+                transactions: [],
+                error: msg.error.message || "Deriv API error",
+              });
+              return;
+            }
+            if (msg.msg_type === "profit_table" && msg.profit_table) {
+              clearTimeout(timer);
+              ws.close();
+              const list = (msg.profit_table.transactions ?? []).map((t) => {
+                const buy = Number(t.buy_price ?? 0);
+                const sell = Number(t.sell_price ?? 0);
+                const profitUsd = Number((sell - buy).toFixed(2));
+                return {
+                  contractId: t.contract_id ?? 0,
+                  transactionId: t.transaction_id ?? 0,
+                  shortcode: t.shortcode ?? "",
+                  longcode: t.longcode ?? "",
+                  buyPrice: buy,
+                  sellPrice: sell,
+                  payout: Number(t.payout ?? 0),
+                  profitUsd,
+                  purchaseTime: t.purchase_time ?? 0,
+                  sellTime: t.sell_time ?? 0,
+                  won: profitUsd > 0,
+                };
+              });
+              const wins = list.filter((x) => x.won).length;
+              const losses = list.length - wins;
+              const netProfitUsd = Number(
+                list.reduce((s, x) => s + x.profitUsd, 0).toFixed(2)
+              );
+              resolve({
+                ok: true,
+                loginid: otpAcc.accountId,
+                currency: otpAcc.currency,
+                balance: otpAcc.balance,
+                isVirtual: otpAcc.isVirtual,
+                transactions: list,
+                summary: {
+                  totalTrades: list.length,
+                  wins,
+                  losses,
+                  winRatePct:
+                    list.length > 0
+                      ? Number(((wins / list.length) * 100).toFixed(1))
+                      : 0,
+                  netProfitUsd,
+                },
+              });
+            }
+          } catch (err) {
+            clearTimeout(timer);
+            ws.close();
+            resolve({
+              ok: false,
+              transactions: [],
+              error:
+                err instanceof Error ? err.message : "Invalid Deriv response",
+            });
+          }
+        };
+
+        ws.onerror = () => {
+          clearTimeout(timer);
+          resolve({
+            ok: false,
+            transactions: [],
+            error: "Deriv OTP WebSocket failed",
+          });
+        };
+      }
+    );
+    if (otpAttempt.ok) return otpAttempt;
+  }
+
+  const endpoints = [
+    `wss://ws.derivws.com/websockets/v3?app_id=${safeAppId}`,
+    `wss://ws.binaryws.com/websockets/v3?app_id=${safeAppId}`,
+    `wss://green.derivws.com/websockets/v3?app_id=${safeAppId}`,
+  ];
+
+  let lastResult: BrowserAccountHistoryResult = {
+    ok: false,
+    transactions: [],
+    error: "WebSocket connection failed",
+  };
+
+  for (const wsUrl of endpoints) {
+    const attempt = await new Promise<{
+      retryNext: boolean;
+      result: BrowserAccountHistoryResult;
+    }>((resolve) => {
+      const ws = new WebSocket(wsUrl);
+      let opened = false;
+      const timer = setTimeout(() => {
+        ws.close();
+        resolve({
+          retryNext: !opened,
+          result: {
+            ok: false,
+            transactions: [],
+            error: "Deriv history request timed out.",
+          },
+        });
+      }, 10_000);
+
+      let accountMeta: {
+        loginid?: string;
+        currency?: string;
+        balance?: number;
+        isVirtual?: boolean;
+      } = {};
+
+      ws.onopen = () => {
+        opened = true;
+        ws.send(JSON.stringify({ authorize: cleanToken }));
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data)) as {
+            msg_type?: string;
+            error?: { message?: string };
+            authorize?: {
+              loginid?: string;
+              currency?: string;
+              balance?: number;
+              is_virtual?: number;
+            };
+            profit_table?: {
+              transactions?: Array<{
+                contract_id?: number;
+                transaction_id?: number;
+                shortcode?: string;
+                longcode?: string;
+                buy_price?: number;
+                sell_price?: number;
+                payout?: number;
+                purchase_time?: number;
+                sell_time?: number;
+              }>;
+            };
+          };
+
+          if (msg.error) {
+            clearTimeout(timer);
+            ws.close();
+            resolve({
+              retryNext: false,
+              result: {
+                ok: false,
+                transactions: [],
+                error: msg.error.message || "Deriv API error",
+              },
+            });
+            return;
+          }
+
+          if (msg.msg_type === "authorize" && msg.authorize) {
+            accountMeta = {
+              loginid: msg.authorize.loginid,
+              currency: msg.authorize.currency || "USD",
+              balance: msg.authorize.balance ?? 0,
+              isVirtual:
+                msg.authorize.is_virtual === 1 ||
+                Boolean(msg.authorize.loginid?.startsWith("VRTC")),
+            };
+            ws.send(
+              JSON.stringify({
+                profit_table: 1,
+                description: 1,
+                limit: safeLimit,
+                offset: 0,
+                sort: "DESC",
+              })
+            );
+            return;
+          }
+
+          if (msg.msg_type === "profit_table" && msg.profit_table) {
+            clearTimeout(timer);
+            ws.close();
+            const list = (msg.profit_table.transactions ?? []).map((t) => {
+              const buy = Number(t.buy_price ?? 0);
+              const sell = Number(t.sell_price ?? 0);
+              const profitUsd = Number((sell - buy).toFixed(2));
+              return {
+                contractId: t.contract_id ?? 0,
+                transactionId: t.transaction_id ?? 0,
+                shortcode: t.shortcode ?? "",
+                longcode: t.longcode ?? "",
+                buyPrice: buy,
+                sellPrice: sell,
+                payout: Number(t.payout ?? 0),
+                profitUsd,
+                purchaseTime: t.purchase_time ?? 0,
+                sellTime: t.sell_time ?? 0,
+                won: profitUsd > 0,
+              };
+            });
+
+            const wins = list.filter((x) => x.won).length;
+            const losses = list.length - wins;
+            const netProfitUsd = Number(
+              list.reduce((s, x) => s + x.profitUsd, 0).toFixed(2)
+            );
+
+            resolve({
+              retryNext: false,
+              result: {
+                ok: true,
+                ...accountMeta,
+                transactions: list,
+                summary: {
+                  totalTrades: list.length,
+                  wins,
+                  losses,
+                  winRatePct:
+                    list.length > 0
+                      ? Number(((wins / list.length) * 100).toFixed(1))
+                      : 0,
+                  netProfitUsd,
+                },
+              },
+            });
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          ws.close();
+          resolve({
+            retryNext: false,
+            result: {
+              ok: false,
+              transactions: [],
+              error:
+                err instanceof Error ? err.message : "Invalid Deriv response",
+            },
+          });
+        }
+      };
+
+      ws.onerror = () => {
+        clearTimeout(timer);
+        resolve({
+          retryNext: !opened,
+          result: {
+            ok: false,
+            transactions: [],
+            error: "WebSocket connection failed (try custom Deriv App ID in Settings)",
+          },
+        });
+      };
+    });
+
+    lastResult = attempt.result;
+    if (attempt.result.ok || !attempt.retryNext) {
+      return attempt.result;
+    }
+  }
+
+  if (otpResolution.errorDetail && !lastResult.ok) {
+    return {
+      ...lastResult,
+      error: `${otpResolution.errorDetail} | Legacy WS also unavailable (${lastResult.error}). Note: api.derivws.com requires a Personal Access Token (PAT) + your own Deriv App ID from developers.deriv.com.`,
+    };
+  }
+  return lastResult;
+}

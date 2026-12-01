@@ -1,0 +1,613 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Save, Send, X } from "lucide-react";
+import {
+  DEFAULT_AI_MODELS,
+  sendTelegramMessage,
+  testAIProviderConnection,
+  type AIProviderEntry,
+  type UserConfig,
+} from "@profithub/shared";
+import type {
+  AppSettings,
+  AutoTradeSettings,
+} from "@/hooks/useScannerEngine";
+import type { Translations } from "@/lib/i18n";
+
+interface SettingsModalProps {
+  t: Translations;
+  open: boolean;
+  settings: AppSettings;
+  config: UserConfig;
+  autoTrade: AutoTradeSettings;
+  onUpdateConfig: (patch: Partial<UserConfig>) => void;
+  onSaveAutoTrade: (next: AutoTradeSettings) => void;
+  onClose: () => void;
+  onSave: (next: AppSettings) => void;
+}
+
+export function SettingsModal({
+  t,
+  open,
+  settings,
+  config,
+  autoTrade,
+  onUpdateConfig,
+  onSaveAutoTrade,
+  onClose,
+  onSave,
+}: SettingsModalProps) {
+  const [draft, setDraft] = useState<AppSettings>(settings);
+  const [draftAutoTrade, setDraftAutoTrade] =
+    useState<AutoTradeSettings>(autoTrade);
+  const [profitTarget, setProfitTarget] = useState<number>(
+    config.dailyProfitTargetUsd ?? 10
+  );
+  const [lossLimit, setLossLimit] = useState<number>(
+    config.dailyLossLimitUsd ?? 10
+  );
+  const [tgTesting, setTgTesting] = useState(false);
+  const [tgStatus, setTgStatus] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [aiTestingProvider, setAiTestingProvider] = useState<string | null>(
+    null
+  );
+  const [aiTestResults, setAiTestResults] = useState<
+    Record<string, { ok: boolean; message: string }>
+  >({});
+
+  useEffect(() => {
+    if (open) {
+      setDraft(settings);
+      setDraftAutoTrade(autoTrade);
+      setProfitTarget(config.dailyProfitTargetUsd ?? 10);
+      setLossLimit(config.dailyLossLimitUsd ?? 10);
+      setTgStatus(null);
+      setAiTestResults({});
+    }
+  }, [
+    open,
+    settings,
+    autoTrade,
+    config.dailyProfitTargetUsd,
+    config.dailyLossLimitUsd,
+  ]);
+
+  if (!open) return null;
+
+  const updateProvider = (
+    idx: number,
+    patch: Partial<AIProviderEntry>
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      aiProviders: prev.aiProviders.map((p, i) =>
+        i === idx ? { ...p, ...patch } : p
+      ),
+    }));
+  };
+
+  const updateFirebaseField = (
+    field: "apiKey" | "authDomain" | "projectId" | "appId",
+    value: string
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      firebaseConfig: {
+        apiKey: prev.firebaseConfig?.apiKey ?? "",
+        authDomain: prev.firebaseConfig?.authDomain ?? "",
+        projectId: prev.firebaseConfig?.projectId ?? "",
+        appId: prev.firebaseConfig?.appId ?? "",
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleTestTelegram = async () => {
+    setTgTesting(true);
+    setTgStatus(null);
+    try {
+      const useBackend =
+        !draft.preferBrowserMode && Boolean(draft.backendUrl.trim());
+      if (useBackend) {
+        const res = await fetch(`${draft.backendUrl}/api/alerts/telegram/test`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draft.telegram),
+        });
+        const data = (await res.json()) as { ok: boolean; error?: string };
+        setTgStatus({
+          ok: data.ok,
+          message: data.ok
+            ? "Test alert sent via backend!"
+            : data.error || "Failed to send test alert",
+        });
+      } else {
+        const res = await sendTelegramMessage(
+          draft.telegram.botToken,
+          draft.telegram.chatId,
+          `✅ <b>ProfitHub AI Scanner — Test Alert</b>\n\nTelegram live alerts are connected! Min confidence: <b>${draft.telegram.minConfidence}%</b>`
+        );
+        setTgStatus({
+          ok: res.ok,
+          message: res.ok
+            ? "Test alert sent!"
+            : res.error || "Failed to send test alert",
+        });
+      }
+    } catch (err) {
+      setTgStatus({
+        ok: false,
+        message:
+          err instanceof Error ? err.message : "Failed to send test alert",
+      });
+    } finally {
+      setTgTesting(false);
+    }
+  };
+
+  const handleTestAI = async (providerEntry: AIProviderEntry) => {
+    setAiTestingProvider(providerEntry.provider);
+    try {
+      const useBackend =
+        !draft.preferBrowserMode && Boolean(draft.backendUrl.trim());
+      if (useBackend) {
+        const res = await fetch(`${draft.backendUrl}/api/ai/test`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider: providerEntry }),
+        });
+        const data = (await res.json()) as { ok: boolean; message: string };
+        setAiTestResults((prev) => ({
+          ...prev,
+          [providerEntry.provider]: data,
+        }));
+      } else {
+        const res = await testAIProviderConnection(providerEntry);
+        setAiTestResults((prev) => ({
+          ...prev,
+          [providerEntry.provider]: res,
+        }));
+      }
+    } catch (err) {
+      setAiTestResults((prev) => ({
+        ...prev,
+        [providerEntry.provider]: {
+          ok: false,
+          message: err instanceof Error ? err.message : "Test failed",
+        },
+      }));
+    } finally {
+      setAiTestingProvider(null);
+    }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateConfig({
+      dailyProfitTargetUsd: Math.max(0, Number(profitTarget) || 0),
+      dailyLossLimitUsd: Math.max(0, Number(lossLimit) || 0),
+    });
+    onSaveAutoTrade({
+      ...draftAutoTrade,
+      maxStakeUsd: Math.max(0.35, Number(draftAutoTrade.maxStakeUsd) || 5),
+    });
+    onSave(draft);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <form
+        onSubmit={handleSave}
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-700 bg-surface-900 p-6 shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <h2 className="text-lg font-bold text-white">{t.settingsTitle}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 bg-surface-800 p-2 text-slate-300 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Connection Mode */}
+        <div className="mt-4 rounded-xl border border-slate-800 bg-surface-950/60 p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+            {t.connectionModeTitle}
+          </h3>
+          <div className="mt-3 space-y-3 text-xs">
+            <label className="block">
+              <span className="text-slate-300">{t.backendUrlLabel}</span>
+              <input
+                type="text"
+                value={draft.backendUrl}
+                onChange={(e) =>
+                  setDraft({ ...draft, backendUrl: e.target.value })
+                }
+                placeholder="http://localhost:3001"
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white focus:border-cyan-500 focus:outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="text-slate-300">
+                {config.language === "si"
+                  ? "Deriv App ID (WebSocket 520 දෝෂ එන්නේ නම් developers.deriv.com වෙතින් ඔබේම App ID එකක් සාදා දමන්න)"
+                  : "Deriv App ID (Default 1089; register your own free App ID at developers.deriv.com if you see WS 520 errors)"}
+              </span>
+              <input
+                type="text"
+                value={draft.derivAppId}
+                onChange={(e) =>
+                  setDraft({ ...draft, derivAppId: e.target.value })
+                }
+                placeholder="1089"
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white focus:border-cyan-500 focus:outline-none sm:w-56"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-slate-200">
+              <input
+                type="checkbox"
+                checked={draft.preferBrowserMode}
+                onChange={(e) =>
+                  setDraft({ ...draft, preferBrowserMode: e.target.checked })
+                }
+                className="rounded border-slate-600 bg-surface-900 text-emerald-500"
+              />
+              {t.preferBrowserModeLabel}
+            </label>
+          </div>
+        </div>
+
+        {/* Multi-AI Providers */}
+        <div className="mt-4 rounded-xl border border-slate-800 bg-surface-950/60 p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+            {t.multiAiTitle}
+          </h3>
+          <p className="mt-1 text-xs text-slate-400">{t.multiAiDesc}</p>
+
+          <div className="mt-3 space-y-2.5">
+            {draft.aiProviders.map((p, idx) => {
+              const testRes = aiTestResults[p.provider];
+              return (
+                <div
+                  key={p.provider}
+                  className="rounded-lg border border-slate-800 bg-surface-900 p-2.5 text-xs"
+                >
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-center">
+                    <label className="flex items-center gap-2 font-semibold uppercase text-white sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={p.enabled}
+                        onChange={(e) =>
+                          updateProvider(idx, { enabled: e.target.checked })
+                        }
+                        className="rounded border-slate-600 bg-surface-950 text-emerald-500"
+                      />
+                      {p.provider}
+                    </label>
+                    <input
+                      type="password"
+                      value={p.apiKey}
+                      onChange={(e) =>
+                        updateProvider(idx, {
+                          apiKey: e.target.value,
+                          enabled:
+                            e.target.value.trim().length > 0 ? true : p.enabled,
+                        })
+                      }
+                      placeholder={t.apiKeyLabel}
+                      className="rounded border border-slate-700 bg-surface-950 px-2.5 py-1.5 text-white sm:col-span-5"
+                    />
+                    <input
+                      type="text"
+                      value={p.model}
+                      onChange={(e) =>
+                        updateProvider(idx, { model: e.target.value })
+                      }
+                      placeholder={DEFAULT_AI_MODELS[p.provider]}
+                      className="rounded border border-slate-700 bg-surface-950 px-2.5 py-1.5 text-slate-200 sm:col-span-3"
+                    />
+                    <button
+                      type="button"
+                      disabled={
+                        aiTestingProvider === p.provider || !p.apiKey.trim()
+                      }
+                      onClick={() => void handleTestAI(p)}
+                      className="rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 font-semibold text-cyan-200 transition hover:bg-cyan-500/20 disabled:opacity-40 sm:col-span-2"
+                    >
+                      {aiTestingProvider === p.provider
+                        ? "..."
+                        : config.language === "si"
+                          ? "පරීක්ෂා"
+                          : "Test AI"}
+                    </button>
+                  </div>
+                  {testRes && (
+                    <div
+                      className={`mt-1.5 text-[11px] font-medium ${
+                        testRes.ok ? "text-emerald-400" : "text-rose-400"
+                      }`}
+                    >
+                      {testRes.ok ? "✅ " : "❌ "}
+                      {testRes.message}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Firebase Firestore Config */}
+        <div className="mt-4 rounded-xl border border-slate-800 bg-surface-950/60 p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+            {t.firebaseTitle}
+          </h3>
+          <p className="mt-1 text-xs text-slate-400">{t.firebaseDesc}</p>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+            <input
+              type="text"
+              value={draft.firebaseConfig?.apiKey ?? ""}
+              onChange={(e) => updateFirebaseField("apiKey", e.target.value)}
+              placeholder="Firebase apiKey"
+              className="rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+            />
+            <input
+              type="text"
+              value={draft.firebaseConfig?.projectId ?? ""}
+              onChange={(e) => updateFirebaseField("projectId", e.target.value)}
+              placeholder="Firebase projectId"
+              className="rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+            />
+            <input
+              type="text"
+              value={draft.firebaseConfig?.authDomain ?? ""}
+              onChange={(e) =>
+                updateFirebaseField("authDomain", e.target.value)
+              }
+              placeholder="Firebase authDomain (project.firebaseapp.com)"
+              className="rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+            />
+            <input
+              type="text"
+              value={draft.firebaseConfig?.appId ?? ""}
+              onChange={(e) => updateFirebaseField("appId", e.target.value)}
+              placeholder="Firebase appId"
+              className="rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+            />
+          </div>
+        </div>
+
+        {/* Telegram Live Alert Bot */}
+        <div className="mt-4 rounded-xl border border-slate-800 bg-surface-950/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                📲 {t.telegramTitle}
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">{t.telegramDesc}</p>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+              <input
+                type="checkbox"
+                checked={draft.telegram?.enabled ?? false}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    telegram: {
+                      ...prev.telegram,
+                      enabled: e.target.checked,
+                    },
+                  }))
+                }
+                className="rounded border-slate-600 bg-surface-900 text-sky-500"
+              />
+              {t.telegramEnabledLabel}
+            </label>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3">
+            <label className="block sm:col-span-1">
+              <span className="text-slate-300">{t.telegramBotTokenLabel}</span>
+              <input
+                type="password"
+                value={draft.telegram?.botToken ?? ""}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    telegram: {
+                      ...prev.telegram,
+                      botToken: e.target.value,
+                    },
+                  }))
+                }
+                placeholder="123456:ABC-DEF..."
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+
+            <label className="block sm:col-span-1">
+              <span className="text-slate-300">{t.telegramChatIdLabel}</span>
+              <input
+                type="text"
+                value={draft.telegram?.chatId ?? ""}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    telegram: {
+                      ...prev.telegram,
+                      chatId: e.target.value,
+                    },
+                  }))
+                }
+                placeholder="e.g. 987654321"
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+
+            <label className="block sm:col-span-1">
+              <span className="text-slate-300">{t.telegramMinConfLabel}</span>
+              <input
+                type="number"
+                min={90}
+                max={99}
+                value={Math.max(90, draft.telegram?.minConfidence ?? 90)}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    telegram: {
+                      ...prev.telegram,
+                      minConfidence: Math.min(
+                        99,
+                        Math.max(90, Number(e.target.value) || 90)
+                      ),
+                    },
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={tgTesting}
+              onClick={handleTestTelegram}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {tgTesting ? t.telegramTestingBtn : t.telegramTestBtn}
+            </button>
+            {tgStatus && (
+              <span
+                className={`text-xs font-medium ${
+                  tgStatus.ok ? "text-emerald-400" : "text-rose-400"
+                }`}
+              >
+                {tgStatus.message}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Session Profit Target & Auto-Stop */}
+        <div className="mt-4 rounded-xl border border-slate-800 bg-surface-950/60 p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+            💰 {t.sessionTitle}
+          </h3>
+          <p className="mt-1 text-xs text-slate-400">{t.sessionDesc}</p>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+            <label className="block">
+              <span className="text-slate-300">{t.sessionTargetLabel}</span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={profitTarget}
+                onChange={(e) => setProfitTarget(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+            <label className="block">
+              <span className="text-slate-300">{t.sessionLossLimitLabel}</span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={lossLimit}
+                onChange={(e) => setLossLimit(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* One-Click Auto Trader (Deriv API) */}
+        <div className="mt-4 rounded-xl border border-amber-500/30 bg-surface-950/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                ⚡ One-Click Auto Trader (Deriv API)
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                Token is stored in browser session memory only (never saved to Firebase). Leave empty to hide the Execute Trade button.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+              <input
+                type="checkbox"
+                checked={draftAutoTrade.demoOnly}
+                onChange={(e) =>
+                  setDraftAutoTrade((prev) => ({
+                    ...prev,
+                    demoOnly: e.target.checked,
+                  }))
+                }
+                className="rounded border-slate-600 bg-surface-900 text-emerald-500"
+              />
+              Demo-Only Safety Lock (Recommended)
+            </label>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3">
+            <label className="block sm:col-span-2">
+              <span className="text-slate-300">Deriv API Token (Read + Trade)</span>
+              <input
+                type="password"
+                value={draftAutoTrade.derivToken}
+                onChange={(e) =>
+                  setDraftAutoTrade((prev) => ({
+                    ...prev,
+                    derivToken: e.target.value,
+                  }))
+                }
+                placeholder="Paste Deriv Demo/Live API Token..."
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+            <label className="block sm:col-span-1">
+              <span className="text-slate-300">Max Stake Limit ($)</span>
+              <input
+                type="number"
+                min={0.35}
+                step={0.5}
+                value={draftAutoTrade.maxStakeUsd}
+                onChange={(e) =>
+                  setDraftAutoTrade((prev) => ({
+                    ...prev,
+                    maxStakeUsd: Math.max(0.35, Number(e.target.value) || 5),
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+          >
+            {t.close}
+          </button>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {t.saveSettingsBtn}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

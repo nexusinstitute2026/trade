@@ -1,0 +1,656 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="taVarStake">Stake</variable>
+    <variable id="taVarTakeProfit">Take Profit</variable>
+    <variable id="taVarCurStake">Current Stake</variable>
+    <variable id="taVarRecovery">Recovery</variable>
+    <variable id="taVarStopLoss">Stop Loss</variable>
+    <variable id="taVarWins">Wins</variable>
+    <variable id="taVarRuns">Runs</variable>
+    <variable id="taVarMsg">Message</variable>
+    <variable id="taVarMartingale">Martingale</variable>
+  </variables>
+  <block type="trade_definition" id="ta_trade_def" deletable="false" x="0" y="0">
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_definition_market" id="ta_market" deletable="false" movable="false">
+        <field name="MARKET_LIST">synthetic_index</field>
+        <field name="SUBMARKET_LIST">random_index</field>
+        <field name="SYMBOL_LIST">R_100</field>
+        <field name="VIRTUAL_HOOK">FALSE</field>
+        <field name="VIRTUAL_HOOK_SETTINGS_BTN">⚙ Virtual Hook Settings</field>
+        <field name="VH_VIRTUAL_LOSSES">3</field>
+        <field name="VH_REAL_WINS">1</field>
+        <next>
+          <block type="trade_definition_tradetype" id="ta_tradetype" deletable="false" movable="false">
+            <field name="TRADETYPECAT_LIST">accumulator</field>
+            <field name="TRADETYPE_LIST">accumulator</field>
+            <next>
+              <block type="trade_definition_contracttype" id="ta_contracttype" deletable="false" movable="false">
+                <field name="TYPE_LIST">ACCU</field>
+                <next>
+                  <block type="trade_definition_candleinterval" id="ta_candle" deletable="false" movable="false">
+                    <field name="CANDLEINTERVAL_LIST">60</field>
+                    <next>
+                      <block type="trade_definition_restartbuysell" id="ta_restartbuysell" deletable="false" movable="false">
+                        <field name="TIME_MACHINE_ENABLED">FALSE</field>
+                        <next>
+                          <block type="trade_definition_restartonerror" id="ta_restartonerror" deletable="false" movable="false">
+                            <field name="RESTARTONERROR">TRUE</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="INITIALIZATION">
+      <block type="variables_set" id="ta_init_stake">
+        <field name="VAR" id="taVarStake">Stake</field>
+        <value name="VALUE">
+          <shadow type="math_number" id="ta_init_stake_num">
+            <field name="NUM">1</field>
+          </shadow>
+        </value>
+        <next>
+          <block type="variables_set" id="ta_init_tp">
+            <field name="VAR" id="taVarTakeProfit">Take Profit</field>
+            <value name="VALUE">
+              <shadow type="math_number" id="ta_init_tp_num">
+                <field name="NUM">0.2</field>
+              </shadow>
+            </value>
+            <next>
+              <block type="variables_set" id="ta_init_sl">
+                <field name="VAR" id="taVarStopLoss">Stop Loss</field>
+                <value name="VALUE">
+                  <shadow type="math_number" id="ta_init_sl_num">
+                    <field name="NUM">10</field>
+                  </shadow>
+                </value>
+                <next>
+                  <block type="variables_set" id="ta_init_runs">
+                    <field name="VAR" id="taVarRuns">Runs</field>
+                    <value name="VALUE">
+                      <shadow type="math_number" id="ta_init_runs_num">
+                        <field name="NUM">10</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="ta_init_mart">
+                        <field name="VAR" id="taVarMartingale">Martingale</field>
+                        <value name="VALUE">
+                          <shadow type="math_number" id="ta_init_mart_num">
+                            <field name="NUM">2.5</field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="ta_init_wins" collapsed="true">
+                            <field name="VAR" id="taVarWins">Wins</field>
+                            <value name="VALUE">
+                              <shadow type="math_number" id="ta_init_wins_num">
+                                <field name="NUM">0</field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="ta_init_recovery" collapsed="true">
+                                <field name="VAR" id="taVarRecovery">Recovery</field>
+                                <value name="VALUE">
+                                  <shadow type="math_number" id="ta_init_recovery_num">
+                                    <field name="NUM">0</field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="ta_init_curstake" collapsed="true">
+                                    <field name="VAR" id="taVarCurStake">Current Stake</field>
+                                    <value name="VALUE">
+                                      <shadow type="math_number" id="ta_init_curstake_num">
+                                        <field name="NUM">1</field>
+                                      </shadow>
+                                      <block type="variables_get" id="ta_init_curstake_var">
+                                        <field name="VAR" id="taVarStake">Stake</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="notify" id="ta_init_notify" collapsed="true">
+                                        <field name="NOTIFICATION_TYPE">success</field>
+                                        <field name="NOTIFICATION_SOUND">silent</field>
+                                        <value name="MESSAGE">
+                                          <shadow type="text" id="ta_init_notify_shadow">
+                                            <field name="TEXT">abc</field>
+                                          </shadow>
+                                          <block type="text" id="ta_init_notify_text">
+                                            <field name="TEXT">ProfitHub Signal Bot V6 (Accumulator) started. After a loss it recovers with Over 2 (once the last 2 digits are 2 or less, or the last digit is 2) using martingale until a win, then returns to the accumulator. Stops after Runs accumulator wins or when Stop Loss is hit.</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="notify_telegram" id="Rxt)?dzI/$CEl%(|7rcl" collapsed="true">
+                                            <value name="TELEGRAM_ACCESS_TOKEN">
+                                              <shadow type="text" id="Bvt,|^0Uy@OXnXU.sY`M">
+                                                <field name="TEXT">7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE</field>
+                                              </shadow>
+                                            </value>
+                                            <value name="TELEGRAM_CHAT_ID">
+                                              <shadow type="text" id="nw=IY%M([Yb.(1M[/$A8">
+                                                <field name="TEXT">7834674294</field>
+                                              </shadow>
+                                            </value>
+                                            <value name="TELEGRAM_MESSAGE">
+                                              <shadow type="text" id="kvq{FlBl6_3RA,7S}$*u">
+                                                <field name="TEXT">Signal Bot V6 Accumulator started!</field>
+                                              </shadow>
+                                            </value>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="SUBMARKET">
+      <block type="trade_definition_accumulator" id="ta_accu_params">
+        <field name="GROWTHRATE_LIST">0.01</field>
+        <value name="AMOUNT">
+          <shadow type="math_number_positive" id="ta_accu_amount_shadow">
+            <field name="NUM">1</field>
+          </shadow>
+          <block type="variables_get" id="ta_accu_amount_var" collapsed="true">
+            <field name="VAR" id="taVarCurStake">Current Stake</field>
+          </block>
+        </value>
+        <statement name="ACCUMULATOR_PARAMS">
+          <block type="accumulator_take_profit" id="ta_accu_tp">
+            <value name="AMOUNT">
+              <shadow type="math_number_positive" id="ta_accu_tp_shadow">
+                <field name="NUM">0</field>
+              </shadow>
+              <block type="variables_get" id="ta_accu_tp_var" collapsed="true">
+                <field name="VAR" id="taVarTakeProfit">Take Profit</field>
+              </block>
+            </value>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="after_purchase" id="ta_after" collapsed="true" deletable="false" x="714" y="0">
+    <statement name="AFTERPURCHASE_STACK">
+      <block type="controls_if" id="ta_if_win" collapsed="true">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+        <value name="IF0">
+          <block type="contract_check_result" id="ta_check_win" collapsed="true">
+            <field name="CHECK_RESULT">win</field>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="controls_if" id="ta_if_win_recovery" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="ta_cmp_win_recovery" collapsed="true">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="ta_win_recovery_var">
+                    <field name="VAR" id="taVarRecovery">Recovery</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="math_number" id="ta_win_recovery_one">
+                    <field name="NUM">1</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="variables_set" id="ta_rwin_recovery_off" collapsed="true">
+                <field name="VAR" id="taVarRecovery">Recovery</field>
+                <value name="VALUE">
+                  <shadow type="math_number" id="ta_rwin_recovery_off_num">
+                    <field name="NUM">0</field>
+                  </shadow>
+                </value>
+                <next>
+                  <block type="variables_set" id="ta_rwin_stake_reset" collapsed="true">
+                    <field name="VAR" id="taVarCurStake">Current Stake</field>
+                    <value name="VALUE">
+                      <shadow type="math_number" id="ta_rwin_stake_reset_num">
+                        <field name="NUM">1</field>
+                      </shadow>
+                      <block type="variables_get" id="ta_rwin_stake_reset_var">
+                        <field name="VAR" id="taVarStake">Stake</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="text_join" id="ta_rwin_msg" collapsed="true">
+                        <field name="VARIABLE" id="taVarMsg">Message</field>
+                        <statement name="STACK">
+                          <block type="text_statement" id="ta_rwin_msg_1" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="ta_rwin_msg_1_t">
+                                <field name="TEXT">Recovery win (Over 2). Back to the accumulator at stake </field>
+                              </shadow>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="ta_rwin_msg_2" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="ta_rwin_msg_2_t">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="variables_get" id="ta_rwin_msg_stake">
+                                    <field name="VAR" id="taVarStake">Stake</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="ta_rwin_msg_3" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="ta_rwin_msg_3_t">
+                                        <field name="TEXT"> | Total profit: </field>
+                                      </shadow>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="ta_rwin_msg_4" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="ta_rwin_msg_4_t">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="total_profit" id="ta_rwin_msg_tp"></block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="notify" id="ta_rwin_notify" collapsed="true">
+                            <field name="NOTIFICATION_TYPE">success</field>
+                            <field name="NOTIFICATION_SOUND">silent</field>
+                            <value name="MESSAGE">
+                              <shadow type="text" id="ta_rwin_notify_shadow">
+                                <field name="TEXT">abc</field>
+                              </shadow>
+                              <block type="variables_get" id="ta_rwin_notify_var">
+                                <field name="VAR" id="taVarMsg">Message</field>
+                              </block>
+                            </value>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="ta_wins_inc" collapsed="true">
+                <field name="VAR" id="taVarWins">Wins</field>
+                <value name="VALUE">
+                  <block type="math_arithmetic" id="ta_wins_add" collapsed="true">
+                    <field name="OP">ADD</field>
+                    <value name="A">
+                      <shadow type="math_number" id="ta_wins_add_a">
+                        <field name="NUM">1</field>
+                      </shadow>
+                      <block type="variables_get" id="ta_wins_get">
+                        <field name="VAR" id="taVarWins">Wins</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <shadow type="math_number" id="ta_wins_add_b">
+                        <field name="NUM">1</field>
+                      </shadow>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="text_join" id="ta_win_msg" collapsed="true">
+                    <field name="VARIABLE" id="taVarMsg">Message</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="ta_win_msg_1" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="ta_win_msg_1_t">
+                            <field name="TEXT">Win. Wins so far: </field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="ta_win_msg_2" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="ta_win_msg_2_t">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="ta_win_msg_wins">
+                                <field name="VAR" id="taVarWins">Wins</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="ta_win_msg_3" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="ta_win_msg_3_t">
+                                    <field name="TEXT"> | Total profit: </field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="ta_win_msg_4" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="ta_win_msg_4_t">
+                                        <field name="TEXT"></field>
+                                      </shadow>
+                                      <block type="total_profit" id="ta_win_msg_tp"></block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="notify" id="ta_win_notify" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">success</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="ta_win_notify_shadow">
+                            <field name="TEXT">abc</field>
+                          </shadow>
+                          <block type="variables_get" id="ta_win_notify_var">
+                            <field name="VAR" id="taVarMsg">Message</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="variables_set" id="ta_loss_recovery_on" collapsed="true">
+            <field name="VAR" id="taVarRecovery">Recovery</field>
+            <value name="VALUE">
+              <shadow type="math_number" id="ta_loss_recovery_on_num">
+                <field name="NUM">1</field>
+              </shadow>
+            </value>
+            <next>
+              <block type="variables_set" id="ta_loss_stake_mart" collapsed="true">
+                <field name="VAR" id="taVarCurStake">Current Stake</field>
+                <value name="VALUE">
+                  <block type="math_arithmetic" id="ta_loss_stake_mul" collapsed="true">
+                    <field name="OP">MULTIPLY</field>
+                    <value name="A">
+                      <shadow type="math_number" id="ta_loss_stake_mul_a">
+                        <field name="NUM">1</field>
+                      </shadow>
+                      <block type="variables_get" id="ta_loss_stake_cur">
+                        <field name="VAR" id="taVarCurStake">Current Stake</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <shadow type="math_number" id="ta_loss_stake_mul_b">
+                        <field name="NUM">2</field>
+                      </shadow>
+                      <block type="variables_get" id="ta_loss_stake_mart_var">
+                        <field name="VAR" id="taVarMartingale">Martingale</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <next>
+                  <block type="text_join" id="ta_loss_msg" collapsed="true">
+                    <field name="VARIABLE" id="taVarMsg">Message</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="ta_loss_msg_1" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="ta_loss_msg_1_t">
+                            <field name="TEXT">Loss. Recovery: waiting for the last 2 digits to be 2 or less (or last digit 2), then Over 2 at stake </field>
+                          </shadow>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="ta_loss_msg_2" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="ta_loss_msg_2_t">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="ta_loss_msg_stake">
+                                <field name="VAR" id="taVarCurStake">Current Stake</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="ta_loss_msg_3" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="ta_loss_msg_3_t">
+                                    <field name="TEXT"> | Total profit: </field>
+                                  </shadow>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="ta_loss_msg_4" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="ta_loss_msg_4_t">
+                                        <field name="TEXT"></field>
+                                      </shadow>
+                                      <block type="total_profit" id="ta_loss_msg_tp"></block>
+                                    </value>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="notify" id="ta_loss_notify" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">warn</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="ta_loss_notify_shadow">
+                            <field name="TEXT">abc</field>
+                          </shadow>
+                          <block type="variables_get" id="ta_loss_notify_var">
+                            <field name="VAR" id="taVarMsg">Message</field>
+                          </block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="ta_if_stop" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" elseif="1" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="ta_cmp_runs" collapsed="true">
+                <field name="OP">GTE</field>
+                <value name="A">
+                  <block type="variables_get" id="ta_cmp_runs_wins">
+                    <field name="VAR" id="taVarWins">Wins</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="variables_get" id="ta_cmp_runs_runs">
+                    <field name="VAR" id="taVarRuns">Runs</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="notify" id="ta_runs_notify" collapsed="true">
+                <field name="NOTIFICATION_TYPE">success</field>
+                <field name="NOTIFICATION_SOUND">silent</field>
+                <value name="MESSAGE">
+                  <shadow type="text" id="ta_runs_notify_shadow">
+                    <field name="TEXT">abc</field>
+                  </shadow>
+                  <block type="text" id="ta_runs_notify_text">
+                    <field name="TEXT">Target reached: all runs won. Bot stopped.</field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <value name="IF1">
+              <block type="logic_compare" id="ta_cmp_sl" collapsed="true">
+                <field name="OP">LTE</field>
+                <value name="A">
+                  <block type="total_profit" id="ta_cmp_sl_tp"></block>
+                </value>
+                <value name="B">
+                  <block type="math_single" id="ta_cmp_sl_neg" collapsed="true">
+                    <field name="OP">NEG</field>
+                    <value name="NUM">
+                      <shadow type="math_number" id="ta_cmp_sl_neg_shadow">
+                        <field name="NUM">9</field>
+                      </shadow>
+                      <block type="variables_get" id="ta_cmp_sl_var">
+                        <field name="VAR" id="taVarStopLoss">Stop Loss</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO1">
+              <block type="notify" id="ta_sl_notify" collapsed="true">
+                <field name="NOTIFICATION_TYPE">error</field>
+                <field name="NOTIFICATION_SOUND">silent</field>
+                <value name="MESSAGE">
+                  <shadow type="text" id="ta_sl_notify_shadow">
+                    <field name="TEXT">abc</field>
+                  </shadow>
+                  <block type="text" id="ta_sl_notify_text">
+                    <field name="TEXT">Stop loss hit. Bot stopped.</field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="trade_again" id="ta_trade_again" collapsed="true"></block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="before_purchase" id="ta_before" collapsed="true" deletable="false" x="0" y="1196">
+    <statement name="BEFOREPURCHASE_STACK">
+      <block type="controls_if" id="ta_bp_if_recovery" collapsed="true">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+        <value name="IF0">
+          <block type="logic_compare" id="ta_bp_cmp_recovery" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="ta_bp_recovery_var">
+                <field name="VAR" id="taVarRecovery">Recovery</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="ta_bp_recovery_one">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="controls_if" id="ta_bp_if_digits" collapsed="true">
+            <value name="IF0">
+              <block type="logic_operation" id="ta_bp_and_outer" collapsed="true">
+                <field name="OP">OR</field>
+                <value name="A">
+                  <block type="logic_operation" id="ta_bp_and_inner" collapsed="true">
+                    <field name="OP">AND</field>
+                    <value name="A">
+                      <block type="logic_compare" id="ta_bp_cmp_d1" collapsed="true">
+                        <field name="OP">LTE</field>
+                        <value name="A">
+                          <block type="nth_last_digit" id="ta_bp_d1" collapsed="true">
+                            <field name="NTH">1</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="ta_bp_d1_lim">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="logic_compare" id="ta_bp_cmp_d2" collapsed="true">
+                        <field name="OP">LTE</field>
+                        <value name="A">
+                          <block type="nth_last_digit" id="ta_bp_d2" collapsed="true">
+                            <field name="NTH">2</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="math_number" id="ta_bp_d2_lim">
+                            <field name="NUM">2</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_compare" id="ta_bp_cmp_d3" collapsed="true">
+                    <field name="OP">EQ</field>
+                    <value name="A">
+                      <block type="nth_last_digit" id="ta_bp_d3" collapsed="true">
+                        <field name="NTH">1</field>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="ta_bp_d3_lim">
+                        <field name="NUM">2</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="ph_digit_bridge" id="ta_bp_bridge" collapsed="true">
+                <field name="TICKS">1</field>
+                <next>
+                  <block type="purchase_universal" id="ta_bp_buy_over" collapsed="true">
+                    <mutation xmlns="http://www.w3.org/1999/xhtml" has_prediction="true"></mutation>
+                    <field name="PURCHASE_TYPE">DIGITOVER</field>
+                    <field name="PREDICTION">2</field>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="ph_exec_buy" id="ta_buy" collapsed="true">
+            <field name="PURCHASE_LIST">ACCU</field>
+            <field name="BULK_TRADING">FALSE</field>
+            <field name="BULK_COUNT">1</field>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+</xml>

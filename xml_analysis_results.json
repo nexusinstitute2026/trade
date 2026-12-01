@@ -1,0 +1,1307 @@
+{
+  "results": {
+    "#22 ProfitHub_ Dual Edge 27.xml": {
+      "file": "#22 ProfitHub_ Dual Edge 27.xml",
+      "contractTypes": [
+        "ACCU"
+      ],
+      "markets": [
+        "R_100"
+      ],
+      "strategyType": "ACCUMULATOR",
+      "digitPatterns": [
+        "over"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": true,
+      "hasDigitStrategy": false,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [
+          "2",
+          "7"
+        ],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 32,
+      "fileSize": 99566
+    },
+    "10_ProfitHub_Signal_Hack.xml": {
+      "file": "10_ProfitHub_Signal_Hack.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "R_10"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 26833
+    },
+    "11_ProfitHub_Volt_X.xml": {
+      "file": "11_ProfitHub_Volt_X.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 33,
+      "fileSize": 29893
+    },
+    "12_ProfitHub_Victory (2).xml": {
+      "file": "12_ProfitHub_Victory (2).xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 29,
+      "fileSize": 45771
+    },
+    "12_ProfitHub_Victory (3).xml": {
+      "file": "12_ProfitHub_Victory (3).xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 29,
+      "fileSize": 45771
+    },
+    "13_ProfitHub_Money_Maker.xml": {
+      "file": "13_ProfitHub_Money_Maker.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "1HZ50V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 27259
+    },
+    "14_ProfitHub_Prime.xml": {
+      "file": "14_ProfitHub_Prime.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "R_75"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 28,
+      "fileSize": 23859
+    },
+    "15_ProfitHub_Capital_Guard.xml": {
+      "file": "15_ProfitHub_Capital_Guard.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "1HZ15V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 32,
+      "fileSize": 29148
+    },
+    "16_ProfitHub_Digit_Flow.xml": {
+      "file": "16_ProfitHub_Digit_Flow.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 28,
+      "fileSize": 20426
+    },
+    "17_ProfitHub_Repeat_Edge.xml": {
+      "file": "17_ProfitHub_Repeat_Edge.xml",
+      "contractTypes": [
+        "DIGITDIFF"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_MATCH",
+      "digitPatterns": [
+        "match",
+        "differ"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 33,
+      "fileSize": 34767
+    },
+    "18_ProfitHub_Digit_Rotator_Pro.xml": {
+      "file": "18_ProfitHub_Digit_Rotator_Pro.xml",
+      "contractTypes": [
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_ROTATOR",
+      "digitPatterns": [
+        "even",
+        "over",
+        "under"
+      ],
+      "isDigitRotator": true,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 40,
+      "fileSize": 52268
+    },
+    "19_ProfitHub_Smart_Recovery_Bot.xml": {
+      "file": "19_ProfitHub_Smart_Recovery_Bot.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "R_10"
+      ],
+      "strategyType": "DIGIT_ROTATOR",
+      "digitPatterns": [
+        "even",
+        "odd",
+        "over",
+        "under"
+      ],
+      "isDigitRotator": true,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 21849
+    },
+    "1_ProfitHub_Vortex.xml": {
+      "file": "1_ProfitHub_Vortex.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "R_50"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 35,
+      "fileSize": 35012
+    },
+    "20_ProfitHub_Ghost_Digit.xml": {
+      "file": "20_ProfitHub_Ghost_Digit.xml",
+      "contractTypes": [
+        "DIGITDIFF"
+      ],
+      "markets": [
+        "1HZ25V"
+      ],
+      "strategyType": "DIGIT_ROTATOR",
+      "digitPatterns": [
+        "over",
+        "match",
+        "differ"
+      ],
+      "isDigitRotator": true,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [
+          "4"
+        ],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 38,
+      "fileSize": 744585
+    },
+    "21_ProfitHub_Killer_V3_SYNX.xml": {
+      "file": "21_ProfitHub_Killer_V3_SYNX.xml",
+      "contractTypes": [
+        "ACCU"
+      ],
+      "markets": [
+        "1HZ100V"
+      ],
+      "strategyType": "ACCUMULATOR",
+      "digitPatterns": [
+        "over"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": true,
+      "hasDigitStrategy": false,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [
+          "2"
+        ],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 31,
+      "fileSize": 42706
+    },
+    "2_ProfitHub_Vanguard.xml": {
+      "file": "2_ProfitHub_Vanguard.xml",
+      "contractTypes": [
+        "DIGITUNDER",
+        "DIGITOVER"
+      ],
+      "markets": [
+        "R_50"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 37,
+      "fileSize": 72574
+    },
+    "3_ProfitHub_Reaper.xml": {
+      "file": "3_ProfitHub_Reaper.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "1HZ25V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 33,
+      "fileSize": 30085
+    },
+    "4_ProfitHub_Falcon.xml": {
+      "file": "4_ProfitHub_Falcon.xml",
+      "contractTypes": [
+        "ACCU"
+      ],
+      "markets": [
+        "R_10"
+      ],
+      "strategyType": "ACCUMULATOR",
+      "digitPatterns": [],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": true,
+      "hasDigitStrategy": false,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 32,
+      "fileSize": 23055
+    },
+    "5_ProfitHub_Spectre.xml": {
+      "file": "5_ProfitHub_Spectre.xml",
+      "contractTypes": [
+        "DIGITUNDER",
+        "DIGITOVER"
+      ],
+      "markets": [
+        "1HZ100V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 33,
+      "fileSize": 56371
+    },
+    "6_ProfitHub_Blaze.xml": {
+      "file": "6_ProfitHub_Blaze.xml",
+      "contractTypes": [
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "markets": [
+        "R_25"
+      ],
+      "strategyType": "DIGIT_EVEN_ODD",
+      "digitPatterns": [
+        "even",
+        "odd"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 43,
+      "fileSize": 127475
+    },
+    "7_ProfitHub_Shadow.xml": {
+      "file": "7_ProfitHub_Shadow.xml",
+      "contractTypes": [
+        "DIGITDIFF"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_MATCH",
+      "digitPatterns": [
+        "match",
+        "differ"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 34,
+      "fileSize": 51534
+    },
+    "8_ProfitHub_Daily_10_Profit_Bot.xml": {
+      "file": "8_ProfitHub_Daily_10_Profit_Bot.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "R_100"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 27,
+      "fileSize": 33618
+    },
+    "9_ProfitHub_Profit_Pulse.xml": {
+      "file": "9_ProfitHub_Profit_Pulse.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "R_100"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 35,
+      "fileSize": 52240
+    },
+    "Free Deriv Bots — 26 ready- 💡 ProfitHub_ Signal Bot V1.xml": {
+      "file": "Free Deriv Bots — 26 ready- 💡 ProfitHub_ Signal Bot V1.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 22620
+    },
+    "Free Deriv Bots — 26 ready- 💡 ProfitHub_ Signal Bot V2.xml": {
+      "file": "Free Deriv Bots — 26 ready- 💡 ProfitHub_ Signal Bot V2.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 22535
+    },
+    "ProfitHub_5_to_1000_Challenge_Bot.xml": {
+      "file": "ProfitHub_5_to_1000_Challenge_Bot.xml",
+      "contractTypes": [
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 29,
+      "fileSize": 16975
+    },
+    "ProfitHub_Signal_Bot_V2.xml": {
+      "file": "ProfitHub_Signal_Bot_V2.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 22535
+    },
+    "ProfitHub_Signal_Bot_V3.xml": {
+      "file": "ProfitHub_Signal_Bot_V3.xml",
+      "contractTypes": [
+        "DIGITOVER"
+      ],
+      "markets": [
+        "1HZ30V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 32,
+      "fileSize": 43557
+    },
+    "ProfitHub_Signal_Bot_V4.xml": {
+      "file": "ProfitHub_Signal_Bot_V4.xml",
+      "contractTypes": [
+        "CALL"
+      ],
+      "markets": [
+        "R_10"
+      ],
+      "strategyType": "UNKNOWN",
+      "digitPatterns": [],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": false,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 26,
+      "fileSize": 18868
+    },
+    "ProfitHub_Signal_Bot_V5.xml": {
+      "file": "ProfitHub_Signal_Bot_V5.xml",
+      "contractTypes": [
+        "DIGITDIFF"
+      ],
+      "markets": [
+        "R_10"
+      ],
+      "strategyType": "DIGIT_MATCH",
+      "digitPatterns": [
+        "match",
+        "differ"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 48,
+      "fileSize": 84127
+    },
+    "ProfitHub_Signal_Bot_V6_Accumulator.xml": {
+      "file": "ProfitHub_Signal_Bot_V6_Accumulator.xml",
+      "contractTypes": [
+        "ACCU"
+      ],
+      "markets": [
+        "R_100"
+      ],
+      "strategyType": "ACCUMULATOR",
+      "digitPatterns": [
+        "over"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": true,
+      "hasDigitStrategy": false,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [
+          "2"
+        ],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 31,
+      "fileSize": 33126
+    },
+    "💡 ProfitHub_ Signal Bot V1.xml": {
+      "file": "💡 ProfitHub_ Signal Bot V1.xml",
+      "contractTypes": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "markets": [
+        "1HZ10V"
+      ],
+      "strategyType": "DIGIT_OVER_UNDER",
+      "digitPatterns": [
+        "over",
+        "under"
+      ],
+      "isDigitRotator": false,
+      "hasMartingale": true,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": true,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 30,
+      "fileSize": 22620
+    },
+    "💡 ProfitHub_ Signal Bot V3.xml": {
+      "file": "💡 ProfitHub_ Signal Bot V3.xml",
+      "contractTypes": [
+        "CALL"
+      ],
+      "markets": [
+        "R_10"
+      ],
+      "strategyType": "UNKNOWN",
+      "digitPatterns": [],
+      "isDigitRotator": false,
+      "hasMartingale": false,
+      "hasAntiMartingale": false,
+      "hasAccumulator": false,
+      "hasDigitStrategy": false,
+      "hasRiseFall": false,
+      "hasRestartOnWin": false,
+      "hasRestartOnLoss": false,
+      "parameters": {
+        "initialStake": 0,
+        "duration": 1,
+        "durationUnit": "t",
+        "profitTarget": 0,
+        "lossTarget": 0,
+        "martingaleMultiplier": 0,
+        "sampleSize": 0
+      },
+      "rawFields": {
+        "prediction": [],
+        "barrier": [],
+        "digitOver": [],
+        "digitUnder": []
+      },
+      "blockTypeCount": 26,
+      "fileSize": 18866
+    }
+  },
+  "errors": [],
+  "analyzedAt": "2026-11-28T18:15:53.417Z"
+}

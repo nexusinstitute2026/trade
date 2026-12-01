@@ -1,0 +1,3107 @@
+{
+  "schema_version": "2.0.0",
+  "source": "ProfitHub Premium Bot Library",
+  "total_bots": 70,
+  "risk_tier_definitions": {
+    "LOW": "No martingale or conservative half-stake recovery; suitable for Safe mode and small accounts ($10-$25+).",
+    "LOW_MEDIUM": "Capped 2-step/3-step or delayed recovery; suitable for Safe/Balanced modes ($25-$40+).",
+    "MEDIUM": "Standard ~2x martingale or barrier-shift recovery; suitable for Balanced mode ($50-$75+).",
+    "MEDIUM_HIGH": "Differs or ~80% win-rate Over/Under where recovery multipliers are steeper ($100+).",
+    "HIGH": "Aggressive recovery (e.g., 4x martingale or Lower-barrier breakout risk); Aggressive mode only ($150-$200+).",
+    "EXTREME": "Extreme multiplier (11x martingale); high blow-up risk ($500+ with strict Stop Loss)."
+  },
+  "market_groups": {
+    "ALL_VOLATILITY_STANDARD": [
+      "R_10",
+      "R_25",
+      "R_50",
+      "R_75",
+      "R_100"
+    ],
+    "ALL_VOLATILITY_1S": [
+      "1HZ10V",
+      "1HZ25V",
+      "1HZ50V",
+      "1HZ75V",
+      "1HZ100V"
+    ],
+    "JUMP_10": [
+      "JD10"
+    ],
+    "STEP_INDEX": [
+      "stpRNG"
+    ]
+  },
+  "bots": [
+    {
+      "id": "profithub_01",
+      "catalog_number": "#1",
+      "name": "ProfitHub: 2H",
+      "category": "RISE_FALL",
+      "contract_types": [
+        "CALL"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10"
+      ],
+      "target_market_label": "Volatility 10 Index",
+      "entry_conditions": {
+        "summary": "Rise-only bot that reads clean bullish price action on Volatility 10 before entering.",
+        "triggers": [
+          "UPTREND_PRICE_ACTION",
+          "EMA_BULLISH_ALIGNMENT",
+          "POSITIVE_TICK_MOMENTUM"
+        ],
+        "ideal_regime": "STRONG_UPTREND",
+        "avoid_regime": "STRONG_DOWNTREND_OR_CHOPPY",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "CONFIGURABLE",
+        "multiplier_note": "User-configurable custom recovery settings",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 25,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_02",
+      "catalog_number": "#2",
+      "name": "ProfitHub: DigitOver C1",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Filters every Digit Over entry through a trend/condition filter combined with low-digit suppression.",
+        "triggers": [
+          "LOW_DIGIT_DROUGHT",
+          "FILTER_CONFIRMATION",
+          "OVER_BARRIER_ADVANTAGE"
+        ],
+        "ideal_regime": "LOW_DIGITS_QUIET",
+        "avoid_regime": "LOW_DIGIT_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard recovery martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_03",
+      "catalog_number": "#3",
+      "name": "ProfitHub: EvenOdd Hover Pro",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Alternates between Even and Odd contracts based on live parity shifts and hover thresholds.",
+        "triggers": [
+          "PARITY_IMBALANCE_GT_58PCT",
+          "ALTERNATING_PARITY_SHIFT"
+        ],
+        "ideal_regime": "PARITY_SKEW",
+        "avoid_regime": "EXTREME_ONE_SIDED_STREAK",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard ~2.1x parity recovery martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_04",
+      "catalog_number": "#4",
+      "name": "ProfitHub: LastDigit K1",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Uses rolling last-digit frequency statistics to select low-probability digits for Differs entries.",
+        "triggers": [
+          "COLD_DIGIT_UNDER_6PCT",
+          "STABLE_DIGIT_SPREAD"
+        ],
+        "ideal_regime": "CLEAR_COLD_DIGIT",
+        "avoid_regime": "DIGIT_REPETITION_BURST",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "STANDARD_RECOVERY",
+        "multiplier_note": "High-payout-ratio Differs recovery (requires larger step on loss)",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "Differs contracts have low payout (~9%), so loss recovery escalates quickly."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_05",
+      "catalog_number": "#5",
+      "name": "ProfitHub: RiseFall Premium R1",
+      "category": "RISE_FALL",
+      "contract_types": [
+        "CALL",
+        "PUT"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Trending Volatility Indices (50, 75, 100 & 1s)",
+      "entry_conditions": {
+        "summary": "Most indicator-driven Rise/Fall bot; checks multiple Moving Averages alignment together with RSI.",
+        "triggers": [
+          "MULTI_EMA_ALIGNED",
+          "RSI_MOMENTUM_40_65_OR_35_60",
+          "ADX_GT_25"
+        ],
+        "ideal_regime": "STRONG_TREND",
+        "avoid_regime": "SIDEWAYS_CHOPPY",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard ~2.1x martingale on trend continuation",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_06",
+      "catalog_number": "#6",
+      "name": "ProfitHub: Titan V1",
+      "category": "HIGHER_LOWER",
+      "contract_types": [
+        "CALL",
+        "PUT"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100"
+      ],
+      "target_market_label": "Volatility Indices (25–100)",
+      "entry_conditions": {
+        "summary": "Uses Bollinger Bands extremes and trend confirmation to enter Higher/Lower barrier contracts.",
+        "triggers": [
+          "BOLLINGER_BAND_TOUCH_OR_BREAK",
+          "MEAN_REVERSION_OR_MOMENTUM_CONFIRM"
+        ],
+        "ideal_regime": "CLEAN_VOLATILITY_CHANNEL",
+        "avoid_regime": "ERRATIC_WHIPSAWS",
+        "min_window_ticks": 80
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard barrier recovery martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 75,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_07",
+      "catalog_number": "#7",
+      "name": "ProfitHub: CM V2 Z1",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Clean, lightweight Differs bot specifically tuned for Volatility 100.",
+        "triggers": [
+          "VOL100_COLD_DIGIT",
+          "LOW_REPEAT_FREQUENCY"
+        ],
+        "ideal_regime": "CLEAR_COLD_DIGIT",
+        "avoid_regime": "HOT_DIGIT_STREAK",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_RECOVERY",
+        "multiplier_note": "Differs recovery step",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "Use strict max consecutive loss stop due to Differs payout ratio."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_08",
+      "catalog_number": "#8",
+      "name": "ProfitHub: OverUnder T3",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Buys Digit Over when low digits go quiet; relies on aggressive recovery after losses.",
+        "triggers": [
+          "LOW_DIGITS_QUIET_LAST_30",
+          "OVER_HIT_RATE_GT_80PCT"
+        ],
+        "ideal_regime": "LOW_DIGITS_QUIET",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_4X",
+        "multiplier_note": "4x martingale — most aggressive in the Over/Under group",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 200,
+        "warning": "HIGH DRAWDOWN WARNING: 4x martingale grows stake rapidly after 3+ consecutive losses."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_09",
+      "catalog_number": "#9",
+      "name": "ProfitHub: Super Repetwin V3",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Buys Differs immediately after a digit repeats consecutively (betting against triple repetition).",
+        "triggers": [
+          "CONSECUTIVE_DIGIT_REPEAT_DETECTED",
+          "LOW_TRIPLE_REPEAT_RATE"
+        ],
+        "ideal_regime": "NORMAL_DIGIT_DISPERSION",
+        "avoid_regime": "TRIPLE_REPEAT_CLUSTERS",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "STANDARD_RECOVERY",
+        "multiplier_note": "Differs recovery step after rare triple-repeat loss",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "Triple repeats are rare (~1%) but costly if martingale is uncapped."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_10",
+      "catalog_number": "#10",
+      "name": "ProfitHub: Lucky 7",
+      "category": "MIXED_ADAPTIVE",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER",
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Maintains a flat/fixed stake and holds martingale off until multiple consecutive losses occur.",
+        "triggers": [
+          "DIGIT_DISTRIBUTION_SKEW",
+          "MODERATE_TICK_SPEED"
+        ],
+        "ideal_regime": "STABLE_DIGIT_FLOW",
+        "avoid_regime": "EXTREME_CLUSTERING",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "DELAYED_MARTINGALE",
+        "multiplier_note": "Fixed stake first; martingale activates only after N consecutive losses",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 30,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_11",
+      "catalog_number": "#11",
+      "name": "ProfitHub: No Loss Bot V1",
+      "category": "HIGHER_LOWER",
+      "contract_types": [
+        "PUT"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Buys Lower contracts on Volatility 100 with barrier offset for high win probability.",
+        "triggers": [
+          "VOL100_BEARISH_OR_FLAT_BIAS",
+          "NO_SHARP_UPWARD_SPIKE"
+        ],
+        "ideal_regime": "BEARISH_OR_CONTROLLED_VOLATILITY",
+        "avoid_regime": "STRONG_BULLISH_BREAKOUT",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_RECOVERY",
+        "multiplier_note": "High-probability Lower barrier requires larger recovery step on breakout loss",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 150,
+        "warning": "Despite the name, sharp upward spikes can breach the barrier; enforce strict Stop Loss."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_12",
+      "catalog_number": "#12",
+      "name": "ProfitHub: No Loss Bot V2",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Reads three separate digit history lists to confirm a cold digit before entering a Differs trade.",
+        "triggers": [
+          "TRIPLE_WINDOW_COLD_DIGIT_CONFIRM",
+          "LOW_RECENT_HIT_RATE"
+        ],
+        "ideal_regime": "MULTI_WINDOW_COLD_DIGIT",
+        "avoid_regime": "REPEATING_DIGIT_PHASE",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "DELAYED_CONFIGURABLE",
+        "multiplier_note": "User chooses when martingale starts (delayed start supported)",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 75,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_13",
+      "catalog_number": "#13",
+      "name": "ProfitHub: Key of Even V1",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Waits until Even or Odd percentage exceeds a configured minimum threshold, then follows or fades it.",
+        "triggers": [
+          "PARITY_THRESHOLD_CROSSED_GT_60PCT"
+        ],
+        "ideal_regime": "STRONG_PARITY_IMBALANCE",
+        "avoid_regime": "BALANCED_50_50_NOISE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard ~2.1x martingale recovery",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_14",
+      "catalog_number": "#14",
+      "name": "ProfitHub: Dollar Rain V1",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Minimalist Digit Over bot using a simple two-tier stake switcher after a loss.",
+        "triggers": [
+          "OVER_BARRIER_FAVORABLE_LAST_50",
+          "LOW_DIGITS_UNDER_20PCT"
+        ],
+        "ideal_regime": "HIGH_DIGITS_DOMINANT",
+        "avoid_regime": "LOW_DIGITS_DOMINANT",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "TWO_STEP_STAKE",
+        "multiplier_note": "Two fixed stake sizes (switches from stake 1 to stake 2 after a loss)",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 35,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_15",
+      "catalog_number": "#15",
+      "name": "ProfitHub: The Zeus V1",
+      "category": "HIGHER_LOWER",
+      "contract_types": [
+        "PUT"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Buys Lower on Volatility 100 triggered by a two-digit confirmation pattern.",
+        "triggers": [
+          "VOL100_TWO_DIGIT_TRIGGER",
+          "BEARISH_OR_FLAT_SLOPE"
+        ],
+        "ideal_regime": "SMOOTH_DOWNTREND",
+        "avoid_regime": "CHOPPY_WHIPSAWS_OR_UPTREND",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "EXTREME_11X",
+        "multiplier_note": "11x martingale — most extreme risk multiplier in the entire catalog",
+        "risk_tier": "EXTREME",
+        "min_recommended_balance_usd": 500,
+        "warning": "EXTREME RISK WARNING: 11x martingale can wipe small/medium accounts in just 2–3 consecutive losses."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_16",
+      "catalog_number": "#16",
+      "name": "ProfitHub: RiseFall Premium R2",
+      "category": "RISE_FALL",
+      "contract_types": [
+        "CALL",
+        "PUT"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Trending Volatility Indices (50, 75, 100 & 1s)",
+      "entry_conditions": {
+        "summary": "Price-action & candle-open directional Rise/Fall bot designed for clean trend continuation.",
+        "triggers": [
+          "CLEAN_CANDLE_OPEN_MOMENTUM",
+          "DIRECTIONAL_EMA_SLOPE",
+          "STRONG_ADX"
+        ],
+        "ideal_regime": "STRONG_TREND",
+        "avoid_regime": "RANGING_INDECISION",
+        "min_window_ticks": 80
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard ~2.1x martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_17",
+      "catalog_number": "#17",
+      "name": "ProfitHub: Key of Even V2",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "JD10"
+      ],
+      "target_market_label": "Jump 10 Index (Exclusive)",
+      "entry_conditions": {
+        "summary": "The only Jump 10 bot in the catalog; tracks Even/Odd streaks and parity pressure specifically on JD10.",
+        "triggers": [
+          "JD10_PARITY_STREAK_4_PLUS",
+          "JD10_PARITY_IMBALANCE"
+        ],
+        "ideal_regime": "JD10_PARITY_SKEW",
+        "avoid_regime": "JD10_RANDOM_CHOP",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard parity recovery martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_18_1",
+      "catalog_number": "#18.1",
+      "name": "ProfitHub: The Zeus V2 (Original)",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER",
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Original Zeus V2 digit Under/Over engine tuned for Volatility 100 with adaptive recovery barrier.",
+        "triggers": [
+          "VOL100_HIGH_DIGIT_DROUGHT",
+          "UNDER_BARRIER_SAFE"
+        ],
+        "ideal_regime": "LOW_MID_DIGITS_DOMINANT",
+        "avoid_regime": "HIGH_DIGITS_8_9_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "Shifts prediction barrier on loss to keep recovery stake manageable",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_18_2",
+      "catalog_number": "#18.2",
+      "name": "ProfitHub: The Zeus V2 (Un.9 & MTL Un.5)",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Trades high-win-rate Under 9 initially, then switches to Under 5 during martingale recovery.",
+        "triggers": [
+          "DIGIT_9_COLD_UNDER_7PCT",
+          "DIGITS_0_TO_4_ABOVE_52PCT"
+        ],
+        "ideal_regime": "DIGIT_9_SUPPRESSED",
+        "avoid_regime": "DIGIT_9_HOT_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "Entry Under 9 -> Martingale shifts to Under 5 (higher payout for faster recovery)",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 75,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_18_3",
+      "catalog_number": "#18.3",
+      "name": "ProfitHub: The Zeus V2 (Un.7 & MTL Un.3)",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Widest barrier variant of the four Zeus V2 bots: trades Under 7 and shifts to Under 3 on recovery.",
+        "triggers": [
+          "DIGITS_7_8_9_QUIET",
+          "LOW_DIGITS_0_1_2_ACTIVE"
+        ],
+        "ideal_regime": "LOW_DIGITS_FAVORED",
+        "avoid_regime": "HIGH_DIGITS_7_8_9_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "Entry Under 7 -> Martingale shifts to Under 3 (lower win rate, larger payout)",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "Under 3 recovery needs low digits (0–2) to hit; avoid during high-digit runs."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_18_4",
+      "catalog_number": "#18.4",
+      "name": "ProfitHub: The Zeus V2 (Un.7 & MTL Un.5)",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 Index",
+      "entry_conditions": {
+        "summary": "Balanced Zeus V2 variant: trades Under 7 normally and recovers on Under 5.",
+        "triggers": [
+          "DIGITS_7_8_9_QUIET",
+          "DIGITS_0_TO_4_STABLE"
+        ],
+        "ideal_regime": "MID_LOW_DIGITS_FAVORED",
+        "avoid_regime": "HIGH_DIGITS_7_8_9_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "Entry Under 7 -> Martingale shifts to Under 5 (balanced payout vs hit rate)",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 75,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_19",
+      "catalog_number": "#19",
+      "name": "ProfitHub: Raptor",
+      "category": "MIXED_ADAPTIVE",
+      "contract_types": [
+        "CALL",
+        "PUT",
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Largest multi-layer bot in the catalog; requires confluence of both digit patterns and candle structure.",
+        "triggers": [
+          "CANDLE_DIRECTION_CONFIRM",
+          "DIGIT_PATTERN_CONFLUENCE",
+          "CLEAN_VOLATILITY"
+        ],
+        "ideal_regime": "HYBRID_CONFLUENCE",
+        "avoid_regime": "CONFLICTING_PRICE_AND_DIGITS",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "ADAPTIVE_RECOVERY",
+        "multiplier_note": "Conditional recovery governed by multi-filter confluence",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 75,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_20",
+      "catalog_number": "#20",
+      "name": "ProfitHub: Dollar Rain V2",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_50"
+      ],
+      "target_market_label": "Volatility 50 Index",
+      "entry_conditions": {
+        "summary": "Buys Digit Over specifically on Volatility 50 when low-digit conditions align.",
+        "triggers": [
+          "VOL50_LOW_DIGITS_QUIET",
+          "OVER_HIT_RATE_HIGH"
+        ],
+        "ideal_regime": "HIGH_DIGITS_DOMINANT",
+        "avoid_regime": "LOW_DIGITS_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard Over recovery martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_21",
+      "catalog_number": "#21",
+      "name": "ProfitHub: Ultimate",
+      "category": "MIXED_ADAPTIVE",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER",
+        "CALL",
+        "PUT"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Ultra-compact (46-block) bot designed around conservative half-stake recovery logic.",
+        "triggers": [
+          "CLEAN_MOMENTUM_OR_DIGIT_EDGE",
+          "LOW_NOISE"
+        ],
+        "ideal_regime": "STEADY_MARKET",
+        "avoid_regime": "WHIPSAW_NOISE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "HALF_STAKE_RECOVERY",
+        "multiplier_note": "Conservative half-stake recovery minimizes drawdown",
+        "risk_tier": "LOW",
+        "min_recommended_balance_usd": 20,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_22",
+      "catalog_number": "#22",
+      "name": "ProfitHub: Killer V1",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "1HZ10V",
+        "1HZ25V",
+        "stpRNG"
+      ],
+      "target_market_label": "Low-Volatility Indices (Vol 10, 25, 1s, Step Index)",
+      "entry_conditions": {
+        "summary": "Accumulator bot that enters when price stays compressed inside the Bollinger Channel without spikes.",
+        "triggers": [
+          "PRICE_INSIDE_BOLLINGER_CHANNEL",
+          "LOW_TICK_VARIANCE",
+          "ZERO_SPIKES_LAST_60_TICKS"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "HIGH_VOLATILITY_OR_SPIKES",
+        "min_window_ticks": 80
+      },
+      "martingale": {
+        "type": "STANDARD_RECOVERY",
+        "multiplier_note": "Controlled Accumulator recovery",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 30,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_23",
+      "catalog_number": "#23",
+      "name": "ProfitHub: Silver Bullet",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Patient Over/Under sniper that waits for four consecutive qualifying digit readings before striking.",
+        "triggers": [
+          "FOUR_TICK_DIGIT_PATTERN",
+          "BARRIER_PRESSURE_CONFIRM"
+        ],
+        "ideal_regime": "PATIENT_TRIGGER_SETUP",
+        "avoid_regime": "ERRATIC_DIGIT_SWINGS",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard recovery after high-selectivity entry",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_24_1",
+      "catalog_number": "#24.1",
+      "name": "ProfitHub: Killer V2 (V2.1)",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "1HZ10V",
+        "1HZ25V",
+        "stpRNG"
+      ],
+      "target_market_label": "Low-Volatility Indices (Vol 10, 25, 1s, Step Index)",
+      "entry_conditions": {
+        "summary": "1% growth-rate Accumulator with added martingale recovery for low-volatility sideways markets.",
+        "triggers": [
+          "LOW_VOLATILITY_BAND",
+          "ZERO_RECENT_SPIKES",
+          "FLAT_EMA_SLOPE"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "BREAKOUT_OR_SPIKES",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "1% Accumulator + martingale recovery",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_24_2",
+      "catalog_number": "#24.2",
+      "name": "ProfitHub: Killer V2 (V2.2)",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "1HZ10V",
+        "1HZ25V",
+        "stpRNG"
+      ],
+      "target_market_label": "Low-Volatility Indices (Vol 10, 25, 1s, Step Index)",
+      "entry_conditions": {
+        "summary": "Pure 1% Accumulator with NO martingale and NO stop loss — your single stake is your maximum risk.",
+        "triggers": [
+          "LOW_VOLATILITY_BAND",
+          "ZERO_RECENT_SPIKES",
+          "NARROW_BOLLINGER_WIDTH"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "BREAKOUT_OR_SPIKES",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "NONE",
+        "multiplier_note": "No martingale, no stop loss — strictly capped to base stake",
+        "risk_tier": "LOW",
+        "min_recommended_balance_usd": 10,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_24_3",
+      "catalog_number": "#24.3",
+      "name": "ProfitHub: Killer V2 (V2.3)",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "1HZ10V",
+        "1HZ25V",
+        "stpRNG"
+      ],
+      "target_market_label": "Low-Volatility Indices (Vol 10, 25, 1s, Step Index)",
+      "entry_conditions": {
+        "summary": "Full-featured 1% Accumulator combining contract Take Profit, Stop Loss, and martingale recovery.",
+        "triggers": [
+          "LOW_VOLATILITY_BAND",
+          "ZERO_RECENT_SPIKES",
+          "CONTROLLED_CHANNEL"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "BREAKOUT_OR_SPIKES",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Contract TP + Stop Loss + Martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_25",
+      "catalog_number": "#25",
+      "name": "ProfitHub: Sri Lankans (Original)",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Scans three consecutive last-digit readings to time Over/Under entries.",
+        "triggers": [
+          "THREE_DIGIT_SCAN_CONFIRM",
+          "FAVORABLE_BARRIER_DENSITY"
+        ],
+        "ideal_regime": "CLEAN_DIGIT_BIAS",
+        "avoid_regime": "RANDOM_CHOP",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard Over/Under martingale recovery",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_26",
+      "catalog_number": "#26",
+      "name": "ProfitHub: Daily Booster",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Collects live market/digit sample data first to build a statistical edge before placing Over/Under trades.",
+        "triggers": [
+          "SAMPLE_COLLECTION_COMPLETE",
+          "BARRIER_EDGE_DETECTED"
+        ],
+        "ideal_regime": "MEASURABLE_DIGIT_SKEW",
+        "avoid_regime": "FLAT_DISTRIBUTION",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard recovery aimed at steady daily targets",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_27_1",
+      "catalog_number": "#27.1",
+      "name": "ProfitHub: Hades (V1.1)",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_75"
+      ],
+      "target_market_label": "Volatility 75 Index",
+      "entry_conditions": {
+        "summary": "Streamlined Even/Odd engine specifically for Volatility 75 that opens sequences on Even.",
+        "triggers": [
+          "VOL75_EVEN_BIAS_GT_56PCT",
+          "ODD_STREAK_EXHAUSTION"
+        ],
+        "ideal_regime": "VOL75_EVEN_FAVORED",
+        "avoid_regime": "LONG_ODD_STREAK",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard ~2.1x parity martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_27_2",
+      "catalog_number": "#27.2",
+      "name": "ProfitHub: Hades (V1.2)",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITODD",
+        "DIGITEVEN"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_75"
+      ],
+      "target_market_label": "Volatility 75 Index",
+      "entry_conditions": {
+        "summary": "Same streamlined Hades Volatility 75 engine as V1.1, configured to open sequences on Odd.",
+        "triggers": [
+          "VOL75_ODD_BIAS_GT_56PCT",
+          "EVEN_STREAK_EXHAUSTION"
+        ],
+        "ideal_regime": "VOL75_ODD_FAVORED",
+        "avoid_regime": "LONG_EVEN_STREAK",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard ~2.1x parity martingale",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_28",
+      "catalog_number": "#28",
+      "name": "ProfitHub: Sniper",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITEVEN"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 1-Second (1s) Indices",
+      "entry_conditions": {
+        "summary": "Trades Even strictly on 1-second indices with ZERO martingale for maximum capital safety.",
+        "triggers": [
+          "1S_EVEN_DOMINANCE_GT_58PCT",
+          "ODD_STREAK_REVERSAL_SIGNAL"
+        ],
+        "ideal_regime": "1S_EVEN_FAVORED",
+        "avoid_regime": "1S_ODD_DOMINANCE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "NONE",
+        "multiplier_note": "Zero martingale — flat stake only",
+        "risk_tier": "LOW",
+        "min_recommended_balance_usd": 10,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_29",
+      "catalog_number": "#29",
+      "name": "ProfitHub: Dollar Rain V3",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 1-Second (1s) Indices",
+      "entry_conditions": {
+        "summary": "Buys high-probability Over 1 or Under 8 contracts on fast 1-second indices.",
+        "triggers": [
+          "1S_TAIL_DIGITS_0_1_QUIET_OR_8_9_QUIET",
+          "HIGH_HIT_PROBABILITY_GT_82PCT"
+        ],
+        "ideal_regime": "CLEAN_TAIL_SUPPRESSION",
+        "avoid_regime": "EXTREME_TAIL_DIGITS_0_1_8_9",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_RECOVERY",
+        "multiplier_note": "Over 1 / Under 8 (~80% win rate) requires steeper recovery multiplier on loss",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "Use barrier-shift or strict max-loss cap because Over 1 / Under 8 payout is ~23%."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_30",
+      "catalog_number": "#30",
+      "name": "ProfitHub: Apex V1",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITMATCH"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "The only Digit Matches bot in the catalog; predicts digit 5 initially, then switches to digit 2.",
+        "triggers": [
+          "DIGITS_5_AND_2_HOT_GT_14PCT",
+          "SHORT_TERM_DIGIT_CLUSTERING"
+        ],
+        "ideal_regime": "HOT_DIGITS_5_OR_2",
+        "avoid_regime": "DIGITS_5_AND_2_COLD",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "LOW_STEP_RECOVERY",
+        "multiplier_note": "Matches pays ~800%+, allowing gentle stake increments over several attempts",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 30,
+        "warning": "Expect multi-trade losing streaks between high-payout wins; keep base stake small."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_31",
+      "catalog_number": "#31",
+      "name": "ProfitHub: Apex V2",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Apex engine adapted for Digit Over: buys Over 3 and tightens to safer Over 2 after a loss.",
+        "triggers": [
+          "DIGITS_4_TO_9_ABOVE_65PCT",
+          "LOW_DIGITS_0_1_2_QUIET"
+        ],
+        "ideal_regime": "MID_HIGH_DIGITS_DOMINANT",
+        "avoid_regime": "LOW_DIGIT_0_1_2_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "Tightens barrier Over 3 -> Over 2 on loss for higher recovery hit rate",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_32",
+      "catalog_number": "#32",
+      "name": "ProfitHub: Nova",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Compares lower tail digits (1 & 2) against upper tail digits (8 & 9) and trades against the thinner tail.",
+        "triggers": [
+          "TAIL_IMBALANCE_1_2_VS_8_9",
+          "THIN_TAIL_BELOW_14PCT"
+        ],
+        "ideal_regime": "ASYMMETRIC_DIGIT_TAILS",
+        "avoid_regime": "SYMMETRIC_OR_HEAVY_BOTH_TAILS",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "Standard adaptive Over/Under recovery",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_33",
+      "catalog_number": "#33",
+      "name": "ProfitHub: Smart Under Pro",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Reads three recent ticks and dynamically steps its Under barrier through a prediction list.",
+        "triggers": [
+          "THREE_TICK_HIGH_DIGIT_DECAY",
+          "UNDER_PREDICTION_LADDER_ALIGNED"
+        ],
+        "ideal_regime": "HIGH_DIGITS_COOLING",
+        "avoid_regime": "PERSISTENT_8_9_DIGITS",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "Steps through Under prediction list to manage recovery risk",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 60,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_34",
+      "catalog_number": "#34",
+      "name": "ProfitHub: Ghost Digit Premium",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Scans all ten digits (0–9) in real time and buys Differs against the single digit with the strongest avoidance odds.",
+        "triggers": [
+          "ALL_10_DIGITS_RANKED",
+          "COLDEST_DIGIT_UNDER_5PCT"
+        ],
+        "ideal_regime": "CLEAR_OUTLIER_COLD_DIGIT",
+        "avoid_regime": "UNIFORM_OR_REPEATING_DIGITS",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "STANDARD_RECOVERY",
+        "multiplier_note": "Differs recovery step",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "Cap recovery steps on Differs contracts."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_35",
+      "catalog_number": "#35",
+      "name": "ProfitHub: Phoenix",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility Indices (Standard & 1s)",
+      "entry_conditions": {
+        "summary": "Analyzes the last 30 ticks to find the least-frequent digit and enters Differs with structured 3-step recovery.",
+        "triggers": [
+          "COLDEST_DIGIT_30_TICKS_LE_3_3PCT",
+          "ZERO_RECENT_HITS_TARGET_DIGIT"
+        ],
+        "ideal_regime": "SHORT_WINDOW_COLD_DIGIT",
+        "avoid_regime": "HIGH_REPEAT_VOLATILITY",
+        "min_window_ticks": 30
+      },
+      "martingale": {
+        "type": "THREE_STEP_RECOVERY",
+        "multiplier_note": "Structured 3-step recovery limits runaway martingale",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 40,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ]
+    },
+    {
+      "id": "profithub_36",
+      "catalog_number": "#36",
+      "name": "ProfitHub Killer V3: SYNX",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU",
+        "DIGITOVER"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "1HZ100V",
+        "1HZ10V",
+        "1HZ25V",
+        "R_10",
+        "R_25"
+      ],
+      "target_market_label": "1s Indices (1HZ100V) & Low-Volatility Indices",
+      "entry_conditions": {
+        "summary": "Hybrid Accumulator engine that switches to an Over 2 digit contract to recover Accumulator knockouts.",
+        "triggers": [
+          "ACCU_1PCT_STABLE_CHANNEL",
+          "PRICE_INSIDE_BOLLINGER_CHANNEL",
+          "ZERO_SPIKES_LAST_60_TICKS",
+          "LOW_TICK_VARIANCE"
+        ],
+        "ideal_regime": "STABLE_RANGE_WITH_HIGH_DIGITS",
+        "avoid_regime": "SPIKES_AND_LOW_DIGIT_CLUSTER",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_RECOVERY",
+        "multiplier_note": "XML verified: 3x recovery multiplier with 10% per-contract TP ($5 TP / $10 SL)",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 75,
+        "warning": "Uses 3x recovery multiplier on Accumulator tick-out."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "21_ProfitHub_Killer_V3_SYNX.xml",
+      "xml_params": {
+        "growth_rate": "1%",
+        "martingale_multiplier": 3,
+        "take_profit_usd": 5,
+        "stop_loss_usd": 10
+      }
+    },
+    {
+      "id": "profithub_37",
+      "catalog_number": "Bonus",
+      "name": "ProfitHub: Signal Bot V3 (Premium)",
+      "category": "MIXED_ADAPTIVE",
+      "contract_types": [
+        "CALL",
+        "PUT",
+        "DIGITOVER",
+        "DIGITUNDER",
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "1HZ30V",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "R_10",
+        "R_25",
+        "R_50"
+      ],
+      "target_market_label": "All Volatility Indices (Signal-Driven)",
+      "entry_conditions": {
+        "summary": "Multi-signal premium bot driven by external/internal signal confluence across market regimes.",
+        "triggers": [
+          "OVER_0_HIT_RATE_GT_88PCT",
+          "DIGIT_0_SUPPRESSED_LT_10PCT",
+          "LOW_DIGIT_DROUGHT",
+          "SAMPLE_COLLECTION_COMPLETE"
+        ],
+        "ideal_regime": "HIGH_EDGE_SIGNAL_PRESENT",
+        "avoid_regime": "HOLD_NO_CLEAR_SIGNAL",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "CONFIGURABLE",
+        "multiplier_note": "Configurable recovery based on selected signal mode",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": "Review explainer setup before switching strategies."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "ProfitHub_Signal_Bot_V3.xml",
+      "xml_params": {
+        "default_prediction": 0,
+        "recovery_prediction": 0,
+        "martingale_multiplier": 2.55,
+        "martingale_split": 2
+      }
+    },
+    {
+      "id": "xml_vortex",
+      "catalog_number": "XML #1",
+      "name": "ProfitHub: Vortex",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_50",
+        "R_25",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ50V"
+      ],
+      "target_market_label": "Volatility 50 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Digit Over bot on Volatility 50 with delayed recovery activation (starts recovering after configurable loss threshold).",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "LOW_DIGITS_QUIET_LAST_30",
+          "LOW_DIGIT_DROUGHT"
+        ],
+        "ideal_regime": "LOW_DIGIT_DROUGHT",
+        "avoid_regime": "LOW_DIGITS_CLUSTERING",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "DELAYED_CONFIGURABLE",
+        "multiplier_note": "XML verified: Delayed recovery (startRecoveringAfter threshold)",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 25,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "1_ProfitHub_Vortex.xml",
+      "xml_params": {
+        "default_prediction": 1
+      }
+    },
+    {
+      "id": "xml_vanguard",
+      "catalog_number": "XML #2",
+      "name": "ProfitHub: Vanguard",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_50",
+        "R_10",
+        "R_25",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V"
+      ],
+      "target_market_label": "Volatility 50 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 1 / Under 8 dual-barrier bot with 2-split martingale recovery.",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "UNDER_8_HIT_RATE_GT_88PCT",
+          "1S_TAIL_DIGITS_0_1_QUIET_OR_8_9_QUIET"
+        ],
+        "ideal_regime": "TAIL_DIGITS_SUPPRESSED",
+        "avoid_regime": "EXTREME_TAIL_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "HALF_STAKE_RECOVERY",
+        "multiplier_note": "XML verified: Martingale Split = 2 (splits recovery across 2 wins)",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 25,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "2_ProfitHub_Vanguard.xml",
+      "xml_params": {
+        "default_prediction": 1,
+        "recovery_prediction": 8,
+        "martingale_split": 2
+      }
+    },
+    {
+      "id": "xml_reaper",
+      "catalog_number": "XML #3",
+      "name": "ProfitHub: Reaper",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ25V",
+        "1HZ10V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V",
+        "R_25"
+      ],
+      "target_market_label": "Volatility 25 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 0 sniper that shifts to Over 1 on loss with 4.5x recovery multiplier.",
+        "triggers": [
+          "OVER_0_HIT_RATE_GT_88PCT",
+          "DIGIT_0_SUPPRESSED_LT_10PCT",
+          "OVER_1_HIT_RATE_GT_80PCT"
+        ],
+        "ideal_regime": "DIGIT_0_1_DROUGHT",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 4.5x martingale multiplier; shifts barrier Over 0 -> Over 1 on loss",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 150,
+        "warning": "4.5x martingale multiplier requires $150+ balance for drawdown safety."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "3_ProfitHub_Reaper.xml",
+      "xml_params": {
+        "default_prediction": 0,
+        "recovery_prediction": 1,
+        "martingale_multiplier": 4.5
+      }
+    },
+    {
+      "id": "xml_falcon",
+      "catalog_number": "XML #4",
+      "name": "ProfitHub: Falcon",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "1HZ10V",
+        "1HZ25V",
+        "stpRNG"
+      ],
+      "target_market_label": "Volatility 10 Index (Default) & Calm Indices",
+      "entry_conditions": {
+        "summary": "XML-verified 5% growth-rate Accumulator bot on Volatility 10 with tick-counter barrier check.",
+        "triggers": [
+          "ACCU_5PCT_ULTRA_CALM",
+          "PRICE_INSIDE_BOLLINGER_CHANNEL",
+          "ZERO_SPIKES_LAST_60_TICKS",
+          "LOW_TICK_VARIANCE"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "VOLATILE_OR_SPIKES",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "NONE",
+        "multiplier_note": "XML verified: No martingale; 5% growth rate accumulator",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 30,
+        "warning": "5% growth rate has tighter knock-out barriers than 1% accumulators."
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "4_ProfitHub_Falcon.xml",
+      "xml_params": {
+        "growth_rate": "5%"
+      }
+    },
+    {
+      "id": "xml_spectre",
+      "catalog_number": "XML #5",
+      "name": "ProfitHub: Spectre",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ100V",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "R_100"
+      ],
+      "target_market_label": "Volatility 100 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 2 / Under 8 ProfitHub Labs sync bot with 34% martingale profit recovery and max level 10.",
+        "triggers": [
+          "OVER_BARRIER_ADVANTAGE",
+          "UNDER_8_HIT_RATE_GT_88PCT",
+          "BARRIER_EDGE_DETECTED"
+        ],
+        "ideal_regime": "TAIL_DIGITS_SUPPRESSED",
+        "avoid_regime": "EXTREME_DIGIT_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "CONFIGURABLE",
+        "multiplier_note": "XML verified: 34% profit recovery target, capped at Max Martingale Level 10",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "5_ProfitHub_Spectre.xml",
+      "xml_params": {
+        "default_prediction": 2,
+        "recovery_prediction": 8
+      }
+    },
+    {
+      "id": "xml_blaze",
+      "catalog_number": "XML #6",
+      "name": "ProfitHub: Blaze",
+      "category": "EVEN_ODD",
+      "contract_types": [
+        "DIGITEVEN",
+        "DIGITODD"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_25",
+        "R_10",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V"
+      ],
+      "target_market_label": "Volatility 25 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Even/Odd streak bot (5-tick data window) with 2x martingale starting after 1 loss, capped at level 5.",
+        "triggers": [
+          "PARITY_IMBALANCE_GT_58PCT",
+          "ALTERNATING_PARITY_SHIFT",
+          "ODD_STREAK_EXHAUSTION",
+          "EVEN_STREAK_EXHAUSTION"
+        ],
+        "ideal_regime": "PARITY_SKEW",
+        "avoid_regime": "50_50_CHOP",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "XML verified: 2x martingale after 1 loss, capped at Martingale Level 5",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "6_ProfitHub_Blaze.xml",
+      "xml_params": {
+        "martingale_multiplier": 2
+      }
+    },
+    {
+      "id": "xml_shadow",
+      "catalog_number": "XML #7",
+      "name": "ProfitHub: Shadow",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V",
+        "R_10",
+        "R_100"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Digit Differs rotator (0–9) with 2-split martingale recovery.",
+        "triggers": [
+          "COLDEST_DIGIT_UNDER_5PCT",
+          "ZERO_RECENT_HITS_TARGET_DIGIT",
+          "LOW_REPEAT_FREQUENCY"
+        ],
+        "ideal_regime": "COLD_DIGIT_DROUGHT",
+        "avoid_regime": "HIGH_REPEAT_CLUSTERING",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "HALF_STAKE_RECOVERY",
+        "multiplier_note": "XML verified: Split Martingale = 2 across rotating cold digits",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 75,
+        "warning": "Digit Differs losses require multi-step split recovery."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "7_ProfitHub_Shadow.xml",
+      "xml_params": {
+        "martingale_split": 2
+      }
+    },
+    {
+      "id": "xml_daily10",
+      "catalog_number": "XML #8",
+      "name": "ProfitHub: Daily $10 Profit Bot",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100",
+        "R_50",
+        "R_75",
+        "1HZ10V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 100 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Digit Over session-target bot designed for steady $10 daily profit caps on Volatility 100.",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "LOW_DIGITS_QUIET_LAST_30",
+          "CLEAN_VOLATILITY"
+        ],
+        "ideal_regime": "LOW_DIGIT_DROUGHT",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "XML verified: Standard recovery targeting $10 daily session cap",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "8_ProfitHub_Daily_10_Profit_Bot.xml",
+      "xml_params": {
+        "take_profit_usd": 10
+      }
+    },
+    {
+      "id": "xml_profit_pulse",
+      "catalog_number": "XML #9",
+      "name": "ProfitHub: Profit Pulse",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_100",
+        "R_50",
+        "R_75",
+        "1HZ10V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 100 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 1 / Under 8 pulse bot with 2-split martingale and 17% payout recovery.",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "UNDER_8_HIT_RATE_GT_88PCT",
+          "DIGIT_9_SUPPRESSED_LT_10PCT"
+        ],
+        "ideal_regime": "TAIL_DIGITS_SUPPRESSED",
+        "avoid_regime": "EXTREME_TAIL_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "HALF_STAKE_RECOVERY",
+        "multiplier_note": "XML verified: Martingale Split = 2 with 17% payout targeting",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 25,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "9_ProfitHub_Profit_Pulse.xml",
+      "xml_params": {
+        "default_prediction": 1,
+        "recovery_prediction": 8,
+        "martingale_split": 2
+      }
+    },
+    {
+      "id": "xml_signal_hack",
+      "catalog_number": "XML #10",
+      "name": "ProfitHub: Signal Hack",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "1HZ10V",
+        "1HZ25V"
+      ],
+      "target_market_label": "Volatility 10 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over/Under signal bot with gentle 1.75x martingale multiplier.",
+        "triggers": [
+          "BARRIER_PRESSURE_CONFIRM",
+          "FAVORABLE_BARRIER_DENSITY",
+          "SAMPLE_COLLECTION_COMPLETE"
+        ],
+        "ideal_regime": "CLEAR_OVER_UNDER_SKEW",
+        "avoid_regime": "BALANCED_DIGITS",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "CONSERVATIVE_1_75X",
+        "multiplier_note": "XML verified: 1.75x conservative martingale multiplier",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 25,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "10_ProfitHub_Signal_Hack.xml",
+      "xml_params": {
+        "martingale_multiplier": 1.75
+      }
+    },
+    {
+      "id": "xml_volt_x",
+      "catalog_number": "XML #11",
+      "name": "ProfitHub: Volt-X",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified ProfitHub Labs Switch A/B Over/Under bot that dynamically shifts prediction after play/win/loss.",
+        "triggers": [
+          "OVER_0_HIT_RATE_GT_88PCT",
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "UNDER_8_HIT_RATE_GT_88PCT"
+        ],
+        "ideal_regime": "LOW_DIGIT_DROUGHT",
+        "avoid_regime": "EXTREME_TAIL_CLUSTER",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "BARRIER_SHIFT_RECOVERY",
+        "multiplier_note": "XML verified: Switch A/B barrier-shift recovery on 1HZ10V",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 30,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "11_ProfitHub_Volt_X.xml",
+      "xml_params": {
+        "default_prediction": 0
+      }
+    },
+    {
+      "id": "xml_victory",
+      "catalog_number": "XML #12",
+      "name": "ProfitHub: Victory",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "R_10",
+        "R_25"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 3 / Under 6 dual-mode bot with 2x martingale on 1HZ10V.",
+        "triggers": [
+          "OVER_3_UNDER_6_DUAL_EDGE",
+          "DIGITS_4_TO_9_ABOVE_65PCT",
+          "FAVORABLE_BARRIER_DENSITY"
+        ],
+        "ideal_regime": "MID_BARRIER_SKEW",
+        "avoid_regime": "CENTER_DIGIT_CHOP",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "XML verified: 2x martingale; Over 3 & Under 6 predictions",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 45,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "12_ProfitHub_Victory (2).xml",
+      "xml_params": {
+        "default_prediction": 3,
+        "recovery_prediction": 6,
+        "martingale_multiplier": 2
+      }
+    },
+    {
+      "id": "xml_money_maker",
+      "catalog_number": "XML #13",
+      "name": "ProfitHub: Money Maker",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ50V",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 50 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 1 high-probability bot on 1HZ50V with 5x martingale recovery.",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "LOW_DIGITS_UNDER_20PCT",
+          "LOW_DIGITS_QUIET_LAST_30"
+        ],
+        "ideal_regime": "LOW_DIGIT_DROUGHT",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 5x martingale size for Over 1 (~80% win rate)",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 150,
+        "warning": "5x martingale multiplier requires $150+ balance."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "13_ProfitHub_Money_Maker.xml",
+      "xml_params": {
+        "default_prediction": 1,
+        "martingale_multiplier": 5
+      }
+    },
+    {
+      "id": "xml_prime",
+      "catalog_number": "XML #14",
+      "name": "ProfitHub: Prime",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_75",
+        "R_50",
+        "R_100",
+        "1HZ50V",
+        "1HZ75V"
+      ],
+      "target_market_label": "Volatility 75 Index (Default) & High-Vol Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 1 bot on Volatility 75 with $0.50 base stake, $2 TP, $5 SL, and 3x martingale.",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "LOW_DIGITS_UNDER_20PCT",
+          "LOW_DIGITS_QUIET_LAST_30"
+        ],
+        "ideal_regime": "LOW_DIGIT_DROUGHT",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_RECOVERY",
+        "multiplier_note": "XML verified: 3x martingale with $2 TP / $5 SL guardrails",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 60,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "14_ProfitHub_Prime.xml",
+      "xml_params": {
+        "default_prediction": 1,
+        "martingale_multiplier": 3,
+        "take_profit_usd": 2,
+        "stop_loss_usd": 5
+      }
+    },
+    {
+      "id": "xml_capital_guard",
+      "catalog_number": "XML #15",
+      "name": "ProfitHub: Capital Guard",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ15V",
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ30V"
+      ],
+      "target_market_label": "Volatility 15 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 0 -> Over 1 loss-shift bot on Volatility 15 (1s) with $2 TP / $6 SL and 4.5x recovery.",
+        "triggers": [
+          "OVER_0_HIT_RATE_GT_88PCT",
+          "DIGIT_0_SUPPRESSED_LT_10PCT",
+          "OVER_1_HIT_RATE_GT_80PCT"
+        ],
+        "ideal_regime": "DIGIT_0_1_DROUGHT",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 4.5x martingale with $2 TP / $6 SL cap",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 120,
+        "warning": "4.5x martingale multiplier; strictly enforce $6 Stop Loss."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "15_ProfitHub_Capital_Guard.xml",
+      "xml_params": {
+        "default_prediction": 0,
+        "recovery_prediction": 1,
+        "martingale_multiplier": 4.5,
+        "take_profit_usd": 2,
+        "stop_loss_usd": 6
+      }
+    },
+    {
+      "id": "xml_digit_flow",
+      "catalog_number": "XML #16",
+      "name": "ProfitHub: Digit Flow",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over 1 digit-flow bot on 1HZ10V with 5x martingale.",
+        "triggers": [
+          "OVER_1_HIT_RATE_GT_80PCT",
+          "LOW_DIGITS_UNDER_20PCT",
+          "LOW_DIGITS_QUIET_LAST_30"
+        ],
+        "ideal_regime": "LOW_DIGIT_DROUGHT",
+        "avoid_regime": "LOW_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 5x martingale for Over 1 recovery",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 150,
+        "warning": "5x martingale multiplier requires $150+ balance."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "16_ProfitHub_Digit_Flow.xml",
+      "xml_params": {
+        "default_prediction": 1,
+        "martingale_multiplier": 5
+      }
+    },
+    {
+      "id": "xml_repeat_edge",
+      "catalog_number": "XML #17",
+      "name": "ProfitHub: Repeat Edge",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ100V",
+        "R_10"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Digit Differs bot tracking Green/Red digit repeats with 5x martingale capped at Level 3.",
+        "triggers": [
+          "CONSECUTIVE_DIGIT_REPEAT_DETECTED",
+          "LOW_TRIPLE_REPEAT_RATE",
+          "COLDEST_DIGIT_UNDER_5PCT"
+        ],
+        "ideal_regime": "LOW_TRIPLE_REPEAT",
+        "avoid_regime": "TRIPLE_DIGIT_STREAKS",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 5x martingale capped at Level 3 ($1 TP)",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 120,
+        "warning": "5x martingale capped at 3 levels; monitor repeat rate."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "17_ProfitHub_Repeat_Edge.xml",
+      "xml_params": {
+        "default_prediction": 0,
+        "martingale_multiplier": 5,
+        "take_profit_usd": 1
+      }
+    },
+    {
+      "id": "xml_digit_rotator_pro",
+      "catalog_number": "XML #18",
+      "name": "ProfitHub: Digit Rotator Pro",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Under 8 bot with $5 TP / $2 SL and 4.8x martingale recovery.",
+        "triggers": [
+          "UNDER_8_HIT_RATE_GT_88PCT",
+          "DIGIT_9_SUPPRESSED_LT_10PCT",
+          "UNDER_BARRIER_SAFE"
+        ],
+        "ideal_regime": "HIGH_DIGIT_DROUGHT",
+        "avoid_regime": "HIGH_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 4.8x martingale with strict $2 Stop Loss / $5 Take Profit",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 120,
+        "warning": "4.8x martingale multiplier; keep Stop Loss strict."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "18_ProfitHub_Digit_Rotator_Pro.xml",
+      "xml_params": {
+        "default_prediction": 8,
+        "martingale_multiplier": 4.8,
+        "take_profit_usd": 5,
+        "stop_loss_usd": 2
+      }
+    },
+    {
+      "id": "xml_smart_recovery",
+      "catalog_number": "XML #19",
+      "name": "ProfitHub: Smart Recovery Bot",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100",
+        "1HZ10V"
+      ],
+      "target_market_label": "Volatility 10 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Over/Under smart recovery-mode bot with 2x martingale ($10 TP / $50 SL).",
+        "triggers": [
+          "BARRIER_PRESSURE_CONFIRM",
+          "FAVORABLE_BARRIER_DENSITY",
+          "OVER_BARRIER_FAVORABLE_LAST_50"
+        ],
+        "ideal_regime": "CLEAR_OVER_UNDER_SKEW",
+        "avoid_regime": "BALANCED_DIGITS",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "XML verified: 2x martingale with Recovery Mode switching ($10 TP / $50 SL)",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 50,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "19_ProfitHub_Smart_Recovery_Bot.xml",
+      "xml_params": {
+        "martingale_multiplier": 2,
+        "take_profit_usd": 10,
+        "stop_loss_usd": 50
+      }
+    },
+    {
+      "id": "xml_ghost_digit",
+      "catalog_number": "XML #20",
+      "name": "ProfitHub: Ghost Digit",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ25V",
+        "1HZ10V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V",
+        "R_100"
+      ],
+      "target_market_label": "Volatility 25 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Ghost Digit scanner tracking Cold/Hot/Best digits with optional Over/Under recovery and 2-split 12x Differs recovery.",
+        "triggers": [
+          "GHOST_DIGIT_COLD_AND_OU_SAFE",
+          "COLDEST_DIGIT_UNDER_5PCT",
+          "ZERO_RECENT_HITS_TARGET_DIGIT"
+        ],
+        "ideal_regime": "COLD_DIGIT_DROUGHT",
+        "avoid_regime": "HIGH_REPEAT_CLUSTERING",
+        "min_window_ticks": 100
+      },
+      "martingale": {
+        "type": "EXTREME_12X",
+        "multiplier_note": "XML verified: 12x Differs martingale (split=2) or optional 2x OU recovery ($50 TP / $20 SL)",
+        "risk_tier": "EXTREME",
+        "min_recommended_balance_usd": 300,
+        "warning": "EXTREME: 12x Differs martingale unless OU Recovery mode is enabled."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "20_ProfitHub_Ghost_Digit.xml",
+      "xml_params": {
+        "martingale_multiplier": 12,
+        "martingale_split": 2,
+        "take_profit_usd": 50,
+        "stop_loss_usd": 20
+      }
+    },
+    {
+      "id": "xml_dual_edge_27",
+      "catalog_number": "XML #22",
+      "name": "ProfitHub: Dual Edge 27",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "HYBRID",
+      "target_markets": [
+        "R_100",
+        "R_50",
+        "R_25",
+        "R_10"
+      ],
+      "target_market_label": "Volatility 100 Index (Default) & Standard Indices",
+      "entry_conditions": {
+        "summary": "XML-verified 5% growth-rate Accumulator bot on Volatility 100 with digit-filtered entry and recovery amount tracking.",
+        "triggers": [
+          "ACCU_5PCT_ULTRA_CALM",
+          "PRICE_INSIDE_BOLLINGER_CHANNEL",
+          "ZERO_SPIKES_LAST_60_TICKS",
+          "LOW_TICK_VARIANCE"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "VOLATILE_OR_SPIKES",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "ADAPTIVE_RECOVERY",
+        "multiplier_note": "XML verified: Recovery amount tracking on 5% Accumulator",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 75,
+        "warning": "5% growth rate knocks out fast during volatility spikes."
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "#22 ProfitHub_ Dual Edge 27.xml",
+      "xml_params": {
+        "growth_rate": "5%"
+      }
+    },
+    {
+      "id": "xml_challenge_5_1000",
+      "catalog_number": "XML #23",
+      "name": "ProfitHub: $5 to $1000 Challenge",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "R_10"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Under 8 challenge bot (entry digit 8, prediction 8) with 5x martingale split 2 times.",
+        "triggers": [
+          "UNDER_8_HIT_RATE_GT_88PCT",
+          "DIGIT_9_SUPPRESSED_LT_10PCT",
+          "UNDER_BARRIER_SAFE"
+        ],
+        "ideal_regime": "HIGH_DIGIT_DROUGHT",
+        "avoid_regime": "HIGH_DIGIT_SURGE",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_5X",
+        "multiplier_note": "XML verified: 5x martingale split 2 times ($5 TP / $30 SL)",
+        "risk_tier": "HIGH",
+        "min_recommended_balance_usd": 100,
+        "warning": "5x martingale multiplier; high risk on small accounts."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "ProfitHub_5_to_1000_Challenge_Bot.xml",
+      "xml_params": {
+        "default_prediction": 8,
+        "martingale_multiplier": 5,
+        "martingale_split": 2,
+        "take_profit_usd": 5,
+        "stop_loss_usd": 30
+      }
+    },
+    {
+      "id": "xml_signal_v1",
+      "catalog_number": "XML V1",
+      "name": "ProfitHub: Signal Bot V1",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Signal Bot V1 (Over/Under) with gentle 1.75x martingale ($5 TP / $10 SL).",
+        "triggers": [
+          "BARRIER_PRESSURE_CONFIRM",
+          "FAVORABLE_BARRIER_DENSITY",
+          "SAMPLE_COLLECTION_COMPLETE"
+        ],
+        "ideal_regime": "CLEAR_OVER_UNDER_SKEW",
+        "avoid_regime": "BALANCED_DIGITS",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "CONSERVATIVE_1_75X",
+        "multiplier_note": "XML verified: 1.75x martingale ($5 TP / $10 SL)",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 25,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "💡 ProfitHub_ Signal Bot V1.xml",
+      "xml_params": {
+        "martingale_multiplier": 1.75,
+        "take_profit_usd": 5,
+        "stop_loss_usd": 10
+      }
+    },
+    {
+      "id": "xml_signal_v2",
+      "catalog_number": "XML V2",
+      "name": "ProfitHub: Signal Bot V2",
+      "category": "OVER_UNDER",
+      "contract_types": [
+        "DIGITOVER",
+        "DIGITUNDER"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "1HZ10V",
+        "1HZ25V",
+        "1HZ50V",
+        "1HZ75V",
+        "1HZ100V"
+      ],
+      "target_market_label": "Volatility 10 (1s) Index (Default) & 1s Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Signal Bot V2 (Over/Under) with 2.75x martingale recovery.",
+        "triggers": [
+          "BARRIER_PRESSURE_CONFIRM",
+          "FAVORABLE_BARRIER_DENSITY",
+          "OVER_BARRIER_FAVORABLE_LAST_50"
+        ],
+        "ideal_regime": "CLEAR_OVER_UNDER_SKEW",
+        "avoid_regime": "BALANCED_DIGITS",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "AGGRESSIVE_RECOVERY",
+        "multiplier_note": "XML verified: 2.75x martingale multiplier",
+        "risk_tier": "MEDIUM_HIGH",
+        "min_recommended_balance_usd": 60,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "ProfitHub_Signal_Bot_V2.xml",
+      "xml_params": {
+        "martingale_multiplier": 2.75
+      }
+    },
+    {
+      "id": "xml_signal_v4",
+      "catalog_number": "XML V4",
+      "name": "ProfitHub: Signal Bot V4 (Rise)",
+      "category": "RISE_FALL",
+      "contract_types": [
+        "CALL"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_75",
+        "R_100"
+      ],
+      "target_market_label": "Volatility 10 Index (Default) & Standard Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Rise-only (CALL) bot with optional 2x martingale ($10 Stop Loss).",
+        "triggers": [
+          "UPTREND_PRICE_ACTION",
+          "EMA_BULLISH_ALIGNMENT",
+          "POSITIVE_TICK_MOMENTUM",
+          "ADX_GT_25"
+        ],
+        "ideal_regime": "STRONG_UPTREND",
+        "avoid_regime": "STRONG_DOWNTREND_OR_CHOPPY",
+        "min_window_ticks": 50
+      },
+      "martingale": {
+        "type": "STANDARD_2X",
+        "multiplier_note": "XML verified: Toggleable 2x martingale ($10 Stop Loss)",
+        "risk_tier": "MEDIUM",
+        "min_recommended_balance_usd": 35,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "ProfitHub_Signal_Bot_V4.xml",
+      "xml_params": {
+        "martingale_multiplier": 2,
+        "stop_loss_usd": 10
+      }
+    },
+    {
+      "id": "xml_signal_v5",
+      "catalog_number": "XML V5",
+      "name": "ProfitHub: Signal Bot V5 (Differs)",
+      "category": "MATCHES_DIFFERS",
+      "contract_types": [
+        "DIGITDIFF"
+      ],
+      "analysis_type": "LAST_DIGIT",
+      "target_markets": [
+        "R_10",
+        "R_25",
+        "R_50",
+        "R_100",
+        "1HZ10V",
+        "1HZ25V"
+      ],
+      "target_market_label": "Volatility 10 Index (Default) & Volatility Indices",
+      "entry_conditions": {
+        "summary": "XML-verified Digit 5 Differs bot with 3-split 12x martingale recovery and Run-With-Signal mode.",
+        "triggers": [
+          "SIGNAL_BOT_V5_DIFFERS_SAFE",
+          "COLDEST_DIGIT_UNDER_5PCT",
+          "LOW_REPEAT_FREQUENCY"
+        ],
+        "ideal_regime": "DIGIT_5_COLD",
+        "avoid_regime": "DIGIT_5_HOT_CLUSTER",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "EXTREME_12X",
+        "multiplier_note": "XML verified: 12x martingale split 3 times ($20 Stop Loss)",
+        "risk_tier": "EXTREME",
+        "min_recommended_balance_usd": 250,
+        "warning": "EXTREME: 12x Differs martingale; keep Stop Loss at $20."
+      },
+      "compatible_risk_modes": [
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "ProfitHub_Signal_Bot_V5.xml",
+      "xml_params": {
+        "default_prediction": 5,
+        "martingale_multiplier": 12,
+        "martingale_split": 3,
+        "stop_loss_usd": 20
+      }
+    },
+    {
+      "id": "xml_signal_v6",
+      "catalog_number": "XML V6",
+      "name": "ProfitHub: Signal Bot V6 (Accumulator)",
+      "category": "ACCUMULATOR",
+      "contract_types": [
+        "ACCU"
+      ],
+      "analysis_type": "PRICE_ACTION",
+      "target_markets": [
+        "R_100",
+        "R_50",
+        "R_25",
+        "R_10",
+        "1HZ10V"
+      ],
+      "target_market_label": "Volatility 100 Index (Default) & Calm Indices",
+      "entry_conditions": {
+        "summary": "XML-verified 1% growth-rate Accumulator bot on Volatility 100 with built-in recovery.",
+        "triggers": [
+          "ACCU_1PCT_STABLE_CHANNEL",
+          "PRICE_INSIDE_BOLLINGER_CHANNEL",
+          "ZERO_SPIKES_LAST_60_TICKS",
+          "LOW_TICK_VARIANCE"
+        ],
+        "ideal_regime": "STABLE_RANGE",
+        "avoid_regime": "VOLATILE_OR_SPIKES",
+        "min_window_ticks": 60
+      },
+      "martingale": {
+        "type": "ADAPTIVE_RECOVERY",
+        "multiplier_note": "XML verified: 1% Accumulator with recovery mode",
+        "risk_tier": "LOW_MEDIUM",
+        "min_recommended_balance_usd": 30,
+        "warning": null
+      },
+      "compatible_risk_modes": [
+        "SAFE",
+        "BALANCED",
+        "AGGRESSIVE"
+      ],
+      "xml_verified": true,
+      "xml_file": "ProfitHub_Signal_Bot_V6_Accumulator.xml",
+      "xml_params": {
+        "growth_rate": "1%"
+      }
+    }
+  ]
+}

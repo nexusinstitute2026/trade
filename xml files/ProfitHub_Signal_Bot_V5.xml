@@ -1,0 +1,1482 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+  <variables>
+    <variable id="var_stake">Stake</variable>
+    <variable id="var_basestake">Base Stake</variable>
+    <variable id="var_pred">Prediction</variable>
+    <variable id="var_recovery">In Recovery</variable>
+    <variable id="var_sl">Stop Loss</variable>
+    <variable id="var_splitcount">Split Counter</variable>
+    <variable id="var_journal">Journal</variable>
+    <variable id="var_mindex">Scan Market Index</variable>
+    <variable id="var_mname">Current Market</variable>
+    <variable id="var_wincount">Win Count</variable>
+    <variable id="var_signal">Run With Signal</variable>
+    <variable id="var_scan">Enable Market Scan</variable>
+    <variable id="var_threshold">Hit Threshold</variable>
+    <variable id="var_mart">Martingale</variable>
+    <variable id="var_msplit">Martingale Split Times</variable>
+    <variable id="var_sepoch">Scan Start Epoch</variable>
+    <variable id="var_runs">Number of Runs</variable>
+    <variable id="var_untilwin">Run Until Win</variable>
+  </variables>
+  <block type="trade_definition" id="v6_tradedef" deletable="false" x="0" y="60">
+    <statement name="TRADE_OPTIONS">
+      <block type="trade_definition_market" id="v6_market" deletable="false" movable="false">
+        <field name="MARKET_LIST">synthetic_index</field>
+        <field name="SUBMARKET_LIST">random_index</field>
+        <field name="SYMBOL_LIST">R_10</field>
+        <field name="VIRTUAL_HOOK">FALSE</field>
+        <field name="VIRTUAL_HOOK_SETTINGS_BTN">⚙ Virtual Hook Settings</field>
+        <field name="VH_VIRTUAL_LOSSES">3</field>
+        <field name="VH_REAL_WINS">1</field>
+        <next>
+          <block type="trade_definition_tradetype" id="v6_tradetype" deletable="false" movable="false">
+            <field name="TRADETYPECAT_LIST">digits</field>
+            <field name="TRADETYPE_LIST">matchesdiffers</field>
+            <next>
+              <block type="trade_definition_contracttype" id="v6_contracttype" deletable="false" movable="false">
+                <field name="TYPE_LIST">both</field>
+                <next>
+                  <block type="trade_definition_candleinterval" id="v6_candle" deletable="false" movable="false">
+                    <field name="CANDLEINTERVAL_LIST">60</field>
+                    <next>
+                      <block type="trade_definition_restartbuysell" id="v6_restartbs" deletable="false" movable="false">
+                        <field name="TIME_MACHINE_ENABLED">FALSE</field>
+                        <next>
+                          <block type="trade_definition_restartonerror" id="v6_restarterr" deletable="false" movable="false">
+                            <field name="RESTARTONERROR">TRUE</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="INITIALIZATION">
+      <block type="variables_set" id="v6_init_stake">
+        <field name="VAR" id="var_stake">Stake</field>
+        <value name="VALUE">
+          <block type="math_number" id="v6_n_stake">
+            <field name="NUM">1</field>
+          </block>
+        </value>
+        <next>
+          <block type="variables_set" id="@1X5P67JpHLLV}8g[)Nk">
+            <field name="VAR" id="var_basestake">Base Stake</field>
+            <value name="VALUE">
+              <block type="math_number" id="@=;NhxOocb}1GH!LZy{`">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="v6_init_sl">
+                <field name="VAR" id="var_sl">Stop Loss</field>
+                <value name="VALUE">
+                  <block type="math_number" id="v6_n_sl">
+                    <field name="NUM">20</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="v6_init_pred">
+                    <field name="VAR" id="var_pred">Prediction</field>
+                    <value name="VALUE">
+                      <block type="math_number" id="v6_n_pred">
+                        <field name="NUM">5</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="variables_set" id="v6_init_mart">
+                        <field name="VAR" id="var_mart">Martingale</field>
+                        <value name="VALUE">
+                          <block type="math_number" id="v6_n_mart">
+                            <field name="NUM">12</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="v6_init_msplit">
+                            <field name="VAR" id="var_msplit">Martingale Split Times</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="v6_n_msplit">
+                                <field name="NUM">3</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="v6_init_runs">
+                                <field name="VAR" id="var_runs">Number of Runs</field>
+                                <value name="VALUE">
+                                  <block type="math_number" id="v6_n_runs">
+                                    <field name="NUM">10</field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="variables_set" id="v6_init_threshold">
+                                    <field name="VAR" id="var_threshold">Hit Threshold</field>
+                                    <value name="VALUE">
+                                      <block type="math_number" id="v6_n_threshold">
+                                        <field name="NUM">2</field>
+                                      </block>
+                                    </value>
+                                    <next>
+                                      <block type="variables_set" id="v6_init_signal">
+                                        <field name="VAR" id="var_signal">Run With Signal</field>
+                                        <value name="VALUE">
+                                          <block type="logic_boolean" id="v6_b_signal">
+                                            <field name="BOOL">FALSE</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="variables_set" id="v6_init_untilwin">
+                                            <field name="VAR" id="var_untilwin">Run Until Win</field>
+                                            <value name="VALUE">
+                                              <block type="logic_boolean" id="v6_b_untilwin">
+                                                <field name="BOOL">FALSE</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="variables_set" id="v6_init_scan">
+                                                <field name="VAR" id="var_scan">Enable Market Scan</field>
+                                                <value name="VALUE">
+                                                  <block type="logic_boolean" id="v6_b_scan">
+                                                    <field name="BOOL">TRUE</field>
+                                                  </block>
+                                                </value>
+                                                <next>
+                                                  <block type="variables_set" id="v5_init_recovery" collapsed="true">
+                                                    <field name="VAR" id="var_recovery">In Recovery</field>
+                                                    <value name="VALUE">
+                                                      <block type="logic_boolean" id="v5_b_recovery">
+                                                        <field name="BOOL">FALSE</field>
+                                                      </block>
+                                                    </value>
+                                                    <next>
+                                                      <block type="variables_set" id="v5_init_splitcount" collapsed="true">
+                                                        <field name="VAR" id="var_splitcount">Split Counter</field>
+                                                        <value name="VALUE">
+                                                          <block type="math_number" id="v5_n_splitcount">
+                                                            <field name="NUM">0</field>
+                                                          </block>
+                                                        </value>
+                                                        <next>
+                                                          <block type="controls_if" id="v6_init_forcescanoff" collapsed="true">
+                                                            <value name="IF0">
+                                                              <block type="variables_get" id="v6_g_signal_force">
+                                                                <field name="VAR" id="var_signal">Run With Signal</field>
+                                                              </block>
+                                                            </value>
+                                                            <statement name="DO0">
+                                                              <block type="variables_set" id="v6_set_scanoff" collapsed="true">
+                                                                <field name="VAR" id="var_scan">Enable Market Scan</field>
+                                                                <value name="VALUE">
+                                                                  <block type="logic_boolean" id="v6_b_scanoff">
+                                                                    <field name="BOOL">FALSE</field>
+                                                                  </block>
+                                                                </value>
+                                                              </block>
+                                                            </statement>
+                                                            <next>
+                                                              <block type="variables_set" id="v6_init_wincount" collapsed="true">
+                                                                <field name="VAR" id="var_wincount">Win Count</field>
+                                                                <value name="VALUE">
+                                                                  <block type="math_number" id="v6_n_wincount">
+                                                                    <field name="NUM">0</field>
+                                                                  </block>
+                                                                </value>
+                                                                <next>
+                                                                  <block type="variables_set" id="v6_init_mindex" collapsed="true">
+                                                                    <field name="VAR" id="var_mindex">Scan Market Index</field>
+                                                                    <value name="VALUE">
+                                                                      <block type="math_number" id="v6_n_mindex">
+                                                                        <field name="NUM">0</field>
+                                                                      </block>
+                                                                    </value>
+                                                                    <next>
+                                                                      <block type="variables_set" id="v6_init_mname" collapsed="true">
+                                                                        <field name="VAR" id="var_mname">Current Market</field>
+                                                                        <value name="VALUE">
+                                                                          <block type="text" id="v6_t_mname">
+                                                                            <field name="TEXT">Volatility 10</field>
+                                                                          </block>
+                                                                        </value>
+                                                                        <next>
+                                                                          <block type="variables_set" id="v6_init_sepoch" collapsed="true">
+                                                                            <field name="VAR" id="var_sepoch">Scan Start Epoch</field>
+                                                                            <value name="VALUE">
+                                                                              <block type="epoch" id="v6_e_init"></block>
+                                                                            </value>
+                                                                            <next>
+                                                                              <block type="riskmanagment_settings" id="v6_rm" collapsed="true">
+                                                                                <statement name="STATEMENT">
+                                                                                  <block type="enable_martingale" id="v6_rm_en" deletable="false" movable="false">
+                                                                                    <field name="ENABLE_MARTINGALE">false</field>
+                                                                                    <next>
+                                                                                      <block type="use_split_martingale" id="v6_rm_split" deletable="false" movable="false">
+                                                                                        <field name="USE_SPLIT_MARTINGALE">true</field>
+                                                                                        <next>
+                                                                                          <block type="martingale" id="v6_rm_mart" deletable="false" movable="false">
+                                                                                            <value name="MARTINGALE">
+                                                                                              <shadow type="math_number" id="v6_rm_mart_sh">
+                                                                                                <field name="NUM">12</field>
+                                                                                              </shadow>
+                                                                                              <block type="variables_get" id="v6_rm_mart_v" collapsed="true">
+                                                                                                <field name="VAR" id="var_mart">Martingale</field>
+                                                                                              </block>
+                                                                                            </value>
+                                                                                            <next>
+                                                                                              <block type="take_profit" id="v6_rm_tp" deletable="false" movable="false">
+                                                                                                <value name="TAKE_PROFIT">
+                                                                                                  <shadow type="math_number" id="v6_rm_tp_sh">
+                                                                                                    <field name="NUM">0</field>
+                                                                                                  </shadow>
+                                                                                                </value>
+                                                                                                <next>
+                                                                                                  <block type="stop_loss" id="v6_rm_sl" deletable="false" movable="false">
+                                                                                                    <value name="STOP_LOSS">
+                                                                                                      <shadow type="math_number" id="v6_rm_sl_sh">
+                                                                                                        <field name="NUM">0</field>
+                                                                                                      </shadow>
+                                                                                                    </value>
+                                                                                                    <next>
+                                                                                                      <block type="max_split" id="v6_rm_max" deletable="false" movable="false">
+                                                                                                        <value name="MAX_SPLITS">
+                                                                                                          <shadow type="math_number" id="v6_rm_max_sh">
+                                                                                                            <field name="NUM">3</field>
+                                                                                                          </shadow>
+                                                                                                          <block type="variables_get" id="v6_rm_max_v" collapsed="true">
+                                                                                                            <field name="VAR" id="var_msplit">Martingale Split Times</field>
+                                                                                                          </block>
+                                                                                                        </value>
+                                                                                                      </block>
+                                                                                                    </next>
+                                                                                                  </block>
+                                                                                                </next>
+                                                                                              </block>
+                                                                                            </next>
+                                                                                          </block>
+                                                                                        </next>
+                                                                                      </block>
+                                                                                    </next>
+                                                                                  </block>
+                                                                                </statement>
+                                                                                <next>
+                                                                                  <block type="ph_notify_pro" id="v6_notify_brand" collapsed="true">
+                                                                                    <field name="NOTIFICATION_TYPE">info</field>
+                                                                                    <field name="NOTIFICATION_SOUND">silent</field>
+                                                                                    <value name="MESSAGE">
+                                                                                      <shadow type="text" id="v6_brand_sh">
+                                                                                        <field name="TEXT"></field>
+                                                                                      </shadow>
+                                                                                      <block type="text" id="v6_t_brand">
+                                                                                        <field name="TEXT">🔏 COURTESY OF ProfitHub - SRI LANKAN BEST DERIV BOTS (📲 telegram:@profithublk) (📱 Tiktok:@derivprofithub) (📞 WhatsApp: +94779558422)</field>
+                                                                                      </block>
+                                                                                    </value>
+                                                                                    <next>
+                                                                                      <block type="ph_notify_pro" id="v6_notify_disclaimer" collapsed="true">
+                                                                                        <field name="NOTIFICATION_TYPE">warn</field>
+                                                                                        <field name="NOTIFICATION_SOUND">silent</field>
+                                                                                        <value name="MESSAGE">
+                                                                                          <shadow type="text" id="v6_disc_sh">
+                                                                                            <field name="TEXT"></field>
+                                                                                          </shadow>
+                                                                                          <block type="text" id="v6_t_disclaimer">
+                                                                                            <field name="TEXT">⚠️ You should never trade with borrowed money or with money that you cannot afford to lose. ⚠️</field>
+                                                                                          </block>
+                                                                                        </value>
+                                                                                        <next>
+                                                                                          <block type="ph_notify_pro" id="v6_notify_start" collapsed="true">
+                                                                                            <field name="NOTIFICATION_TYPE">success</field>
+                                                                                            <field name="NOTIFICATION_SOUND">silent</field>
+                                                                                            <value name="MESSAGE">
+                                                                                              <shadow type="text" id="v6_start_sh">
+                                                                                                <field name="TEXT"></field>
+                                                                                              </shadow>
+                                                                                              <block type="text" id="v6_t_start">
+                                                                                                <field name="TEXT">🚀 ProfitHub Signal Bot V5 started — Matches/Differs (Differs)</field>
+                                                                                              </block>
+                                                                                            </value>
+                                                                                            <next>
+                                                                                              <block type="notify_telegram" id="5Z[k08j*[smM%@hZ2T^}" collapsed="true">
+                                                                                                <value name="TELEGRAM_ACCESS_TOKEN">
+                                                                                                  <shadow type="text" id="$y?Cav05{S3dzG5H:fV=">
+                                                                                                    <field name="TEXT">7491528495:AAEbILTkm-i2rYRblV-b9T9omZv4XYpMleE</field>
+                                                                                                  </shadow>
+                                                                                                </value>
+                                                                                                <value name="TELEGRAM_CHAT_ID">
+                                                                                                  <shadow type="text" id="#Ze-[NWoF8{#NKF#l`NW">
+                                                                                                    <field name="TEXT">7834674294</field>
+                                                                                                  </shadow>
+                                                                                                </value>
+                                                                                                <value name="TELEGRAM_MESSAGE">
+                                                                                                  <shadow type="text" id="87.bJs0Q($4rf7|3BaU;">
+                                                                                                    <field name="TEXT">Free Signal Bot V5 Started!</field>
+                                                                                                  </shadow>
+                                                                                                </value>
+                                                                                              </block>
+                                                                                            </next>
+                                                                                          </block>
+                                                                                        </next>
+                                                                                      </block>
+                                                                                    </next>
+                                                                                  </block>
+                                                                                </next>
+                                                                              </block>
+                                                                            </next>
+                                                                          </block>
+                                                                        </next>
+                                                                      </block>
+                                                                    </next>
+                                                                  </block>
+                                                                </next>
+                                                              </block>
+                                                            </next>
+                                                          </block>
+                                                        </next>
+                                                      </block>
+                                                    </next>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </next>
+      </block>
+    </statement>
+    <statement name="SUBMARKET">
+      <block type="trade_definition_tradeoptions" id="v6_tradeoptions" collapsed="true">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" has_first_barrier="false" has_second_barrier="false" has_prediction="true"></mutation>
+        <field name="DURATIONTYPE_LIST">t</field>
+        <value name="DURATION">
+          <shadow type="math_number_positive" id="v6_dur">
+            <field name="NUM">1</field>
+          </shadow>
+        </value>
+        <value name="AMOUNT">
+          <shadow type="math_number_positive" id="v6_amt_sh">
+            <field name="NUM">1</field>
+          </shadow>
+          <block type="variables_get" id="v6_amt" collapsed="true">
+            <field name="VAR" id="var_stake">Stake</field>
+          </block>
+        </value>
+        <value name="PREDICTION">
+          <shadow type="math_number_positive" id="v6_pred_sh" inline="true">
+            <field name="NUM">5</field>
+          </shadow>
+          <block type="variables_get" id="v6_pred_val" collapsed="true">
+            <field name="VAR" id="var_pred">Prediction</field>
+          </block>
+        </value>
+      </block>
+    </statement>
+  </block>
+  <block type="after_purchase" id="v6_after" collapsed="true" deletable="false" x="714" y="60">
+    <statement name="AFTERPURCHASE_STACK">
+      <block type="controls_if" id="v5_splitmtg_if">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+        <value name="IF0">
+          <block type="contract_check_result" id="v5_smtg_win">
+            <field name="CHECK_RESULT">win</field>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="controls_if" id="v5_smtg_inrec_if">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="v5_smtg_inrec_cmp">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="v5_smtg_g_rec">
+                    <field name="VAR" id="var_recovery">In Recovery</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_boolean" id="v5_smtg_rec_true">
+                    <field name="BOOL">TRUE</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="math_change" id="v5_smtg_sc_inc">
+                <field name="VAR" id="var_splitcount">Split Counter</field>
+                <value name="DELTA">
+                  <shadow type="math_number" id="v5_smtg_sc_sh">
+                    <field name="NUM">1</field>
+                  </shadow>
+                </value>
+                <next>
+                  <block type="controls_if" id="v5_smtg_done_if">
+                    <value name="IF0">
+                      <block type="logic_compare" id="v5_smtg_done_cmp">
+                        <field name="OP">GTE</field>
+                        <value name="A">
+                          <block type="variables_get" id="v5_smtg_g_sc">
+                            <field name="VAR" id="var_splitcount">Split Counter</field>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="variables_get" id="v5_smtg_g_split">
+                            <field name="VAR" id="var_msplit">Martingale Split Times</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="variables_set" id="v5_smtg_rec_off">
+                        <field name="VAR" id="var_recovery">In Recovery</field>
+                        <value name="VALUE">
+                          <block type="logic_boolean" id="v5_smtg_rec_off_b">
+                            <field name="BOOL">FALSE</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="variables_set" id="v5_smtg_sc_reset">
+                            <field name="VAR" id="var_splitcount">Split Counter</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="v5_smtg_sc_z">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="variables_set" id="v5_smtg_stake_base">
+                                <field name="VAR" id="var_stake">Stake</field>
+                                <value name="VALUE">
+                                  <block type="variables_get" id="v5_smtg_g_base1">
+                                    <field name="VAR" id="var_basestake">Base Stake</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="variables_set" id="v5_smtg_stake_base2">
+                <field name="VAR" id="var_stake">Stake</field>
+                <value name="VALUE">
+                  <block type="variables_get" id="v5_smtg_g_base2">
+                    <field name="VAR" id="var_basestake">Base Stake</field>
+                  </block>
+                </value>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="variables_set" id="v5_smtg_rec_on">
+            <field name="VAR" id="var_recovery">In Recovery</field>
+            <value name="VALUE">
+              <block type="logic_boolean" id="v5_smtg_rec_on_b">
+                <field name="BOOL">TRUE</field>
+              </block>
+            </value>
+            <next>
+              <block type="variables_set" id="v5_smtg_sc_zero">
+                <field name="VAR" id="var_splitcount">Split Counter</field>
+                <value name="VALUE">
+                  <block type="math_number" id="v5_smtg_sc_z2">
+                    <field name="NUM">0</field>
+                  </block>
+                </value>
+                <next>
+                  <block type="variables_set" id="v5_smtg_set_split_stake">
+                    <field name="VAR" id="var_stake">Stake</field>
+                    <value name="VALUE">
+                      <block type="math_arithmetic" id="v5_smtg_div">
+                        <field name="OP">DIVIDE</field>
+                        <value name="A">
+                          <shadow type="math_number" id="v5_smtg_div_a_sh">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="math_arithmetic" id="v5_smtg_mul">
+                            <field name="OP">MULTIPLY</field>
+                            <value name="A">
+                              <shadow type="math_number" id="v5_smtg_mul_a_sh">
+                                <field name="NUM">1</field>
+                              </shadow>
+                              <block type="variables_get" id="v5_smtg_g_base3">
+                                <field name="VAR" id="var_basestake">Base Stake</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <shadow type="math_number" id="v5_smtg_mul_b_sh">
+                                <field name="NUM">1</field>
+                              </shadow>
+                              <block type="variables_get" id="v5_smtg_g_mart">
+                                <field name="VAR" id="var_mart">Martingale</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <shadow type="math_number" id="v5_smtg_div_b_sh">
+                            <field name="NUM">1</field>
+                          </shadow>
+                          <block type="variables_get" id="v5_smtg_g_split2">
+                            <field name="VAR" id="var_msplit">Martingale Split Times</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <next>
+          <block type="controls_if" id="v6_after_if" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="logic_compare" id="v6_sl_cmp" collapsed="true">
+                <field name="OP">LTE</field>
+                <value name="A">
+                  <block type="total_profit" id="v6_tp_sl"></block>
+                </value>
+                <value name="B">
+                  <block type="math_single" id="v6_sl_neg" collapsed="true">
+                    <field name="OP">NEG</field>
+                    <value name="NUM">
+                      <shadow type="math_number" id="v6_sl_neg_sh">
+                        <field name="NUM">20</field>
+                      </shadow>
+                      <block type="variables_get" id="v6_g_sl">
+                        <field name="VAR" id="var_sl">Stop Loss</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="text_join" id="v6_jb_sl" collapsed="true">
+                <field name="VARIABLE" id="var_journal">Journal</field>
+                <statement name="STACK">
+                  <block type="text_statement" id="v6_sl_s0" collapsed="true">
+                    <value name="TEXT">
+                      <shadow type="text" id="v6_sl_s0sh">
+                        <field name="TEXT"></field>
+                      </shadow>
+                      <block type="text" id="v6_sl_t0">
+                        <field name="TEXT">🛑 STOP LOSS HIT | P/L: </field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="text_statement" id="v6_sl_s1" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="v6_sl_s1sh">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="total_profit" id="v6_sl_tp"></block>
+                        </value>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="ph_notify_pro" id="v6_notify_sl" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">error</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="v6_sl_msgsh">
+                        <field name="TEXT"></field>
+                      </shadow>
+                      <block type="variables_get" id="v6_sl_msg">
+                        <field name="VAR" id="var_journal">Journal</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="set_sl" id="v6_set_sl"></block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="controls_if" id="v6_winc_if" collapsed="true">
+                <value name="IF0">
+                  <block type="contract_check_result" id="v6_win_check">
+                    <field name="CHECK_RESULT">win</field>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="math_change" id="v6_winc_inc" collapsed="true">
+                    <field name="VAR" id="var_wincount">Win Count</field>
+                    <value name="DELTA">
+                      <shadow type="math_number" id="v6_winc_sh">
+                        <field name="NUM">1</field>
+                      </shadow>
+                    </value>
+                  </block>
+                </statement>
+                <next>
+                  <block type="controls_if" id="v6_done_if" collapsed="true">
+                    <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+                    <value name="IF0">
+                      <block type="logic_operation" id="v6_done_or" collapsed="true">
+                        <field name="OP">OR</field>
+                        <value name="A">
+                          <block type="logic_operation" id="v6_done_and_win" collapsed="true">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="variables_get" id="v6_g_untilwin1">
+                                <field name="VAR" id="var_untilwin">Run Until Win</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="logic_compare" id="v6_winc_cmp" collapsed="true">
+                                <field name="OP">GTE</field>
+                                <value name="A">
+                                  <block type="variables_get" id="v6_g_wincount">
+                                    <field name="VAR" id="var_wincount">Win Count</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="variables_get" id="v6_g_runs1">
+                                    <field name="VAR" id="var_runs">Number of Runs</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <value name="B">
+                          <block type="logic_operation" id="v6_done_and_runs" collapsed="true">
+                            <field name="OP">AND</field>
+                            <value name="A">
+                              <block type="logic_compare" id="v6_untilwin_false" collapsed="true">
+                                <field name="OP">EQ</field>
+                                <value name="A">
+                                  <block type="variables_get" id="v6_g_untilwin2">
+                                    <field name="VAR" id="var_untilwin">Run Until Win</field>
+                                  </block>
+                                </value>
+                                <value name="B">
+                                  <block type="logic_boolean" id="v6_b_false2">
+                                    <field name="BOOL">FALSE</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="logic_compare" id="v6_runs_cmp" collapsed="true">
+                                <field name="OP">GTE</field>
+                                <value name="A">
+                                  <block type="total_runs" id="v6_total_runs"></block>
+                                </value>
+                                <value name="B">
+                                  <block type="variables_get" id="v6_g_runs2">
+                                    <field name="VAR" id="var_runs">Number of Runs</field>
+                                  </block>
+                                </value>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <statement name="DO0">
+                      <block type="text_join" id="v6_jb_done" collapsed="true">
+                        <field name="VARIABLE" id="var_journal">Journal</field>
+                        <statement name="STACK">
+                          <block type="text_statement" id="v6_done_s0" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="v6_done_s0sh">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="text" id="v6_done_t0">
+                                <field name="TEXT">✅ RUNS COMPLETE | Profit: </field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="v6_done_s1">
+                                <value name="TEXT">
+                                  <shadow type="text" id="v6_done_s1sh">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="total_profit" id="v6_done_tp" collapsed="true"></block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="ph_notify_pro" id="v6_notify_done" collapsed="true">
+                            <field name="NOTIFICATION_TYPE">success</field>
+                            <field name="NOTIFICATION_SOUND">silent</field>
+                            <value name="MESSAGE">
+                              <shadow type="text" id="v6_done_msgsh">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="v6_done_msg">
+                                <field name="VAR" id="var_journal">Journal</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="stop_running_bot" id="v6_stop_done" collapsed="true"></block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <statement name="ELSE">
+                      <block type="timeout" id="v6_timeout" collapsed="true">
+                        <statement name="TIMEOUTSTACK">
+                          <block type="trade_again" id="v6_trade_again" collapsed="true"></block>
+                        </statement>
+                        <value name="SECONDS">
+                          <block type="math_number" id="v6_timeout_secs">
+                            <field name="NUM">1</field>
+                          </block>
+                        </value>
+                      </block>
+                    </statement>
+                  </block>
+                </next>
+              </block>
+            </statement>
+          </block>
+        </next>
+      </block>
+    </statement>
+  </block>
+  <block type="before_purchase" id="v6_before" collapsed="true" deletable="false" x="0" y="1794">
+    <statement name="BEFOREPURCHASE_STACK">
+      <block type="controls_if" id="v6_mode_if" collapsed="true">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+        <value name="IF0">
+          <block type="logic_operation" id="v6_scanmode_cond" collapsed="true">
+            <field name="OP">AND</field>
+            <value name="A">
+              <block type="logic_compare" id="v6_signal_false" collapsed="true">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="v6_g_signal1">
+                    <field name="VAR" id="var_signal">Run With Signal</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_boolean" id="v6_b_false1">
+                    <field name="BOOL">FALSE</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+            <value name="B">
+              <block type="logic_compare" id="v6_scan_true" collapsed="true">
+                <field name="OP">EQ</field>
+                <value name="A">
+                  <block type="variables_get" id="v6_g_scan1">
+                    <field name="VAR" id="var_scan">Enable Market Scan</field>
+                  </block>
+                </value>
+                <value name="B">
+                  <block type="logic_boolean" id="v6_b_true1">
+                    <field name="BOOL">TRUE</field>
+                  </block>
+                </value>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="controls_if" id="v6_hit_if" collapsed="true">
+            <mutation xmlns="http://www.w3.org/1999/xhtml" else="1"></mutation>
+            <value name="IF0">
+              <block type="check_last_digit_equality" id="v6_check_eq" collapsed="true">
+                <value name="DIGIT_VALUE_CHECK">
+                  <block type="variables_get" id="v6_g_threshold" collapsed="true">
+                    <field name="VAR" id="var_threshold">Hit Threshold</field>
+                  </block>
+                </value>
+                <value name="DIGIT_LIST">
+                  <block type="lastDigitList" id="v6_ldl_check"></block>
+                </value>
+              </block>
+            </value>
+            <statement name="DO0">
+              <block type="custom_prediction_setter_v2" id="v6_setpred_scan" collapsed="true">
+                <value name="CUSTOM_PREDICTION">
+                  <block type="last_digit" id="v6_ld_pred"></block>
+                </value>
+                <next>
+                  <block type="text_join" id="v6_jb_hit" collapsed="true">
+                    <field name="VARIABLE" id="var_journal">Journal</field>
+                    <statement name="STACK">
+                      <block type="text_statement" id="v6_hit_s0" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="v6_hit_s0sh">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="text" id="v6_hit_t0">
+                            <field name="TEXT">🎯 SIGNAL </field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="v6_hit_s1" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="v6_hit_s1sh">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="variables_get" id="v6_hit_mname">
+                                <field name="VAR" id="var_mname">Current Market</field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="v6_hit_s2" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="v6_hit_s2sh">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="text" id="v6_hit_t1">
+                                    <field name="TEXT"> | digit </field>
+                                  </block>
+                                </value>
+                                <next>
+                                  <block type="text_statement" id="v6_hit_s3" collapsed="true">
+                                    <value name="TEXT">
+                                      <shadow type="text" id="v6_hit_s3sh">
+                                        <field name="TEXT"></field>
+                                      </shadow>
+                                      <block type="last_digit" id="v6_hit_ld"></block>
+                                    </value>
+                                    <next>
+                                      <block type="text_statement" id="v6_hit_s4" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="v6_hit_s4sh">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="text" id="v6_hit_t2">
+                                            <field name="TEXT"> hit x</field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="text_statement" id="v6_hit_s5" collapsed="true">
+                                            <value name="TEXT">
+                                              <shadow type="text" id="v6_hit_s5sh">
+                                                <field name="TEXT"></field>
+                                              </shadow>
+                                              <block type="variables_get" id="v6_hit_thr">
+                                                <field name="VAR" id="var_threshold">Hit Threshold</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="text_statement" id="v6_hit_s6" collapsed="true">
+                                                <value name="TEXT">
+                                                  <shadow type="text" id="v6_hit_s6sh">
+                                                    <field name="TEXT"></field>
+                                                  </shadow>
+                                                  <block type="text" id="v6_hit_t3">
+                                                    <field name="TEXT"> → DIFFERS</field>
+                                                  </block>
+                                                </value>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </statement>
+                    <next>
+                      <block type="ph_notify_pro" id="v6_notify_hit" collapsed="true">
+                        <field name="NOTIFICATION_TYPE">success</field>
+                        <field name="NOTIFICATION_SOUND">silent</field>
+                        <value name="MESSAGE">
+                          <shadow type="text" id="v6_hit_msgsh">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="variables_get" id="v6_hit_msg">
+                            <field name="VAR" id="var_journal">Journal</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="purchase" id="v6_purchase_scan" collapsed="true">
+                            <field name="PURCHASE_LIST">DIGITDIFF</field>
+                            <field name="BULK_TRADING">FALSE</field>
+                            <field name="BULK_COUNT">1</field>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </statement>
+            <statement name="ELSE">
+              <block type="controls_if" id="v6_rotate_if" collapsed="true">
+                <value name="IF0">
+                  <block type="logic_compare" id="v6_timer_cmp" collapsed="true">
+                    <field name="OP">GTE</field>
+                    <value name="A">
+                      <block type="math_arithmetic" id="v6_timer_diff" collapsed="true">
+                        <field name="OP">MINUS</field>
+                        <value name="A">
+                          <shadow type="math_number" id="v6_timer_a_sh">
+                            <field name="NUM">0</field>
+                          </shadow>
+                          <block type="epoch" id="v6_e_now"></block>
+                        </value>
+                        <value name="B">
+                          <shadow type="math_number" id="v6_timer_b_sh">
+                            <field name="NUM">0</field>
+                          </shadow>
+                          <block type="variables_get" id="v6_g_sepoch">
+                            <field name="VAR" id="var_sepoch">Scan Start Epoch</field>
+                          </block>
+                        </value>
+                      </block>
+                    </value>
+                    <value name="B">
+                      <block type="math_number" id="v6_timer_10">
+                        <field name="NUM">10</field>
+                      </block>
+                    </value>
+                  </block>
+                </value>
+                <statement name="DO0">
+                  <block type="math_change" id="v6_idx_inc" collapsed="true">
+                    <field name="VAR" id="var_mindex">Scan Market Index</field>
+                    <value name="DELTA">
+                      <shadow type="math_number" id="v6_idx_inc_sh">
+                        <field name="NUM">1</field>
+                      </shadow>
+                    </value>
+                    <next>
+                      <block type="controls_if" id="v6_idx_wrap" collapsed="true">
+                        <value name="IF0">
+                          <block type="logic_compare" id="v6_idx_wrap_cmp" collapsed="true">
+                            <field name="OP">GT</field>
+                            <value name="A">
+                              <block type="variables_get" id="v6_g_idx_wrap">
+                                <field name="VAR" id="var_mindex">Scan Market Index</field>
+                              </block>
+                            </value>
+                            <value name="B">
+                              <block type="math_number" id="v6_idx_wrap_9">
+                                <field name="NUM">9</field>
+                              </block>
+                            </value>
+                          </block>
+                        </value>
+                        <statement name="DO0">
+                          <block type="variables_set" id="v6_idx_reset" collapsed="true">
+                            <field name="VAR" id="var_mindex">Scan Market Index</field>
+                            <value name="VALUE">
+                              <block type="math_number" id="v6_idx_reset_0">
+                                <field name="NUM">0</field>
+                              </block>
+                            </value>
+                          </block>
+                        </statement>
+                        <next>
+                          <block type="procedures_callnoreturn" id="v6_call_goto" collapsed="true">
+                            <mutation xmlns="http://www.w3.org/1999/xhtml" name="Go To Current Market"></mutation>
+                            <next>
+                              <block type="variables_set" id="v6_set_sepoch" collapsed="true">
+                                <field name="VAR" id="var_sepoch">Scan Start Epoch</field>
+                                <value name="VALUE">
+                                  <block type="epoch" id="v6_e_reset"></block>
+                                </value>
+                                <next>
+                                  <block type="text_join" id="v6_jb_scan" collapsed="true">
+                                    <field name="VARIABLE" id="var_journal">Journal</field>
+                                    <statement name="STACK">
+                                      <block type="text_statement" id="v6_scan_s0" collapsed="true">
+                                        <value name="TEXT">
+                                          <shadow type="text" id="v6_scan_s0sh">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="text" id="v6_scan_t0">
+                                            <field name="TEXT">🔍 Scanning </field>
+                                          </block>
+                                        </value>
+                                        <next>
+                                          <block type="text_statement" id="v6_scan_s1" collapsed="true">
+                                            <value name="TEXT">
+                                              <shadow type="text" id="v6_scan_s1sh">
+                                                <field name="TEXT"></field>
+                                              </shadow>
+                                              <block type="variables_get" id="v6_scan_mname">
+                                                <field name="VAR" id="var_mname">Current Market</field>
+                                              </block>
+                                            </value>
+                                            <next>
+                                              <block type="text_statement" id="v6_scan_s2" collapsed="true">
+                                                <value name="TEXT">
+                                                  <shadow type="text" id="v6_scan_s2sh">
+                                                    <field name="TEXT"></field>
+                                                  </shadow>
+                                                  <block type="text" id="v6_scan_t1">
+                                                    <field name="TEXT"> | digit: </field>
+                                                  </block>
+                                                </value>
+                                                <next>
+                                                  <block type="text_statement" id="v6_scan_s3" collapsed="true">
+                                                    <value name="TEXT">
+                                                      <shadow type="text" id="v6_scan_s3sh">
+                                                        <field name="TEXT"></field>
+                                                      </shadow>
+                                                      <block type="last_digit" id="v6_scan_ld"></block>
+                                                    </value>
+                                                  </block>
+                                                </next>
+                                              </block>
+                                            </next>
+                                          </block>
+                                        </next>
+                                      </block>
+                                    </statement>
+                                    <next>
+                                      <block type="ph_notify_pro" id="v6_notify_scan" collapsed="true">
+                                        <field name="NOTIFICATION_TYPE">info</field>
+                                        <field name="NOTIFICATION_SOUND">silent</field>
+                                        <value name="MESSAGE">
+                                          <shadow type="text" id="v6_scan_msgsh">
+                                            <field name="TEXT"></field>
+                                          </shadow>
+                                          <block type="variables_get" id="v6_scan_msg">
+                                            <field name="VAR" id="var_journal">Journal</field>
+                                          </block>
+                                        </value>
+                                      </block>
+                                    </next>
+                                  </block>
+                                </next>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+              </block>
+            </statement>
+          </block>
+        </statement>
+        <statement name="ELSE">
+          <block type="custom_prediction_setter_v2" id="v6_setpred_signal" collapsed="true">
+            <value name="CUSTOM_PREDICTION">
+              <block type="variables_get" id="v6_g_pred_signal">
+                <field name="VAR" id="var_pred">Prediction</field>
+              </block>
+            </value>
+            <next>
+              <block type="text_join" id="v6_jb_signal" collapsed="true">
+                <field name="VARIABLE" id="var_journal">Journal</field>
+                <statement name="STACK">
+                  <block type="text_statement" id="v6_sig_s0" collapsed="true">
+                    <value name="TEXT">
+                      <shadow type="text" id="v6_sig_s0sh">
+                        <field name="TEXT"></field>
+                      </shadow>
+                      <block type="text" id="v6_sig_t0">
+                        <field name="TEXT">📡 Signal </field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="text_statement" id="v6_sig_s1" collapsed="true">
+                        <value name="TEXT">
+                          <shadow type="text" id="v6_sig_s1sh">
+                            <field name="TEXT"></field>
+                          </shadow>
+                          <block type="variables_get" id="v6_sig_pred">
+                            <field name="VAR" id="var_pred">Prediction</field>
+                          </block>
+                        </value>
+                        <next>
+                          <block type="text_statement" id="v6_sig_s2" collapsed="true">
+                            <value name="TEXT">
+                              <shadow type="text" id="v6_sig_s2sh">
+                                <field name="TEXT"></field>
+                              </shadow>
+                              <block type="text" id="v6_sig_t1">
+                                <field name="TEXT"> | current </field>
+                              </block>
+                            </value>
+                            <next>
+                              <block type="text_statement" id="v6_sig_s3" collapsed="true">
+                                <value name="TEXT">
+                                  <shadow type="text" id="v6_sig_s3sh">
+                                    <field name="TEXT"></field>
+                                  </shadow>
+                                  <block type="last_digit" id="v6_sig_ld"></block>
+                                </value>
+                              </block>
+                            </next>
+                          </block>
+                        </next>
+                      </block>
+                    </next>
+                  </block>
+                </statement>
+                <next>
+                  <block type="ph_notify_pro" id="v6_notify_signal" collapsed="true">
+                    <field name="NOTIFICATION_TYPE">info</field>
+                    <field name="NOTIFICATION_SOUND">silent</field>
+                    <value name="MESSAGE">
+                      <shadow type="text" id="v6_sig_msgsh">
+                        <field name="TEXT"></field>
+                      </shadow>
+                      <block type="variables_get" id="v6_sig_msg">
+                        <field name="VAR" id="var_journal">Journal</field>
+                      </block>
+                    </value>
+                    <next>
+                      <block type="purchase" id="v6_purchase_signal" collapsed="true">
+                        <field name="PURCHASE_LIST">DIGITDIFF</field>
+                        <field name="BULK_TRADING">FALSE</field>
+                        <field name="BULK_COUNT">1</field>
+                      </block>
+                    </next>
+                  </block>
+                </next>
+              </block>
+            </next>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+  <block type="procedures_defnoreturn" id="v6_proc_goto" collapsed="true" x="0" y="1890">
+    <field name="NAME">Go To Current Market</field>
+    <comment pinned="false" h="80" w="240">Switches the traded symbol to match Scan Market Index (0-9) and updates Current Market name.</comment>
+    <statement name="STACK">
+      <block type="controls_if" id="v6_goto_if" collapsed="true">
+        <mutation xmlns="http://www.w3.org/1999/xhtml" elseif="9"></mutation>
+        <value name="IF0">
+          <block type="logic_compare" id="v6_goto_c0" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g0">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n0">
+                <field name="NUM">0</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO0">
+          <block type="active_symbol_changer" id="v6_sym0" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">R_10</field>
+            <next>
+              <block type="variables_set" id="v6_name0" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt0">
+                    <field name="TEXT">Volatility 10</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF1">
+          <block type="logic_compare" id="v6_goto_c1" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g1">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n1">
+                <field name="NUM">1</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO1">
+          <block type="active_symbol_changer" id="v6_sym1" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">1HZ10V</field>
+            <next>
+              <block type="variables_set" id="v6_name1" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt1">
+                    <field name="TEXT">Volatility 10 (1s)</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF2">
+          <block type="logic_compare" id="v6_goto_c2" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g2">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n2">
+                <field name="NUM">2</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO2">
+          <block type="active_symbol_changer" id="v6_sym2" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">R_25</field>
+            <next>
+              <block type="variables_set" id="v6_name2" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt2">
+                    <field name="TEXT">Volatility 25</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF3">
+          <block type="logic_compare" id="v6_goto_c3" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g3">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n3">
+                <field name="NUM">3</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO3">
+          <block type="active_symbol_changer" id="v6_sym3" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">1HZ25V</field>
+            <next>
+              <block type="variables_set" id="v6_name3" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt3">
+                    <field name="TEXT">Volatility 25 (1s)</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF4">
+          <block type="logic_compare" id="v6_goto_c4" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g4">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n4">
+                <field name="NUM">4</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO4">
+          <block type="active_symbol_changer" id="v6_sym4" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">R_50</field>
+            <next>
+              <block type="variables_set" id="v6_name4" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt4">
+                    <field name="TEXT">Volatility 50</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF5">
+          <block type="logic_compare" id="v6_goto_c5" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g5">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n5">
+                <field name="NUM">5</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO5">
+          <block type="active_symbol_changer" id="v6_sym5" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">1HZ50V</field>
+            <next>
+              <block type="variables_set" id="v6_name5" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt5">
+                    <field name="TEXT">Volatility 50 (1s)</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF6">
+          <block type="logic_compare" id="v6_goto_c6" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g6">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n6">
+                <field name="NUM">6</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO6">
+          <block type="active_symbol_changer" id="v6_sym6" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">R_75</field>
+            <next>
+              <block type="variables_set" id="v6_name6" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt6">
+                    <field name="TEXT">Volatility 75</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF7">
+          <block type="logic_compare" id="v6_goto_c7" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g7">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n7">
+                <field name="NUM">7</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO7">
+          <block type="active_symbol_changer" id="v6_sym7" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">1HZ75V</field>
+            <next>
+              <block type="variables_set" id="v6_name7" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt7">
+                    <field name="TEXT">Volatility 75 (1s)</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF8">
+          <block type="logic_compare" id="v6_goto_c8" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g8">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n8">
+                <field name="NUM">8</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO8">
+          <block type="active_symbol_changer" id="v6_sym8" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">R_100</field>
+            <next>
+              <block type="variables_set" id="v6_name8" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt8">
+                    <field name="TEXT">Volatility 100</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+        <value name="IF9">
+          <block type="logic_compare" id="v6_goto_c9" collapsed="true">
+            <field name="OP">EQ</field>
+            <value name="A">
+              <block type="variables_get" id="v6_goto_g9">
+                <field name="VAR" id="var_mindex">Scan Market Index</field>
+              </block>
+            </value>
+            <value name="B">
+              <block type="math_number" id="v6_goto_n9">
+                <field name="NUM">9</field>
+              </block>
+            </value>
+          </block>
+        </value>
+        <statement name="DO9">
+          <block type="active_symbol_changer" id="v6_sym9" collapsed="true">
+            <field name="SYMBOL_ACTIVE_TYPE">1HZ100V</field>
+            <next>
+              <block type="variables_set" id="v6_name9" collapsed="true">
+                <field name="VAR" id="var_mname">Current Market</field>
+                <value name="VALUE">
+                  <block type="text" id="v6_nt9">
+                    <field name="TEXT">Volatility 100 (1s)</field>
+                  </block>
+                </value>
+              </block>
+            </next>
+          </block>
+        </statement>
+      </block>
+    </statement>
+  </block>
+</xml>
