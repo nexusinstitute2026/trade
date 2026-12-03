@@ -10,22 +10,24 @@ body {
   background-color: #060911;
   color: #e2e8f0;
   font-family: Inter, "Noto Sans Sinhala", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b1120;
+  background: #060911;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #233252;
-  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334873;
+  background: rgba(148, 163, 184, 0.35);
 }

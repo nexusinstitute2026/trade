@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import type { MarketSnapshot, ScoredBotMatch } from "@profithub/shared";
 import { ControlBar } from "@/components/ControlBar";
 import { HeroCard } from "@/components/HeroCard";
@@ -13,7 +14,26 @@ import { BacktestPanel } from "@/components/BacktestPanel";
 import { DerivAccountHistory } from "@/components/DerivAccountHistory";
 import { useScannerEngine } from "@/hooks/useScannerEngine";
 import { getTranslations } from "@/lib/i18n";
-import { Sparkles, Trophy, History, Cpu, Zap, ArrowRight, CheckCircle2, LineChart, Wallet } from "lucide-react";
+import {
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  FlaskConical,
+  LineChart,
+  Settings,
+  ShieldAlert,
+  TrendingUp,
+  Trophy,
+  Wallet,
+  Zap,
+} from "lucide-react";
+
+type DashboardTab =
+  | "signal"
+  | "all_bots"
+  | "paper"
+  | "backtest"
+  | "deriv_history";
 
 export default function DashboardPage() {
   const {
@@ -37,9 +57,13 @@ export default function DashboardPage() {
   const t = getTranslations(config.language);
   const isSi = config.language === "si";
 
-  const [activeTab, setActiveTab] = useState<"signal" | "all_bots" | "paper" | "backtest" | "deriv_history">("signal");
-  const [selectedMatch, setSelectedMatch] = useState<ScoredBotMatch | null>(null);
-  const [modalSnapshot, setModalSnapshot] = useState<MarketSnapshot | null>(null);
+  const [activeTab, setActiveTab] = useState<DashboardTab>("signal");
+  const [selectedMatch, setSelectedMatch] = useState<ScoredBotMatch | null>(
+    null
+  );
+  const [modalSnapshot, setModalSnapshot] = useState<MarketSnapshot | null>(
+    null
+  );
   const [botManagerOpen, setBotManagerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sessionModalDismissed, setSessionModalDismissed] = useState(false);
@@ -78,11 +102,26 @@ export default function DashboardPage() {
   };
 
   const topRec = payload?.recommendation?.top_recommendation;
-  const readyBotsCount = payload?.leaderboard.filter((m) => m.status === "READY").length ?? 0;
+  const readyBotsCount =
+    payload?.leaderboard.filter((m) => m.status === "READY").length ?? 0;
+
+  const navItemClass = (isActive: boolean) =>
+    `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+      isActive
+        ? "bg-white/[0.08] text-white border border-white/[0.08]"
+        : "text-slate-400 border border-transparent hover:bg-white/[0.04] hover:text-slate-200"
+    }`;
+
+  const mobilePillClass = (isActive: boolean) =>
+    `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+      isActive
+        ? "bg-white/[0.1] text-white border border-white/[0.1]"
+        : "text-slate-400 border border-white/[0.06] bg-[#0b101b] hover:text-slate-200"
+    }`;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-16 selection:bg-emerald-500 selection:text-slate-950">
-      {/* Top Navbar */}
+    <div className="min-h-screen bg-[#060911] text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200">
+      {/* Compact Single-Row Top Bar */}
       <ControlBar
         t={t}
         config={config}
@@ -98,168 +137,259 @@ export default function DashboardPage() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* Main Simple Navigation Bar (Tabs) */}
-      <div className="mx-auto max-w-7xl px-4 mt-4">
-        {/* Quick Summary Pill Bar */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/60 p-2.5 backdrop-blur-md">
-          {/* Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("signal")}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === "signal"
-                  ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md shadow-emerald-500/20"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
-              }`}
-            >
-              <Zap className="h-4 w-4" />
-              <span>{isSi ? "🎯 හොඳම Signal එක" : "🎯 Best Signal Now"}</span>
-            </button>
+      {/* App Shell: Left Sidebar (Desktop) + Structured Main Canvas */}
+      <div className="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
+        {/* Desktop Left Sidebar */}
+        <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-white/[0.07] bg-[#060911] px-3 py-5 min-h-[calc(100vh-3.5rem)] sticky top-14 self-start">
+          <div className="space-y-5">
+            <div>
+              <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {isSi ? "මෙහෙයුම්" : "Workspace"}
+              </div>
+              <nav className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("signal")}
+                  className={navItemClass(activeTab === "signal")}
+                >
+                  <Zap
+                    className={`h-4 w-4 ${
+                      activeTab === "signal"
+                        ? "text-emerald-400"
+                        : "text-slate-500"
+                    }`}
+                  />
+                  <span>{isSi ? "Signal දසුන" : "Signal Overview"}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("all_bots")}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === "all_bots"
-                  ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 shadow-md shadow-cyan-500/20"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
-              }`}
-            >
-              <Trophy className="h-4 w-4" />
-              <span>{isSi ? "🤖 සියලුම Bots ලැයිස්තුව" : "🤖 All Bots List"}</span>
-              {readyBotsCount > 0 && (
-                <span className="rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.2 text-[10px] font-bold">
-                  {readyBotsCount} {isSi ? "සූදානම්" : "Ready"}
-                </span>
-              )}
-            </button>
+                <Link
+                  href="/rise-fall/"
+                  className={navItemClass(false)}
+                >
+                  <TrendingUp className="h-4 w-4 text-emerald-400/80" />
+                  <span>
+                    {isSi ? "Rise & Fall පර්යන්තය" : "Rise & Fall Terminal"}
+                  </span>
+                </Link>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("paper")}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === "paper"
-                  ? "bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md shadow-indigo-500/20"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
-              }`}
-            >
-              <History className="h-4 w-4" />
-              <span>{isSi ? "📊 Paper Testing" : "📊 Simulated Paper Trades"}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("all_bots")}
+                  className={navItemClass(activeTab === "all_bots")}
+                >
+                  <Trophy
+                    className={`h-4 w-4 ${
+                      activeTab === "all_bots"
+                        ? "text-cyan-400"
+                        : "text-slate-500"
+                    }`}
+                  />
+                  <span className="truncate">
+                    {isSi ? "Bots ලැයිස්තුව" : "Bots Leaderboard"}
+                  </span>
+                  {readyBotsCount > 0 && (
+                    <span className="ml-auto rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400 tabular-nums">
+                      {readyBotsCount}
+                    </span>
+                  )}
+                </button>
+              </nav>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("backtest")}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === "backtest"
-                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-md shadow-amber-500/20"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
-              }`}
-            >
-              <LineChart className="h-4 w-4" />
-              <span>{isSi ? "📈 Backtest" : "📈 Backtest"}</span>
-            </button>
+            <div>
+              <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {isSi ? "විශ්ලේෂණ සහ ගිණුම" : "Analytics & Account"}
+              </div>
+              <nav className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("paper")}
+                  className={navItemClass(activeTab === "paper")}
+                >
+                  <FlaskConical
+                    className={`h-4 w-4 ${
+                      activeTab === "paper"
+                        ? "text-cyan-400"
+                        : "text-slate-500"
+                    }`}
+                  />
+                  <span>{isSi ? "Paper Trades" : "Paper Trades"}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab("deriv_history")}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                activeTab === "deriv_history"
-                  ? "bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950 shadow-md shadow-sky-500/20"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
-              }`}
-            >
-              <Wallet className="h-4 w-4" />
-              <span>{isSi ? "📜 Deriv ඉතිහාසය" : "📜 Deriv History"}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("backtest")}
+                  className={navItemClass(activeTab === "backtest")}
+                >
+                  <LineChart
+                    className={`h-4 w-4 ${
+                      activeTab === "backtest"
+                        ? "text-amber-400"
+                        : "text-slate-500"
+                    }`}
+                  />
+                  <span>{isSi ? "Backtester" : "Backtester"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("deriv_history")}
+                  className={navItemClass(activeTab === "deriv_history")}
+                >
+                  <Wallet
+                    className={`h-4 w-4 ${
+                      activeTab === "deriv_history"
+                        ? "text-cyan-400"
+                        : "text-slate-500"
+                    }`}
+                  />
+                  <span>{isSi ? "Deriv ගිණුම" : "Deriv Account"}</span>
+                </button>
+              </nav>
+            </div>
           </div>
 
-          {/* Quick Signal Snapshot Mini-Card */}
-          {topRec && (
-            <div className="hidden lg:flex items-center gap-3 px-3 py-1 bg-slate-950/60 rounded-xl border border-slate-800 text-xs">
-              <span className="text-slate-400">{isSi ? "දැනට හොඳම:" : "Top Pick:"}</span>
-              <span className="font-bold text-emerald-400">{topRec.bot_name}</span>
-              <span className="text-cyan-300">@{topRec.market_name}</span>
-              <span className="rounded bg-emerald-500/10 text-emerald-300 px-1.5 py-0.5 font-bold">
-                {topRec.confidence}%
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Dynamic Tab Views */}
-        {activeTab === "signal" && (
-          <div className="space-y-6 animate-in fade-in duration-300">
-            {/* Quick 3-Step Guide for beginners */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900/90 to-slate-900/40 p-4">
-                <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider mb-1">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-[11px]">1</span>
-                  {isSi ? "පියවර 1: Bot සහ Market තෝරන්න" : "Step 1: Bot & Market"}
-                </div>
-                <p className="text-xs text-slate-300">
-                  {isSi
-                    ? "පහත පෙන්වන ඉහළම Confidence ප්‍රතිශතය ඇති Bot සහ අදාළ Volatility Market එක බලන්න."
-                    : "Look at the AI #1 recommended Bot and its matching volatility market below."}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900/90 to-slate-900/40 p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs uppercase tracking-wider mb-1">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-[11px]">2</span>
-                  {isSi ? "පියවර 2: Deriv Bot එකට දමන්න" : "Step 2: Load Bot on Deriv"}
-                </div>
-                <p className="text-xs text-slate-300">
-                  {isSi
-                    ? "Deriv Bot (dbot) එකට xml file එක load කර මෙහි ඇති Target Digit / Direction සකසන්න."
-                    : "Load the XML file in Deriv DBot, set Target Digit or Signal shown below."}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900/90 to-slate-900/40 p-4">
-                <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider mb-1">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-[11px]">3</span>
-                  {isSi ? "පියවර 3: Demo එකෙන් මුලින්ම පරීක්ෂා කරන්න" : "Step 3: Test on Demo First"}
-                </div>
-                <p className="text-xs text-slate-300">
-                  {isSi
-                    ? "අවම Stake එකකින් සහ Stop Loss නිසි ලෙස දමා මුලින්ම Demo Account එකෙන් Trade කරන්න."
-                    : "Always run small stakes with strict Stop Loss on Deriv Demo account first."}
-                </p>
-              </div>
-            </div>
-
-            {/* Main Clean Hero Card */}
-            <HeroCard
-              t={t}
-              language={config.language}
-              recommendation={payload?.recommendation ?? null}
-              aiErrors={payload?.aiErrors}
-              crashPumpAlerts={payload?.crashPumpAlerts}
-              hasConfiguredAI={settings.aiProviders.some(
-                (p) => p.enabled && p.apiKey.trim().length > 0
-              )}
-              onOpenSettings={() => setSettingsOpen(true)}
-              onInspectMarket={handleInspectFromHero}
-            />
-
-            {/* Quick Action to switch tab */}
-            <div className="flex justify-end">
+          {/* Sidebar Footer: Top Pick Summary + Quick Links */}
+          <div className="space-y-3 pt-4 border-t border-white/[0.06]">
+            {topRec && (
               <button
                 type="button"
-                onClick={() => setActiveTab("all_bots")}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-cyan-400 hover:text-cyan-300"
+                onClick={() =>
+                  handleInspectFromHero(topRec.market_symbol, topRec.bot_id)
+                }
+                className="w-full rounded-lg border border-white/[0.07] bg-[#0b101b] p-3 text-left transition hover:border-emerald-500/35"
               >
-                <span>{isSi ? "සියලුම 70+ Bots ලැයිස්තුව බලන්න" : "View complete 70+ Bots Leaderboard"}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    {isSi ? "දැනට හොඳම" : "Top Pick"}
+                  </span>
+                  <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400 tabular-nums">
+                    {topRec.confidence}%
+                  </span>
+                </div>
+                <div className="mt-1 truncate text-xs font-semibold text-slate-100">
+                  {topRec.bot_name}
+                </div>
+                <div className="mt-0.5 truncate text-[11px] text-cyan-400">
+                  @ {topRec.market_name}
+                </div>
+              </button>
+            )}
+
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => setBotManagerOpen(true)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+              >
+                <Bot className="h-3.5 w-3.5 text-slate-500" />
+                <span>{isSi ? "Bots කළමනාකරණය" : "Manage Bots"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+              >
+                <Settings className="h-3.5 w-3.5 text-slate-500" />
+                <span>{t.settings}</span>
               </button>
             </div>
           </div>
-        )}
+        </aside>
 
-        {activeTab === "all_bots" && (
-          <div className="space-y-6 animate-in fade-in duration-300">
+        {/* Mobile / Tablet Compact Horizontal Pill Bar (< lg) */}
+        <nav className="flex lg:hidden items-center gap-1.5 overflow-x-auto border-b border-white/[0.07] bg-[#060911] px-4 py-2.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("signal")}
+            className={mobilePillClass(activeTab === "signal")}
+          >
+            <Zap className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{isSi ? "Signal දසුන" : "Signal Overview"}</span>
+          </button>
+
+          <Link href="/rise-fall/" className={mobilePillClass(false)}>
+            <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{isSi ? "Rise & Fall" : "Rise & Fall Terminal"}</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("all_bots")}
+            className={mobilePillClass(activeTab === "all_bots")}
+          >
+            <Trophy className="h-3.5 w-3.5 text-cyan-400" />
+            <span>{isSi ? "Bots ලැයිස්තුව" : "Bots Leaderboard"}</span>
+            {readyBotsCount > 0 && (
+              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400 tabular-nums">
+                {readyBotsCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("paper")}
+            className={mobilePillClass(activeTab === "paper")}
+          >
+            <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Paper Trades</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("backtest")}
+            className={mobilePillClass(activeTab === "backtest")}
+          >
+            <LineChart className="h-3.5 w-3.5 text-amber-400" />
+            <span>Backtester</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("deriv_history")}
+            className={mobilePillClass(activeTab === "deriv_history")}
+          >
+            <Wallet className="h-3.5 w-3.5 text-cyan-400" />
+            <span>{isSi ? "Deriv ගිණුම" : "Deriv Account"}</span>
+          </button>
+        </nav>
+
+        {/* Structured Main Canvas */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 pb-16">
+          {activeTab === "signal" && (
+            <div className="space-y-4">
+              <HeroCard
+                t={t}
+                language={config.language}
+                recommendation={payload?.recommendation ?? null}
+                aiErrors={payload?.aiErrors}
+                crashPumpAlerts={payload?.crashPumpAlerts}
+                hasConfiguredAI={settings.aiProviders.some(
+                  (p) => p.enabled && p.apiKey.trim().length > 0
+                )}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onInspectMarket={handleInspectFromHero}
+              />
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("all_bots")}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-cyan-300"
+                >
+                  <span>
+                    {isSi
+                      ? "සියලුම 70+ Bots ලැයිස්තුව බලන්න"
+                      : "View complete 70+ Bots Leaderboard"}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "all_bots" && (
             <BotLeaderboard
               t={t}
               language={config.language}
@@ -267,22 +397,18 @@ export default function DashboardPage() {
               crashPumpAlerts={payload?.crashPumpAlerts}
               onInspect={(m) => setSelectedMatch(m)}
             />
-          </div>
-        )}
+          )}
 
-        {activeTab === "paper" && (
-          <div className="space-y-6 animate-in fade-in duration-300">
+          {activeTab === "paper" && (
             <PaperTracker
               t={t}
               storageMode={payload?.paperStats.storageMode ?? "browser_memory"}
               summaries={payload?.paperStats.summaries ?? []}
               recentTrades={payload?.paperStats.recentTrades ?? []}
             />
-          </div>
-        )}
+          )}
 
-        {activeTab === "backtest" && (
-          <div className="space-y-6 animate-in fade-in duration-300">
+          {activeTab === "backtest" && (
             <BacktestPanel
               language={config.language}
               bots={bots}
@@ -292,11 +418,9 @@ export default function DashboardPage() {
               backendUrl={settings.backendUrl}
               derivAppId={settings.derivAppId}
             />
-          </div>
-        )}
+          )}
 
-        {activeTab === "deriv_history" && (
-          <div className="space-y-6 animate-in fade-in duration-300">
+          {activeTab === "deriv_history" && (
             <DerivAccountHistory
               language={config.language}
               autoTrade={autoTrade}
@@ -305,8 +429,8 @@ export default function DashboardPage() {
               backendUrl={settings.backendUrl}
               derivAppId={settings.derivAppId}
             />
-          </div>
-        )}
+          )}
+        </main>
       </div>
 
       {/* Modal Deep-Dive */}
@@ -350,17 +474,21 @@ export default function DashboardPage() {
       {sessionStatus !== "ACTIVE" && !sessionModalDismissed && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div
-            className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${
+            className={`w-full max-w-md rounded-xl border bg-[#0b101b] p-6 shadow-2xl ${
               sessionStatus === "PROFIT_TARGET_HIT"
-                ? "border-emerald-500/50 bg-slate-900"
-                : "border-rose-500/50 bg-slate-900"
+                ? "border-emerald-500/35"
+                : "border-rose-500/35"
             }`}
           >
-            <div className="text-3xl mb-2">
-              {sessionStatus === "PROFIT_TARGET_HIT" ? "🎯💰" : "🛑⚠️"}
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.08] bg-[#070a12]">
+              {sessionStatus === "PROFIT_TARGET_HIT" ? (
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+              ) : (
+                <ShieldAlert className="h-5 w-5 text-rose-400" />
+              )}
             </div>
             <h2
-              className={`text-lg font-bold ${
+              className={`text-base font-semibold ${
                 sessionStatus === "PROFIT_TARGET_HIT"
                   ? "text-emerald-300"
                   : "text-rose-300"
@@ -375,10 +503,10 @@ export default function DashboardPage() {
                 ? t.sessionModalProfitBody
                 : t.sessionModalLossBody}
             </p>
-            <div className="mt-4 flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-xs">
+            <div className="mt-4 flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#070a12] px-4 py-3 text-xs">
               <span className="text-slate-400">{t.sessionPnlLabel}</span>
               <span
-                className={`text-base font-bold ${
+                className={`text-base font-semibold tabular-nums ${
                   sessionPnL >= 0 ? "text-emerald-400" : "text-rose-400"
                 }`}
               >
@@ -394,16 +522,16 @@ export default function DashboardPage() {
                   resetSession();
                   setSessionModalDismissed(false);
                 }}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                className="rounded-lg border border-white/[0.1] bg-[#070a12] px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.05]"
               >
                 {t.sessionResetBtn}
               </button>
               <button
                 type="button"
                 onClick={() => setSessionModalDismissed(true)}
-                className={`rounded-lg px-4 py-2 text-xs font-bold text-slate-950 ${
+                className={`rounded-lg px-4 py-2 text-xs font-semibold ${
                   sessionStatus === "PROFIT_TARGET_HIT"
-                    ? "bg-emerald-500 hover:bg-emerald-400"
+                    ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
                     : "bg-rose-500 text-white hover:bg-rose-400"
                 }`}
               >
