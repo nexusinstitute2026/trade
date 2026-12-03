@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "sync:drive": "tsx src/scripts/syncDriveHistory.ts"
+    "sync:drive": "tsx src/scripts/syncDriveHistory.ts",
+    "cron:scan": "tsx src/scripts/cronScanAndAlert.ts"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

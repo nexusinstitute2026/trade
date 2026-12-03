@@ -1,0 +1,42 @@
+name: 24/7 Market Scanner (Groq + Telegram)
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: "cron-scanner"
+  cancel-in-progress: true
+
+jobs:
+  scan-and-alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package
+        run: npm run build --workspace=shared
+
+      - name: Run 90%+ Deriv Scanner + Groq AI + Telegram
+        env:
+          DERIV_WS_URL: wss://api.derivws.com/trading/v1/options/ws/public
+          DERIV_APP_ID: "1089"
+          AI_PROVIDER_ORDER: groq
+          GROQ_MODEL: qwen/qwen3.8-27b
+          TELEGRAM_MIN_CONFIDENCE: "90"
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: npm run cron:scan --workspace=backend
