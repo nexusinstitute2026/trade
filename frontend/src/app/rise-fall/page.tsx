@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   confirmRiseFallWithAI,
-  evaluateRiseFallFromPrice,
   MARKET_MAP,
   rankRiseFallSignals,
   resolveCandlePlan,
@@ -22,18 +21,20 @@ import {
 import {
   Activity,
   AlertTriangle,
-  ArrowLeft,
   Bot,
   CheckCircle2,
   Clock,
+  Cpu,
   History,
   Lock,
+  Minus,
   RefreshCw,
   Search,
-  Sparkles,
+  Settings,
+  ShieldCheck,
   TrendingDown,
   TrendingUp,
-  X,
+  XCircle,
   Zap,
 } from "lucide-react";
 import { ControlBar } from "@/components/ControlBar";
@@ -75,7 +76,7 @@ function RiseFallMiniChart({ signal }: { signal: RiseFallMarketSignal }) {
   const lower = signal.recentLowerBand;
   if (prices.length < 2) {
     return (
-      <div className="flex h-36 items-center justify-center text-xs text-slate-500">
+      <div className="flex h-36 items-center justify-center rounded-lg border border-white/[0.06] bg-[#070a12] text-xs text-slate-500">
         Warming up market data...
       </div>
     );
@@ -85,7 +86,7 @@ function RiseFallMiniChart({ signal }: { signal: RiseFallMarketSignal }) {
   const max = Math.max(...allVals);
   const span = max - min || 1;
   const w = 520;
-  const h = 150;
+  const h = 140;
   const toPoints = (arr: number[]) =>
     arr
       .map((v, i) => {
@@ -98,27 +99,27 @@ function RiseFallMiniChart({ signal }: { signal: RiseFallMarketSignal }) {
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
-      className="h-44 w-full rounded-xl bg-slate-950 p-2"
+      className="h-36 w-full rounded-lg border border-white/[0.06] bg-[#070a12] p-2"
     >
       <polyline
         fill="none"
-        stroke="#334155"
+        stroke="rgba(148,163,184,0.22)"
         strokeDasharray="4 4"
-        strokeWidth="1.5"
+        strokeWidth="1.25"
         points={toPoints(upper)}
       />
       <polyline
         fill="none"
-        stroke="#64748b"
+        stroke="rgba(148,163,184,0.35)"
         strokeDasharray="2 2"
         strokeWidth="1"
         points={toPoints(middle)}
       />
       <polyline
         fill="none"
-        stroke="#334155"
+        stroke="rgba(148,163,184,0.22)"
         strokeDasharray="4 4"
-        strokeWidth="1.5"
+        strokeWidth="1.25"
         points={toPoints(lower)}
       />
       <polyline
@@ -130,7 +131,7 @@ function RiseFallMiniChart({ signal }: { signal: RiseFallMarketSignal }) {
               ? "#34d399"
               : "#22d3ee"
         }
-        strokeWidth="2.4"
+        strokeWidth="2.2"
         points={toPoints(prices)}
       />
     </svg>
@@ -231,7 +232,8 @@ export default function RiseFallPage() {
       persistRiskLock(0, 0);
     } else {
       const nextLosses = consecutiveLosses + 1;
-      const nextLock = nextLosses >= 2 ? Date.now() + COOLDOWN_MS : cooldownUntil;
+      const nextLock =
+        nextLosses >= 2 ? Date.now() + COOLDOWN_MS : cooldownUntil;
       persistRiskLock(nextLosses, nextLock);
     }
   };
@@ -361,7 +363,7 @@ export default function RiseFallPage() {
     return () => clearInterval(timer);
   }, [activeDuration, loadCandles]);
 
-  // Apply HTF MTF context to 10t live signals too!
+  // Apply HTF MTF context to 10t live signals
   const activeSignals = useMemo(() => {
     if (activeDuration.durationUnit === "t") {
       const baseList = payload?.riseFallSignals ?? [];
@@ -382,7 +384,6 @@ export default function RiseFallPage() {
             durationUnit: "t" as const,
           };
         }
-        // Re-evaluate MTF effect cleanly using live signal properties
         const mtfOk =
           s.direction === "NEUTRAL"
             ? null
@@ -405,10 +406,10 @@ export default function RiseFallPage() {
         } else if (mtfOk === false) {
           nextConf = Math.max(15, nextConf - 15);
           nextWarningsEn.push(
-            `⚠️ MTF Conflict: ${htfCtx.htfLabelEn} EMA50 opposes ${s.direction}`
+            `MTF Conflict: ${htfCtx.htfLabelEn} EMA50 opposes ${s.direction}`
           );
           nextWarningsSi.push(
-            `⚠️ ඉහළ කාල රාමුව (${htfCtx.htfLabelSi}) මෙම දිශාවට විරුද්ධයි`
+            `ඉහළ කාල රාමුව (${htfCtx.htfLabelSi}) මෙම දිශාවට විරුද්ධයි`
           );
         }
         const strength =
@@ -425,7 +426,10 @@ export default function RiseFallPage() {
           durationValue: activeDuration.durationValue,
           durationUnit: "t" as const,
           confidence: nextConf,
-          signalStrength10: Math.max(1, Math.min(10, Math.round(nextConf / 9))),
+          signalStrength10: Math.max(
+            1,
+            Math.min(10, Math.round(nextConf / 9))
+          ),
           strength,
           mtfConfirmed: mtfOk,
           htfSummary: `${htfCtx.htfLabelEn}: ${htfCtx.htfEmaAlignment}`,
@@ -469,7 +473,14 @@ export default function RiseFallPage() {
     [filteredSignals]
   );
 
-  const focusedSignal = selectedSignal ?? topSignal;
+  // Sync selectedSignal with freshest live object if symbol is still in activeSignals
+  const focusedSignal = useMemo(() => {
+    if (!selectedSignal) return topSignal;
+    return (
+      activeSignals.find((s) => s.symbol === selectedSignal.symbol) ??
+      selectedSignal
+    );
+  }, [selectedSignal, activeSignals, topSignal]);
 
   const handleCheckHistory = useCallback(
     async (
@@ -511,7 +522,7 @@ export default function RiseFallPage() {
     ]
   );
 
-  // Auto-run Step 2 (Historical Win Rate) whenever topSignal / selectedSignal changes
+  // Auto-run Step 2 (Historical Win Rate) whenever focusedSignal changes
   useEffect(() => {
     setAiConfirmation(null);
     setAiError(null);
@@ -583,8 +594,13 @@ export default function RiseFallPage() {
   };
 
   const handleExecuteTrade = async (sig: RiseFallMarketSignal) => {
-    if (!autoTrade.derivToken.trim() || sig.direction === "NEUTRAL" || isTradeLocked)
+    if (
+      !autoTrade.derivToken.trim() ||
+      sig.direction === "NEUTRAL" ||
+      isTradeLocked
+    ) {
       return;
+    }
     setExecutingTrade(true);
     setTradeResult(null);
     const safeStake = Math.min(
@@ -638,294 +654,22 @@ export default function RiseFallPage() {
     (s) => s.strength === "STRONG_SIGNAL"
   ).length;
 
-  const renderVerificationPipeline = (sig: RiseFallMarketSignal) => (
-    <div className="mt-4 space-y-3 border-t border-slate-800 pt-4">
-      {/* Step 2: Historical Pattern Verification (Auto-Synced) */}
-      <div className="rounded-xl border border-cyan-500/30 bg-slate-950/75 p-4 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-bold text-cyan-300">
-            <History className="h-4 w-4" />
-            <span>
-              {isSi
-                ? "Step 2: සැබෑ අතීත Win Rate එක (Auto Backtest)"
-                : "Step 2: Real Historical Win Rate (Auto-Checked)"}
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={checkingHistory || sig.direction === "NEUTRAL"}
-            onClick={() => void handleCheckHistory(sig, true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${checkingHistory ? "animate-spin" : ""}`}
-            />
-            {checkingHistory
-              ? isSi
-                ? "පරීක්ෂා කරමින්..."
-                : "Scanning History..."
-              : isSi
-                ? "නැවත පරීක්ෂා කරන්න"
-                : "Re-scan Past Data"}
-          </button>
-        </div>
+  const navItemClass = (isActive: boolean) =>
+    `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+      isActive
+        ? "bg-white/[0.08] text-white border border-white/[0.08]"
+        : "text-slate-400 border border-transparent hover:bg-white/[0.04] hover:text-slate-200"
+    }`;
 
-        {historyError && (
-          <div className="mt-2 text-rose-400">{historyError}</div>
-        )}
-
-        {historyStats && historyStats.symbol === sig.symbol && (
-          <div className="mt-3 space-y-3">
-            <div className="rounded-lg border border-emerald-500/25 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-200">
-              {isSi
-                ? `📊 පසුගිය අවස්ථා ${historyStats.matchedOccurrences}න් ${historyStats.winRatePct}%ක් Win (${historyStats.wins}W / ${historyStats.losses}L) · පරීක්ෂා කළ දත්ත: ${historyStats.samplesAnalyzed}`
-                : `📊 ${historyStats.winRatePct}% Real Past Win Rate across ${historyStats.matchedOccurrences} matching setups (${historyStats.wins}W / ${historyStats.losses}L) out of ${historyStats.samplesAnalyzed} samples`}
-            </div>
-
-            {historyStats.recentMatches.length > 0 && (
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-                {historyStats.recentMatches.slice(0, 6).map((m, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-[11px]"
-                  >
-                    <span className="font-mono text-slate-400">
-                      {new Date(m.epoch * 1000).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                    <span className="font-mono text-slate-200">
-                      {m.entryPrice} → {m.exitPrice}
-                    </span>
-                    <span
-                      className={`font-bold ${
-                        m.won ? "text-emerald-400" : "text-rose-400"
-                      }`}
-                    >
-                      {m.won ? "WIN" : "LOSS"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Step 3 & Step 4: AI Confirm + Direct Deriv Trade */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {/* Step 3: AI Confirmation */}
-        <div className="rounded-xl border border-indigo-500/35 bg-indigo-950/20 p-4 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-indigo-300">
-              <Bot className="h-4 w-4" />
-              <span>
-                {isSi
-                  ? "Step 3: AI මඟින් සංඥාව තහවුරු කරන්න"
-                  : "Step 3: Confirm Signal with AI"}
-              </span>
-            </div>
-            <button
-              type="button"
-              disabled={aiConfirming || sig.direction === "NEUTRAL"}
-              onClick={() => void handleConfirmWithAI(sig)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-1.5 font-bold text-white hover:bg-indigo-400 disabled:opacity-40"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {aiConfirming
-                ? isSi
-                  ? "AI විශ්ලේෂණය..."
-                  : "Confirming..."
-                : isSi
-                  ? "AI Confirm කරන්න"
-                  : "Confirm with AI"}
-            </button>
-          </div>
-
-          {aiError && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2 text-rose-200">
-              <span>{aiError}</span>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                className="rounded bg-rose-500/30 px-2 py-0.5 font-bold text-white"
-              >
-                {isSi ? "Settings" : "API Settings"}
-              </button>
-            </div>
-          )}
-
-          {aiConfirmation && (
-            <div className="mt-3 space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/80 p-3">
-              <div className="flex items-center justify-between">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    aiConfirmation.decision === "REJECT"
-                      ? "bg-rose-500/20 text-rose-300"
-                      : "bg-emerald-500/20 text-emerald-300"
-                  }`}
-                >
-                  <CheckCircle2 className="h-3 w-3" />
-                  {aiConfirmation.decision} ({aiConfirmation.verdict})
-                </span>
-                <span className="text-[10px] text-cyan-300">
-                  {aiConfirmation.providerUsed.toUpperCase()} ·{" "}
-                  {aiConfirmation.modelUsed}
-                </span>
-              </div>
-              <p className="text-slate-200 leading-relaxed">
-                {aiConfirmation.reasonSi}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Step 4: Direct Deriv Execution + Cooldown Risk Lock */}
-        <div className="rounded-xl border border-amber-500/35 bg-amber-950/15 p-4 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-amber-300">
-              <Zap className="h-4 w-4" />
-              <span>
-                {isSi
-                  ? "Step 4: කෙලින්ම Deriv Trade දමන්න"
-                  : "Step 4: Direct Deriv Execution"}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-300">
-                Loss Streak: {consecutiveLosses}/2
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  autoTrade.demoOnly
-                    ? "bg-emerald-500/20 text-emerald-300"
-                    : "bg-rose-500/20 text-rose-300"
-                }`}
-              >
-                {autoTrade.demoOnly ? "DEMO LOCK ON" : "LIVE ACCOUNT"}
-              </span>
-            </div>
-          </div>
-
-          {isTradeLocked && (
-            <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-500/50 bg-rose-950/40 px-3 py-2 text-rose-200">
-              <Lock className="h-4 w-4 shrink-0 text-rose-400" />
-              <span>
-                {sessionStatus !== "ACTIVE"
-                  ? isSi
-                    ? "🛑 Session P&L සීමාවට ළඟා වී ඇත — අදට Trade button එක auto-lock කර ඇත."
-                    : `🛑 Session Limit (${sessionStatus}) hit — Trading auto-locked for safety.`
-                  : isSi
-                    ? `🔒 එක දිගට 2ක් පරාජය වූ නිසා 15-min Cooldown Lock ක්‍රියාත්මකයි (${formatMmSs(
-                        cooldownRemainingSec
-                      )})`
-                    : `🔒 15-Min Cooldown Lock (${formatMmSs(
-                        cooldownRemainingSec
-                      )}) after 2 consecutive losses`}
-              </span>
-            </div>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <label className="w-24">
-              <span className="text-[11px] text-slate-300">Stake ($)</span>
-              <input
-                type="number"
-                min={0.35}
-                max={autoTrade.maxStakeUsd}
-                step={0.5}
-                value={stakeInput}
-                onChange={(e) =>
-                  setStakeInput(Math.max(0.35, Number(e.target.value) || 1))
-                }
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
-              />
-            </label>
-
-            <div className="flex-1 min-w-[130px] rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-300">
-              {sig.contractType} · {sig.symbol} ·{" "}
-              <span className="font-bold text-cyan-300">
-                {isSi ? durationPlan.labelSi : durationPlan.labelEn}
-              </span>
-            </div>
-
-            {autoTrade.derivToken.trim() ? (
-              <button
-                type="button"
-                disabled={
-                  executingTrade || isTradeLocked || sig.direction === "NEUTRAL"
-                }
-                onClick={() => void handleExecuteTrade(sig)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
-              >
-                <Zap className="h-3.5 w-3.5" />
-                {executingTrade
-                  ? isSi
-                    ? "Trade යවමින්..."
-                    : "Executing..."
-                  : isTradeLocked
-                    ? isSi
-                      ? "🔒 අගුළු දමා ඇත"
-                      : "🔒 Locked"
-                    : isSi
-                      ? `Deriv ${sig.direction} දමන්න`
-                      : `Trade ${sig.direction} Now`}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 font-bold text-amber-200 hover:bg-amber-500/25"
-              >
-                {isSi ? "Deriv Token එක් කරන්න" : "Connect Deriv Token"}
-              </button>
-            )}
-          </div>
-
-          {/* Track trade result for 2-loss cooldown discipline */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>
-              {isSi ? "ප්‍රතිඵලය සටහන් කරන්න:" : "Log trade outcome:"}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => recordOutcome(true)}
-                className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-300 hover:bg-emerald-500/20"
-              >
-                + WIN (Reset Streak)
-              </button>
-              <button
-                type="button"
-                onClick={() => recordOutcome(false)}
-                className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-semibold text-rose-300 hover:bg-rose-500/20"
-              >
-                + LOSS
-              </button>
-            </div>
-          </div>
-
-          {tradeResult && (
-            <div
-              className={`mt-2.5 rounded-lg border px-3 py-2 text-xs ${
-                tradeResult.ok
-                  ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-200"
-                  : "border-rose-500/40 bg-rose-950/40 text-rose-200"
-              }`}
-            >
-              {tradeResult.ok
-                ? `✅ Contract #${tradeResult.contractId} opened (${tradeResult.isVirtual ? "Demo" : "Live"}) · Cost: $${tradeResult.buyPrice} · Payout: $${tradeResult.payout}`
-                : `❌ ${tradeResult.error}`}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const mobilePillClass = (isActive: boolean) =>
+    `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+      isActive
+        ? "bg-white/[0.1] text-white border border-white/[0.1]"
+        : "text-slate-400 border border-white/[0.06] bg-[#0b101b] hover:text-slate-200"
+    }`;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-16 selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#060911] text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200">
       <ControlBar
         t={t}
         config={config}
@@ -944,605 +688,954 @@ export default function RiseFallPage() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="mx-auto max-w-7xl px-4 mt-5 space-y-5">
-        {/* Page Header + Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-300"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {isSi ? "ප්‍රධාන Scanner එකට" : "Main Scanner"}
-            </Link>
+      {/* App Shell: Left Sidebar + Structured Workbench */}
+      <div className="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
+        {/* Desktop Left Sidebar */}
+        <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-white/[0.07] bg-[#060911] px-3 py-5 min-h-[calc(100vh-3.5rem)] sticky top-14 self-start">
+          <div className="space-y-5">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-extrabold text-white sm:text-xl">
-                <Activity className="h-5 w-5 text-emerald-400" />
-                {isSi
-                  ? "📈 Rise & Fall Smart Signal Analyzer (MTF + Trap Filters)"
-                  : "📈 Rise & Fall Smart Signal Analyzer (MTF + Trap Filters)"}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {isSi
-                  ? `RSI Trap (>65/<35) + ${htfPlan.labelSi} MTF EMA50 + ATR/Volatility පෙරහන් සමඟ`
-                  : `Protected by RSI >65/<35 Pullback Filter + ${htfPlan.labelEn} MTF EMA50 + Category Volatility Rules`}
-              </p>
-            </div>
-          </div>
+              <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {isSi ? "මෙහෙයුම්" : "Workspace"}
+              </div>
+              <nav className="space-y-1">
+                <Link href="/" className={navItemClass(false)}>
+                  <Zap className="h-4 w-4 text-slate-500" />
+                  <span>{isSi ? "Signal දසුන" : "Signal Overview"}</span>
+                </Link>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 font-mono font-bold text-cyan-200">
-              ⏱ Next Candle: {formatMmSs(nextCandleSec)}
-            </span>
-            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-300">
-              RISE: {riseCount}
-            </span>
-            <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 font-bold text-rose-300">
-              FALL: {fallCount}
-            </span>
-            <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-bold text-amber-300">
-              MTF Strong: {strongCount}
-            </span>
-          </div>
-        </div>
-
-        {/* Presets + Manual Ticks/Minutes/Hours Selector + Filters */}
-        <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-400">
-                <Clock className="h-3.5 w-3.5 text-cyan-400" />
-                {isSi ? "ඉක්මන් කාල:" : "Presets:"}
-              </span>
-              {RISE_FALL_TIMEFRAMES.map((tf) => (
-                <button
-                  key={tf.id}
-                  type="button"
-                  onClick={() =>
-                    selectPreset(tf.id as Exclude<RiseFallTimeframe, "custom">)
-                  }
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                    timeframe === tf.id
-                      ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-md shadow-emerald-500/20"
-                      : "border border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-600"
-                  }`}
-                >
-                  {tf.id === "10t" ? "⚡ " : "⏱ "}
-                  {isSi ? tf.labelSi : tf.labelEn}
-                </button>
-              ))}
+                <Link href="/rise-fall/" className={navItemClass(true)}>
+                  <TrendingUp className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    {isSi ? "Rise & Fall පර්යන්තය" : "Rise & Fall Terminal"}
+                  </span>
+                </Link>
+              </nav>
             </div>
 
-            <form
-              onSubmit={applyManualDuration}
-              className="flex flex-wrap items-center gap-2 rounded-xl border border-cyan-500/30 bg-slate-950/80 px-3 py-1.5 text-xs"
-            >
-              <span className="font-semibold text-cyan-300">
-                {isSi ? "අභිරුචි (Manual):" : "Custom:"}
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={customUnitInput === "h" ? 24 : 1000}
-                value={customValInput}
-                onChange={(e) =>
-                  setCustomValInput(Math.max(1, Number(e.target.value) || 1))
-                }
-                className="w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center font-bold text-white"
-              />
-              <select
-                value={customUnitInput}
-                onChange={(e) =>
-                  setCustomUnitInput(e.target.value as DurationUnit)
-                }
-                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-white"
-              >
-                <option value="t">Ticks (t)</option>
-                <option value="m">{isSi ? "මිනිත්තු (m)" : "Minutes (m)"}</option>
-                <option value="h">{isSi ? "පැය (h)" : "Hours (h)"}</option>
-              </select>
-              <button
-                type="submit"
-                className="rounded-lg bg-cyan-500 px-3 py-1 font-bold text-slate-950 hover:bg-cyan-400"
-              >
-                {isSi ? "යොදන්න" : "Apply"}
-              </button>
-              {activeDuration.durationUnit !== "t" && (
-                <button
-                  type="button"
-                  disabled={loadingCandles}
-                  onClick={() => void loadCandles(activeDuration)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-semibold text-cyan-200 hover:border-cyan-500/40 disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={`h-3 w-3 ${loadingCandles ? "animate-spin" : ""}`}
-                  />
-                </button>
-              )}
-            </form>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs">
-            <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1">
-              {(["ALL", "RISE", "FALL", "STRONG"] as const).map((df) => (
-                <button
-                  key={df}
-                  type="button"
-                  onClick={() => setDirectionFilter(df)}
-                  className={`rounded-lg px-2.5 py-1 font-semibold transition ${
-                    directionFilter === df
-                      ? "bg-cyan-500/20 text-cyan-300"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {df === "ALL"
-                    ? isSi
-                      ? "සියල්ල"
-                      : "All"
-                    : df === "STRONG"
-                      ? "MTF Strong"
-                      : df}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={groupFilter}
-                onChange={(e) =>
-                  setGroupFilter(e.target.value as "ALL" | MarketMeta["group"])
-                }
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                <option value="ALL">
-                  {isSi ? "සියලුම කාණ්ඩ" : "All Groups"}
-                </option>
-                <option value="VOLATILITY_STANDARD">Standard Volatility</option>
-                <option value="VOLATILITY_1S">1s Volatility</option>
-                <option value="JUMP">Jump Indices</option>
-                <option value="BOOM_CRASH">Crash / Boom</option>
-                <option value="STEP">Step Index</option>
-              </select>
-
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={isSi ? "Market සොයන්න..." : "Search market..."}
-                  className="w-44 rounded-xl border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500"
-                />
+            {/* Live Candle Clock + Signal Counts */}
+            <div className="rounded-lg border border-white/[0.07] bg-[#0b101b] p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-slate-400">
+                  <Clock className="h-3.5 w-3.5 text-cyan-400" />
+                  {isSi ? "ඊළඟ Candle" : "Next Candle"}
+                </span>
+                <span className="font-mono font-semibold text-cyan-300 tabular-nums">
+                  {formatMmSs(nextCandleSec)}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 border-t border-white/[0.06] pt-2 text-center">
+                <div className="rounded bg-[#070a12] py-1.5">
+                  <div className="text-[10px] text-slate-500">RISE</div>
+                  <div className="text-xs font-semibold text-emerald-400 tabular-nums">
+                    {riseCount}
+                  </div>
+                </div>
+                <div className="rounded bg-[#070a12] py-1.5">
+                  <div className="text-[10px] text-slate-500">FALL</div>
+                  <div className="text-xs font-semibold text-rose-400 tabular-nums">
+                    {fallCount}
+                  </div>
+                </div>
+                <div className="rounded bg-[#070a12] py-1.5">
+                  <div className="text-[10px] text-slate-500">MTF</div>
+                  <div className="text-xs font-semibold text-amber-300 tabular-nums">
+                    {strongCount}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {candleError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs text-rose-200">
-            {candleError}
-          </div>
-        )}
-
-        {/* #1 Top Rise / Fall Signal Hero Card */}
-        <section className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-5 shadow-2xl">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                {isSi
-                  ? `Step 1: #1 හොඳම සංඥාව (${durationPlan.labelSi})`
-                  : `Step 1: #1 Top Signal (${durationPlan.labelEn})`}
-              </span>
-              {topSignal?.mtfConfirmed === true && (
-                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                  ✅ {topSignal.htfSummary}
+            {/* Cooldown & Account Guard Status */}
+            <div className="rounded-lg border border-white/[0.07] bg-[#0b101b] p-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  {isSi ? "ආරක්ෂණ තත්ත්වය" : "Risk Guard"}
                 </span>
-              )}
-              {topSignal?.mtfConfirmed === false && (
-                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
-                  ⚠️ MTF Conflict ({topSignal.htfSummary})
+                <span
+                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                    autoTrade.demoOnly
+                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                      : "border-rose-500/25 bg-rose-500/10 text-rose-300"
+                  }`}
+                >
+                  {autoTrade.demoOnly ? "DEMO" : "LIVE"}
                 </span>
-              )}
-            </div>
-            <div className="flex items-center gap-3 text-[11px] text-slate-400">
-              <span>⏱ Next Candle: {formatMmSs(nextCandleSec)}</span>
-              {activeDuration.durationUnit !== "t" && lastCandleSyncAt && (
-                <span>
-                  Synced: {new Date(lastCandleSyncAt).toLocaleTimeString()}
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>{isSi ? "පරාජයන්" : "Loss Streak"}</span>
+                <span className="font-mono text-slate-200 tabular-nums">
+                  {consecutiveLosses}/2
                 </span>
+              </div>
+              {isTradeLocked && (
+                <div className="flex items-center gap-1.5 rounded border border-rose-500/25 bg-rose-500/[0.08] px-2 py-1.5 text-[11px] text-rose-300 tabular-nums">
+                  <Lock className="h-3 w-3 shrink-0" />
+                  <span>
+                    {sessionStatus !== "ACTIVE"
+                      ? sessionStatus
+                      : `Lock ${formatMmSs(cooldownRemainingSec)}`}
+                  </span>
+                </div>
               )}
             </div>
           </div>
 
-          {loadingCandles &&
-          activeDuration.durationUnit !== "t" &&
-          activeSignals.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-400">
-              {isSi
-                ? "Deriv වෙතින් LTF + HTF Candles ලබා ගනිමින් පවතී..."
-                : `Fetching ${durationPlan.labelEn} + ${htfPlan.labelEn} candles across all 24 markets...`}
-            </div>
-          ) : topSignal ? (
-            <>
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex-1 space-y-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSignal(topSignal)}
-                      className="text-left text-2xl font-extrabold text-white hover:text-cyan-300"
-                    >
-                      {isSi ? topSignal.marketNameSi : topSignal.marketName}{" "}
-                      <span className="text-base font-mono text-cyan-400">
-                        ({topSignal.symbol})
-                      </span>
-                    </button>
+          <div className="space-y-1 border-t border-white/[0.06] pt-4">
+            <button
+              type="button"
+              onClick={() => setBotManagerOpen(true)}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+            >
+              <Bot className="h-3.5 w-3.5 text-slate-500" />
+              <span>{isSi ? "Bots කළමනාකරණය" : "Manage Bots"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+            >
+              <Settings className="h-3.5 w-3.5 text-slate-500" />
+              <span>{t.settings}</span>
+            </button>
+          </div>
+        </aside>
 
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${
-                        topSignal.direction === "RISE"
-                          ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-300"
-                          : topSignal.direction === "FALL"
-                            ? "border-rose-400/50 bg-rose-500/20 text-rose-300"
-                            : "border-amber-400/50 bg-amber-500/20 text-amber-300"
-                      }`}
-                    >
-                      {topSignal.direction === "RISE" ? (
-                        <TrendingUp className="h-4 w-4" />
-                      ) : topSignal.direction === "FALL" ? (
-                        <TrendingDown className="h-4 w-4" />
-                      ) : null}
-                      {topSignal.direction === "RISE"
-                        ? "RISE (CALL)"
-                        : topSignal.direction === "FALL"
-                          ? "FALL (PUT)"
-                          : "WAIT / NEUTRAL"}
-                    </span>
+        {/* Mobile / Tablet Compact Horizontal Pill Bar (< lg) */}
+        <nav className="flex lg:hidden items-center justify-between gap-2 overflow-x-auto border-b border-white/[0.07] bg-[#060911] px-4 py-2.5">
+          <div className="flex items-center gap-1.5">
+            <Link href="/" className={mobilePillClass(false)}>
+              <Zap className="h-3.5 w-3.5 text-slate-400" />
+              <span>{isSi ? "Signal දසුන" : "Signal Overview"}</span>
+            </Link>
+            <Link href="/rise-fall/" className={mobilePillClass(true)}>
+              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+              <span>{isSi ? "Rise & Fall" : "Rise & Fall Terminal"}</span>
+            </Link>
+          </div>
+          <div className="flex shrink-0 items-center gap-2 text-[11px] font-mono tabular-nums">
+            <span className="rounded border border-white/[0.07] bg-[#0b101b] px-2 py-1 text-cyan-300">
+              {formatMmSs(nextCandleSec)}
+            </span>
+            <span className="text-emerald-400">R:{riseCount}</span>
+            <span className="text-rose-400">F:{fallCount}</span>
+          </div>
+        </nav>
+
+        {/* Main Terminal Canvas */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 pb-16 space-y-4">
+          {/* Header + Timeframe & Filter Toolbar */}
+          <section className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="flex items-center gap-2 text-base font-semibold tracking-tight text-white sm:text-lg">
+                  <Activity className="h-4 w-4 text-emerald-400" />
+                  <span>
+                    {isSi
+                      ? "Rise & Fall ස්මාර්ට් සංඥා පර්යන්තය"
+                      : "Rise & Fall Smart Signal Terminal"}
+                  </span>
+                </h1>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {isSi
+                    ? `RSI Trap (>65/<35) + ${htfPlan.labelSi} MTF EMA50 + ATR/Volatility පෙරහන් සමඟ`
+                    : `RSI Pullback Filter (>65/<35) · ${htfPlan.labelEn} MTF EMA50 · Category Volatility Rules`}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                {activeDuration.durationUnit !== "t" && lastCandleSyncAt && (
+                  <span className="rounded-md border border-white/[0.06] bg-[#070a12] px-2.5 py-1 font-mono text-slate-400 tabular-nums">
+                    Synced {new Date(lastCandleSyncAt).toLocaleTimeString()}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.07] bg-[#070a12] px-2.5 py-1 font-mono text-cyan-300 tabular-nums">
+                  <Clock className="h-3 w-3" />
+                  {formatMmSs(nextCandleSec)}
+                </span>
+              </div>
+            </div>
+
+            {/* Timeframe Presets + Custom Duration */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-medium text-slate-500">
+                  {isSi ? "කාල රාමු:" : "Timeframe:"}
+                </span>
+                {RISE_FALL_TIMEFRAMES.map((tf) => (
+                  <button
+                    key={tf.id}
+                    type="button"
+                    onClick={() =>
+                      selectPreset(tf.id as Exclude<RiseFallTimeframe, "custom">)
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition tabular-nums ${
+                      timeframe === tf.id
+                        ? "bg-emerald-500 text-slate-950 font-semibold"
+                        : "border border-white/[0.07] bg-[#070a12] text-slate-300 hover:border-white/[0.16] hover:text-white"
+                    }`}
+                  >
+                    {isSi ? tf.labelSi : tf.labelEn}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={applyManualDuration}
+                className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#070a12] px-2.5 py-1 text-xs"
+              >
+                <span className="text-[11px] text-slate-400">
+                  {isSi ? "අභිරුචි:" : "Custom:"}
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={customUnitInput === "h" ? 24 : 1000}
+                  value={customValInput}
+                  onChange={(e) =>
+                    setCustomValInput(Math.max(1, Number(e.target.value) || 1))
+                  }
+                  className="w-16 rounded border border-white/[0.08] bg-[#0b101b] px-2 py-0.5 text-center font-medium text-white tabular-nums focus:border-cyan-500/50 focus:outline-none"
+                />
+                <select
+                  value={customUnitInput}
+                  onChange={(e) =>
+                    setCustomUnitInput(e.target.value as DurationUnit)
+                  }
+                  className="rounded border border-white/[0.08] bg-[#0b101b] px-2 py-0.5 font-medium text-slate-200 focus:outline-none"
+                >
+                  <option value="t">Ticks (t)</option>
+                  <option value="m">
+                    {isSi ? "මිනිත්තු (m)" : "Minutes (m)"}
+                  </option>
+                  <option value="h">{isSi ? "පැය (h)" : "Hours (h)"}</option>
+                </select>
+                <button
+                  type="submit"
+                  className="rounded bg-white/[0.1] px-2.5 py-0.5 text-xs font-semibold text-white transition hover:bg-white/[0.16]"
+                >
+                  {isSi ? "යොදන්න" : "Apply"}
+                </button>
+                {activeDuration.durationUnit !== "t" && (
+                  <button
+                    type="button"
+                    disabled={loadingCandles}
+                    onClick={() => void loadCandles(activeDuration)}
+                    title={isSi ? "නැවත පූරණය කරන්න" : "Refresh candles"}
+                    className="rounded border border-white/[0.08] bg-[#0b101b] p-1 text-slate-300 transition hover:text-white disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3 w-3 ${loadingCandles ? "animate-spin" : ""}`}
+                    />
+                  </button>
+                )}
+              </form>
+            </div>
+
+            {/* Direction, Group & Search Filters */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.06] pt-3 text-xs">
+              <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-[#070a12] p-1">
+                {(["ALL", "RISE", "FALL", "STRONG"] as const).map((df) => (
+                  <button
+                    key={df}
+                    type="button"
+                    onClick={() => setDirectionFilter(df)}
+                    className={`rounded-md px-2.5 py-1 font-medium transition ${
+                      directionFilter === df
+                        ? "bg-white/[0.1] text-cyan-300"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {df === "ALL"
+                      ? isSi
+                        ? "සියල්ල"
+                        : "All"
+                      : df === "STRONG"
+                        ? "MTF Strong"
+                        : df}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={groupFilter}
+                  onChange={(e) =>
+                    setGroupFilter(
+                      e.target.value as "ALL" | MarketMeta["group"]
+                    )
+                  }
+                  className="rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1.5 text-xs font-medium text-slate-200 focus:outline-none"
+                >
+                  <option value="ALL">
+                    {isSi ? "සියලුම කාණ්ඩ" : "All Groups"}
+                  </option>
+                  <option value="VOLATILITY_STANDARD">
+                    Standard Volatility
+                  </option>
+                  <option value="VOLATILITY_1S">1s Volatility</option>
+                  <option value="JUMP">Jump Indices</option>
+                  <option value="BOOM_CRASH">Crash / Boom</option>
+                  <option value="STEP">Step Index</option>
+                </select>
+
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={isSi ? "Market සොයන්න..." : "Search market..."}
+                    className="w-44 rounded-lg border border-white/[0.08] bg-[#070a12] py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-cyan-500/50 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {candleError && (
+            <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-4 py-2.5 text-xs text-rose-300">
+              {candleError}
+            </div>
+          )}
+
+          {/* 12-Column Master-Detail Workbench */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
+            {/* Left (5 cols): Scrollable Signal List */}
+            <section className="lg:col-span-5 rounded-xl border border-white/[0.08] bg-[#0b101b] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  {isSi
+                    ? `වෙළඳපොල සංඥා (${filteredSignals.length})`
+                    : `Market Signals (${filteredSignals.length})`}
+                </h2>
+                <span className="rounded border border-white/[0.06] bg-[#070a12] px-2 py-0.5 text-[10px] font-medium text-cyan-300">
+                  {isSi ? durationPlan.labelSi : durationPlan.labelEn}
+                </span>
+              </div>
+
+              {loadingCandles &&
+              activeDuration.durationUnit !== "t" &&
+              activeSignals.length === 0 ? (
+                <div className="px-4 py-12 text-center text-xs text-slate-400">
+                  {isSi
+                    ? "Deriv වෙතින් LTF + HTF Candles ලබා ගනිමින් පවතී..."
+                    : `Fetching ${durationPlan.labelEn} + ${htfPlan.labelEn} candles across 24 markets...`}
+                </div>
+              ) : filteredSignals.length === 0 ? (
+                <div className="px-4 py-12 text-center text-xs text-slate-500">
+                  {activeSignals.length === 0
+                    ? t.derivConnecting
+                    : isSi
+                      ? "ගැලපෙන සංඥා හමු නොවීය"
+                      : "No signals match current filters"}
+                </div>
+              ) : (
+                <div className="max-h-[760px] overflow-y-auto divide-y divide-white/[0.05]">
+                  {filteredSignals.map((sig, idx) => {
+                    const isFocused = focusedSignal?.symbol === sig.symbol;
+                    const isTopPick = topSignal?.symbol === sig.symbol;
+                    return (
+                      <button
+                        key={`${sig.symbol}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedSignal(sig)}
+                        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                          isFocused
+                            ? "bg-white/[0.06] border-l-2 border-l-emerald-400"
+                            : "hover:bg-white/[0.03] border-l-2 border-l-transparent"
+                        } ${sig.volatilitySkipped ? "opacity-55" : ""}`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs font-semibold text-slate-100">
+                              {isSi ? sig.marketNameSi : sig.marketName}
+                            </span>
+                            {isTopPick && (
+                              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-300">
+                                #1
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500 tabular-nums">
+                            <span className="text-cyan-400/90">{sig.symbol}</span>
+                            <span>{sig.lastPrice}</span>
+                            <span>RSI {sig.rsi.toFixed(1)}</span>
+                            {sig.mtfConfirmed === true && (
+                              <span className="text-emerald-400">MTF</span>
+                            )}
+                            {sig.mtfConfirmed === false && (
+                              <span className="text-amber-400">Conflict</span>
+                            )}
+                            {sig.rsiTrapWarning && (
+                              <span className="text-rose-400">Trap</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                              sig.direction === "RISE"
+                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                                : sig.direction === "FALL"
+                                  ? "border-rose-500/25 bg-rose-500/10 text-rose-300"
+                                  : "border-white/[0.08] bg-[#070a12] text-slate-400"
+                            }`}
+                          >
+                            {sig.direction === "RISE" ? (
+                              <TrendingUp className="h-3 w-3" />
+                            ) : sig.direction === "FALL" ? (
+                              <TrendingDown className="h-3 w-3" />
+                            ) : (
+                              <Minus className="h-3 w-3" />
+                            )}
+                            {sig.direction === "NEUTRAL" ? "WAIT" : sig.direction}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-300 tabular-nums">
+                            {sig.signalStrength10}/10 · {sig.confidence}%
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Right (7 cols): Execution & Validation Terminal */}
+            <section className="lg:col-span-7 rounded-xl border border-white/[0.08] bg-[#0b101b] p-5">
+              {focusedSignal ? (
+                <div className="space-y-4">
+                  {/* Terminal Header */}
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          {isSi
+                            ? "විශ්ලේෂණ සහ Trade පර්යන්තය"
+                            : "Execution & Validation Terminal"}
+                        </span>
+                        {focusedSignal.mtfConfirmed === true && (
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3" />
+                            {focusedSignal.htfSummary}
+                          </span>
+                        )}
+                        {focusedSignal.mtfConfirmed === false && (
+                          <span className="inline-flex items-center gap-1 rounded border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                            <AlertTriangle className="h-3 w-3" />
+                            MTF Conflict ({focusedSignal.htfSummary})
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                        <h2 className="text-xl font-semibold tracking-tight text-white">
+                          {isSi
+                            ? focusedSignal.marketNameSi
+                            : focusedSignal.marketName}
+                        </h2>
+                        <span className="font-mono text-xs text-cyan-400">
+                          {focusedSignal.symbol}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${
+                            focusedSignal.direction === "RISE"
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                              : focusedSignal.direction === "FALL"
+                                ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                                : "border-white/[0.08] bg-[#070a12] text-slate-300"
+                          }`}
+                        >
+                          {focusedSignal.direction === "RISE" ? (
+                            <TrendingUp className="h-3.5 w-3.5" />
+                          ) : focusedSignal.direction === "FALL" ? (
+                            <TrendingDown className="h-3.5 w-3.5" />
+                          ) : null}
+                          {focusedSignal.direction === "RISE"
+                            ? "RISE (CALL)"
+                            : focusedSignal.direction === "FALL"
+                              ? "FALL (PUT)"
+                              : "WAIT / NEUTRAL"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {selectedSignal &&
+                        topSignal &&
+                        selectedSignal.symbol !== topSignal.symbol && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSignal(null)}
+                            className="rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:text-white"
+                          >
+                            {isSi ? "#1 සංඥාවට" : "Focus #1 Top"}
+                          </button>
+                        )}
+                      <div className="text-right">
+                        <div className="text-lg font-bold leading-none text-white tabular-nums">
+                          {focusedSignal.signalStrength10}/10
+                        </div>
+                        <div className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-500 tabular-nums">
+                          {focusedSignal.confidence}% Confidence
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Parameter Pills */}
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/30 px-3 py-1.5 font-semibold text-cyan-200">
-                      {isSi ? "කාලය:" : "Duration:"}{" "}
-                      <span className="text-white">
+                  {/* Mini Sparkline Chart */}
+                  <RiseFallMiniChart signal={focusedSignal} />
+
+                  {/* Uniform 4-Column Technical Metrics Strip */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                      <div className="text-[11px] text-slate-500">
+                        {isSi ? "මිල / කාලය" : "Price · Duration"}
+                      </div>
+                      <div className="mt-1 text-sm font-semibold text-white tabular-nums">
+                        {focusedSignal.lastPrice}
+                      </div>
+                      <div className="text-[10px] text-cyan-400">
                         {isSi ? durationPlan.labelSi : durationPlan.labelEn}
-                      </span>
+                      </div>
                     </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-slate-200">
-                      Price:{" "}
-                      <span className="font-mono font-bold text-white">
-                        {topSignal.lastPrice}
-                      </span>
+
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                      <div className="text-[11px] text-slate-500">
+                        EMA · MTF
+                      </div>
+                      <div className="mt-1 text-sm font-semibold text-cyan-300">
+                        {focusedSignal.emaAlignment}
+                      </div>
+                      <div className="truncate text-[10px] text-slate-400">
+                        {focusedSignal.htfSummary || htfPlan.labelEn}
+                      </div>
                     </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-slate-200">
-                      EMA:{" "}
-                      <span className="font-bold text-cyan-300">
-                        {topSignal.emaAlignment}
-                      </span>
+
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                      <div className="text-[11px] text-slate-500">
+                        ADX · RSI
+                      </div>
+                      <div className="mt-1 flex items-baseline gap-1.5 text-sm font-semibold tabular-nums">
+                        <span className="text-white">
+                          {focusedSignal.adx.toFixed(1)}
+                        </span>
+                        <span className="text-slate-600">/</span>
+                        <span
+                          className={
+                            focusedSignal.rsiTrapWarning
+                              ? "text-rose-400"
+                              : "text-slate-200"
+                          }
+                        >
+                          {focusedSignal.rsi.toFixed(1)}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {focusedSignal.rsiTrapWarning
+                          ? "RSI Trap Active"
+                          : "Pullback OK"}
+                      </div>
                     </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-slate-200">
-                      ADX:{" "}
-                      <span className="font-bold text-white">
-                        {topSignal.adx.toFixed(1)}
-                      </span>
-                    </div>
-                    <div
-                      className={`rounded-xl border px-3 py-1.5 ${
-                        topSignal.rsiTrapWarning
-                          ? "border-rose-500/50 bg-rose-950/40 text-rose-200"
-                          : "border-slate-700 bg-slate-800/80 text-slate-200"
-                      }`}
-                    >
-                      RSI:{" "}
-                      <span className="font-bold">
-                        {topSignal.rsi.toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-slate-200">
-                      Slope:{" "}
-                      <span className="font-bold text-white">
-                        {topSignal.lrAngle.toFixed(1)}°
-                      </span>
-                    </div>
-                    <div
-                      className={`rounded-xl border px-3 py-1.5 ${
-                        topSignal.nearSR
-                          ? "border-amber-500/50 bg-amber-950/40 text-amber-200"
-                          : "border-slate-700 bg-slate-800/80 text-slate-200"
-                      }`}
-                    >
-                      Near S/R:{" "}
-                      <span className="font-bold">
-                        {topSignal.nearSR ? "YES" : "NO"}
-                      </span>
+
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                      <div className="text-[11px] text-slate-500">
+                        Slope · S/R
+                      </div>
+                      <div className="mt-1 text-sm font-semibold text-white tabular-nums">
+                        {focusedSignal.lrAngle.toFixed(1)}° ·{" "}
+                        {(focusedSignal.bbWidth * 100).toFixed(2)}%
+                      </div>
+                      <div
+                        className={`text-[10px] ${
+                          focusedSignal.nearSR
+                            ? "text-amber-400"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {focusedSignal.nearSR ? "Near S/R Zone" : "Clear S/R"}
+                      </div>
                     </div>
                   </div>
 
                   {/* Reasons & Warnings */}
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs space-y-1.5">
-                    {(isSi ? topSignal.reasonsSi : topSignal.reasonsEn).map(
-                      (r, i) => (
-                        <div key={i} className="text-slate-200">
-                          ✅ {r}
-                        </div>
-                      )
-                    )}
-                    {(isSi ? topSignal.warningsSi : topSignal.warningsEn).map(
-                      (w, i) => (
-                        <div
-                          key={i}
-                          className="text-amber-300 flex items-center gap-1.5"
-                        >
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                          <span>{w}</span>
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                {/* Honest Signal Strength (X/10) + Real Past Win Rate */}
-                <div className="flex shrink-0 flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-950/80 px-6 py-4 min-w-[215px]">
-                  <div className="text-3xl font-extrabold text-white">
-                    {topSignal.signalStrength10} / 10
-                  </div>
-                  <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                    {isSi
-                      ? `Signal Strength (${topSignal.confidence}%)`
-                      : `Signal Strength (${topSignal.confidence}%)`}
-                  </div>
-                  {historyStats && historyStats.symbol === topSignal.symbol ? (
-                    <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-center text-[11px] font-bold text-emerald-300">
-                      {isSi
-                        ? `Past ${historyStats.matchedOccurrences}න් ${historyStats.winRatePct}% Win`
-                        : `Past ${historyStats.winRatePct}% (${historyStats.wins}/${historyStats.matchedOccurrences})`}
-                    </div>
-                  ) : (
-                    <div className="mt-2 text-[11px] text-slate-400">
-                      {checkingHistory ? "Checking history..." : ""}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSignal(topSignal)}
-                    className="mt-3 w-full rounded-lg bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25"
-                  >
-                    {isSi ? "ප්‍රස්තාරය බලන්න" : "Inspect Chart"}
-                  </button>
-                </div>
-              </div>
-
-              {!selectedSignal && renderVerificationPipeline(topSignal)}
-            </>
-          ) : (
-            <div className="py-6 text-sm text-slate-400">
-              {t.derivConnecting}
-            </div>
-          )}
-        </section>
-
-        {/* All 24 Markets Table */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-base font-bold text-white">
-              {isSi
-                ? `සියලුම වෙළඳපොල Rise & Fall වගුව (${filteredSignals.length})`
-                : `All Markets Rise & Fall Signals (${filteredSignals.length})`}
-            </h3>
-            <span className="text-xs text-slate-400">
-              {isSi
-                ? "අතීත දත්ත, AI Confirm සහ Direct Trade සඳහා ඕනෑම පේළියක් click කරන්න"
-                : "Click any row for chart, past matches, AI confirm & direct trade"}
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5 pr-3">#</th>
-                  <th className="py-2.5 pr-3">
-                    {isSi ? "වෙළඳපොල" : "Market"}
-                  </th>
-                  <th className="py-2.5 pr-3">{isSi ? "මිල" : "Price"}</th>
-                  <th className="py-2.5 pr-3">{isSi ? "සංඥාව" : "Signal"}</th>
-                  <th className="py-2.5 pr-3">
-                    {isSi ? "ශක්තිය" : "Strength"}
-                  </th>
-                  <th className="py-2.5 pr-3">MTF</th>
-                  <th className="py-2.5 pr-3">EMA</th>
-                  <th className="py-2.5 pr-3">ADX</th>
-                  <th className="py-2.5 pr-3">RSI</th>
-                  <th className="py-2.5 pr-3">{isSi ? "කාලය" : "Duration"}</th>
-                  <th className="py-2.5 text-right">
-                    {isSi ? "සටහන / අවදානම" : "Status / Trap"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {filteredSignals.map((sig, idx) => (
-                  <tr
-                    key={`${sig.symbol}-${idx}`}
-                    onClick={() => setSelectedSignal(sig)}
-                    className={`cursor-pointer transition hover:bg-slate-800/60 ${
-                      sig.volatilitySkipped ? "opacity-55" : ""
-                    }`}
-                  >
-                    <td className="py-2.5 pr-3 font-mono text-slate-500">
-                      {idx + 1}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <div className="font-semibold text-white">
-                        {isSi ? sig.marketNameSi : sig.marketName}
-                      </div>
-                      <div className="text-[10px] text-cyan-400 font-mono">
-                        {sig.symbol}
-                      </div>
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-200">
-                      {sig.lastPrice}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          sig.direction === "RISE"
-                            ? "bg-emerald-500/20 text-emerald-300"
-                            : sig.direction === "FALL"
-                              ? "bg-rose-500/20 text-rose-300"
-                              : "bg-slate-800 text-slate-400"
-                        }`}
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3.5 text-xs space-y-1.5">
+                    {(isSi
+                      ? focusedSignal.reasonsSi
+                      : focusedSignal.reasonsEn
+                    ).map((r, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-2 text-slate-300"
                       >
-                        {sig.direction === "RISE"
-                          ? "📈 RISE"
-                          : sig.direction === "FALL"
-                            ? "📉 FALL"
-                            : "⏸ WAIT"}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3 font-bold text-white">
-                      {sig.signalStrength10}/10{" "}
-                      <span className="text-[10px] text-slate-400 font-normal">
-                        ({sig.confidence}%)
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {sig.mtfConfirmed === true ? (
-                        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                          ✅ MTF
-                        </span>
-                      ) : sig.mtfConfirmed === false ? (
-                        <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
-                          ⚠️ Conflict
-                        </span>
-                      ) : (
-                        <span className="text-slate-500">-</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-3 font-semibold text-slate-300">
-                      {sig.emaAlignment}
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-slate-300">
-                      {sig.adx.toFixed(1)}
-                    </td>
-                    <td
-                      className={`py-2.5 pr-3 font-mono ${
-                        sig.rsiTrapWarning
-                          ? "font-bold text-rose-400"
-                          : "text-slate-300"
-                      }`}
-                    >
-                      {sig.rsi.toFixed(1)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-cyan-300 font-semibold">
-                      {isSi ? durationPlan.labelSi : durationPlan.labelEn}
-                    </td>
-                    <td className="py-2.5 text-right text-[11px] max-w-xs truncate">
-                      {sig.rsiTrapWarning ? (
-                        <span className="text-amber-300">
-                          ⚠️ RSI Trap ({sig.rsi.toFixed(1)})
-                        </span>
-                      ) : sig.volatilitySkipped ? (
-                        <span className="text-rose-300">
-                          🛑 High Volatility Skip
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">
-                          {(isSi ? sig.reasonsSi[0] : sig.reasonsEn[0]) || "-"}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-
-      {/* Signal Deep-Dive Modal */}
-      {selectedSignal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
-                  Rise & Fall Signal Deep-Dive ·{" "}
-                  {isSi ? durationPlan.labelSi : durationPlan.labelEn} · Next
-                  Candle {formatMmSs(nextCandleSec)}
-                </div>
-                <h3 className="mt-1 text-xl font-bold text-white">
-                  {isSi
-                    ? selectedSignal.marketNameSi
-                    : selectedSignal.marketName}{" "}
-                  ({selectedSignal.symbol}) — {selectedSignal.direction} (
-                  {selectedSignal.signalStrength10}/10)
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSignal(null)}
-                className="rounded-lg border border-slate-700 bg-slate-800 p-2 text-slate-300 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4">
-              <RiseFallMiniChart signal={selectedSignal} />
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
-                <div className="text-slate-400">EMA Stack</div>
-                <div className="font-bold text-white">
-                  {selectedSignal.emaAlignment}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
-                <div className="text-slate-400">MTF ({htfPlan.labelEn})</div>
-                <div className="font-bold text-white">
-                  {selectedSignal.htfSummary || "Pending"}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
-                <div className="text-slate-400">ADX / RSI</div>
-                <div className="font-bold text-white">
-                  {selectedSignal.adx.toFixed(1)} /{" "}
-                  {selectedSignal.rsi.toFixed(1)}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
-                <div className="text-slate-400">Slope / BB Width</div>
-                <div className="font-bold text-white">
-                  {selectedSignal.lrAngle.toFixed(1)}° ·{" "}
-                  {(selectedSignal.bbWidth * 100).toFixed(2)}%
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs">
-              {(isSi ? selectedSignal.reasonsSi : selectedSignal.reasonsEn).map(
-                (r, idx) => (
-                  <div key={idx} className="text-emerald-200">
-                    ✅ {r}
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <span>{r}</span>
+                      </div>
+                    ))}
+                    {(isSi
+                      ? focusedSignal.warningsSi
+                      : focusedSignal.warningsEn
+                    ).map((w, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-2 text-amber-300/90"
+                      >
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                        <span>{w}</span>
+                      </div>
+                    ))}
                   </div>
-                )
-              )}
-              {(isSi
-                ? selectedSignal.warningsSi
-                : selectedSignal.warningsEn
-              ).map((w, idx) => (
-                <div key={idx} className="text-rose-300">
-                  ⚠️ {w}
-                </div>
-              ))}
-            </div>
 
-            {renderVerificationPipeline(selectedSignal)}
+                  {/* Step 2: Historical Backtest Match */}
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-4 text-xs space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-semibold text-slate-200">
+                        <History className="h-4 w-4 text-cyan-400" />
+                        <span>
+                          {isSi
+                            ? "Step 2: සැබෑ අතීත Win Rate (Auto Backtest)"
+                            : "Step 2: Historical Pattern Match"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={
+                          checkingHistory ||
+                          focusedSignal.direction === "NEUTRAL"
+                        }
+                        onClick={() => void handleCheckHistory(focusedSignal, true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0b101b] px-2.5 py-1 text-[11px] font-medium text-cyan-300 transition hover:border-cyan-500/40 disabled:opacity-40"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${checkingHistory ? "animate-spin" : ""}`}
+                        />
+                        <span>
+                          {checkingHistory
+                            ? isSi
+                              ? "පරීක්ෂා කරමින්..."
+                              : "Scanning..."
+                            : isSi
+                              ? "නැවත පරීක්ෂා කරන්න"
+                              : "Re-scan"}
+                        </span>
+                      </button>
+                    </div>
+
+                    {historyError && (
+                      <div className="text-rose-400">{historyError}</div>
+                    )}
+
+                    {focusedSignal.direction === "NEUTRAL" && (
+                      <div className="text-slate-500">
+                        {isSi
+                          ? "NEUTRAL සංඥා සඳහා අතීත ගැලපීම් පරීක්ෂා නොකෙරේ."
+                          : "Historical pattern scan runs when a directional RISE/FALL setup forms."}
+                      </div>
+                    )}
+
+                    {historyStats &&
+                      historyStats.symbol === focusedSignal.symbol && (
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2 text-emerald-200 tabular-nums">
+                            <span className="font-semibold text-emerald-300">
+                              {historyStats.winRatePct}% Win Rate
+                            </span>
+                            <span className="text-[11px] text-slate-300">
+                              {isSi
+                                ? `අවස්ථා ${historyStats.matchedOccurrences}න් (${historyStats.wins}W / ${historyStats.losses}L) · දත්ත ${historyStats.samplesAnalyzed}`
+                                : `${historyStats.wins}W / ${historyStats.losses}L across ${historyStats.matchedOccurrences} matches (${historyStats.samplesAnalyzed} samples)`}
+                            </span>
+                          </div>
+
+                          {historyStats.recentMatches.length > 0 && (
+                            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                              {historyStats.recentMatches
+                                .slice(0, 6)
+                                .map((m, i) => (
+                                  <div
+                                    key={i}
+                                    className="flex items-center justify-between rounded border border-white/[0.06] bg-[#0b101b] px-2.5 py-1.5 text-[11px] tabular-nums"
+                                  >
+                                    <span className="font-mono text-slate-500">
+                                      {new Date(
+                                        m.epoch * 1000
+                                      ).toLocaleTimeString([], {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}
+                                    </span>
+                                    <span className="font-mono text-slate-300">
+                                      {m.entryPrice}→{m.exitPrice}
+                                    </span>
+                                    <span
+                                      className={`font-semibold ${
+                                        m.won
+                                          ? "text-emerald-400"
+                                          : "text-rose-400"
+                                      }`}
+                                    >
+                                      {m.won ? "W" : "L"}
+                                    </span>
+                                  </div>
+                                ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Step 3 & Step 4: Groq AI Risk Officer + Direct Deriv Execution */}
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {/* Step 3: Groq AI Risk Officer */}
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-4 text-xs space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-semibold text-slate-200">
+                          <Cpu className="h-4 w-4 text-cyan-400" />
+                          <span>
+                            {isSi
+                              ? "Step 3: AI අවදානම් තහවුරු කිරීම"
+                              : "Step 3: AI Risk Officer"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={
+                            aiConfirming ||
+                            focusedSignal.direction === "NEUTRAL"
+                          }
+                          onClick={() => void handleConfirmWithAI(focusedSignal)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-40"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          {aiConfirming
+                            ? isSi
+                              ? "විශ්ලේෂණය..."
+                              : "Confirming..."
+                            : isSi
+                              ? "AI Confirm"
+                              : "Confirm with AI"}
+                        </button>
+                      </div>
+
+                      {aiError && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-rose-500/25 bg-rose-500/[0.06] px-2.5 py-2 text-[11px] text-rose-300">
+                          <span className="min-w-0 flex-1">{aiError}</span>
+                          <button
+                            type="button"
+                            onClick={() => setSettingsOpen(true)}
+                            className="shrink-0 font-semibold text-white underline"
+                          >
+                            {isSi ? "Settings" : "API Settings"}
+                          </button>
+                        </div>
+                      )}
+
+                      {aiConfirmation ? (
+                        <div className="space-y-1.5 rounded border border-white/[0.06] bg-[#0b101b] p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold ${
+                                aiConfirmation.decision === "REJECT"
+                                  ? "border-rose-500/25 bg-rose-500/10 text-rose-300"
+                                  : "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                              }`}
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                              {aiConfirmation.decision} ({aiConfirmation.verdict}
+                              )
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400 truncate">
+                              {aiConfirmation.providerUsed.toUpperCase()} ·{" "}
+                              {aiConfirmation.modelUsed}
+                            </span>
+                          </div>
+                          <p className="text-[11px] leading-relaxed text-slate-300">
+                            {aiConfirmation.reasonSi}
+                          </p>
+                        </div>
+                      ) : (
+                        !aiError && (
+                          <div className="text-[11px] text-slate-500">
+                            {isSi
+                              ? "වෙළඳාමට පෙර AI හරහා සංඥාව පරීක්ෂා කරන්න."
+                              : "Run Groq AI Risk Officer check before live execution."}
+                          </div>
+                        )
+                      )}
+                    </div>
+
+                    {/* Step 4: Direct Deriv Execute Panel */}
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-4 text-xs space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-semibold text-slate-200">
+                          <Zap className="h-4 w-4 text-emerald-400" />
+                          <span>
+                            {isSi
+                              ? "Step 4: Deriv Trade යවන්න"
+                              : "Step 4: Direct Deriv Execute"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded border border-white/[0.08] bg-[#0b101b] px-1.5 py-0.5 text-[10px] font-mono text-slate-300 tabular-nums">
+                            {consecutiveLosses}/2
+                          </span>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                              autoTrade.demoOnly
+                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                                : "border-rose-500/25 bg-rose-500/10 text-rose-300"
+                            }`}
+                          >
+                            {autoTrade.demoOnly ? "DEMO LOCK" : "LIVE"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {isTradeLocked && (
+                        <div className="flex items-center gap-2 rounded border border-rose-500/30 bg-rose-500/[0.08] px-2.5 py-2 text-[11px] text-rose-200 tabular-nums">
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                          <span>
+                            {sessionStatus !== "ACTIVE"
+                              ? isSi
+                                ? `Session සීමාව (${sessionStatus}) — Trade අගුළු දමා ඇත.`
+                                : `Session Limit (${sessionStatus}) — Locked.`
+                              : isSi
+                                ? `පරාජ 2 Cooldown Lock (${formatMmSs(cooldownRemainingSec)})`
+                                : `15-Min Cooldown Lock (${formatMmSs(cooldownRemainingSec)})`}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-end gap-2">
+                        <label className="w-20">
+                          <span className="text-[10px] uppercase tracking-wider text-slate-500">
+                            Stake ($)
+                          </span>
+                          <input
+                            type="number"
+                            min={0.35}
+                            max={autoTrade.maxStakeUsd}
+                            step={0.5}
+                            value={stakeInput}
+                            onChange={(e) =>
+                              setStakeInput(
+                                Math.max(0.35, Number(e.target.value) || 1)
+                              )
+                            }
+                            className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#0b101b] px-2.5 py-1.5 text-xs font-medium text-white tabular-nums focus:border-emerald-500/50 focus:outline-none"
+                          />
+                        </label>
+
+                        <div className="min-w-[110px] flex-1 rounded-lg border border-white/[0.06] bg-[#0b101b] px-2.5 py-1.5 text-[11px] text-slate-300">
+                          <div className="truncate font-mono text-slate-200">
+                            {focusedSignal.contractType} · {focusedSignal.symbol}
+                          </div>
+                          <div className="text-[10px] text-cyan-400">
+                            {isSi ? durationPlan.labelSi : durationPlan.labelEn}
+                          </div>
+                        </div>
+
+                        {autoTrade.derivToken.trim() ? (
+                          <button
+                            type="button"
+                            disabled={
+                              executingTrade ||
+                              isTradeLocked ||
+                              focusedSignal.direction === "NEUTRAL"
+                            }
+                            onClick={() => void handleExecuteTrade(focusedSignal)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
+                          >
+                            <Zap className="h-3.5 w-3.5" />
+                            <span>
+                              {executingTrade
+                                ? isSi
+                                  ? "යවමින්..."
+                                  : "Executing..."
+                                : isTradeLocked
+                                  ? isSi
+                                    ? "අගුළු දමා ඇත"
+                                    : "Locked"
+                                  : isSi
+                                    ? `Trade ${focusedSignal.direction}`
+                                    : `Trade ${focusedSignal.direction}`}
+                            </span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSettingsOpen(true)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+                          >
+                            {isSi ? "Deriv Token එක් කරන්න" : "Connect Token"}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Outcome Logger */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5 text-[11px] text-slate-400">
+                        <span>
+                          {isSi ? "ප්‍රතිඵලය:" : "Log outcome:"}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => recordOutcome(true)}
+                            className="rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                          >
+                            + WIN (Reset)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => recordOutcome(false)}
+                            className="rounded border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 font-medium text-rose-300 transition hover:bg-rose-500/20"
+                          >
+                            + LOSS
+                          </button>
+                        </div>
+                      </div>
+
+                      {tradeResult && (
+                        <div
+                          className={`flex items-start gap-2 rounded border px-2.5 py-2 text-[11px] ${
+                            tradeResult.ok
+                              ? "border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-200"
+                              : "border-rose-500/25 bg-rose-500/[0.08] text-rose-200"
+                          }`}
+                        >
+                          {tradeResult.ok ? (
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          ) : (
+                            <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                          )}
+                          <span>
+                            {tradeResult.ok
+                              ? `Contract #${tradeResult.contractId} (${tradeResult.isVirtual ? "Demo" : "Live"}) · Cost $${tradeResult.buyPrice} · Payout $${tradeResult.payout}`
+                              : tradeResult.error}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex min-h-[340px] flex-col items-center justify-center gap-2 text-center">
+                  <Activity className="h-5 w-5 animate-pulse text-slate-500" />
+                  <div className="text-sm font-medium text-slate-300">
+                    {t.derivConnecting}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {isSi
+                      ? "වෙළඳපොල දත්ත සූදානම් වෙමින් පවතී..."
+                      : "Waiting for market tick feed to populate signals..."}
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
-        </div>
-      )}
+        </main>
+      </div>
 
       <BotManager
         t={t}
