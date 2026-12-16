@@ -215,7 +215,7 @@ const EN: Translations = {
   sessionTitle: "Session Profit Target & Auto-Stop",
   sessionDesc:
     "Set daily profit target and maximum loss limit ($) to lock in gains and prevent over-trading.",
-  sessionPnlLabel: "Session P&L",
+  sessionPnlLabel: "Session P&L (paper, today)",
   sessionTargetLabel: "Daily Profit Target ($)",
   sessionLossLimitLabel: "Daily Loss Limit ($)",
   sessionResetBtn: "Reset Session",
@@ -359,7 +359,7 @@ const SI: Translations = {
   sessionTitle: "දෛනික ලාභ ඉලක්කය සහ Auto-Stop සීමාවන්",
   sessionDesc:
     "ලාභ ආරක්ෂා කරගැනීමට සහ අනවශ්‍ය ලෙස trade කිරීම වැළැක්වීමට දෛනික ලාභ ඉලක්කය සහ උපරිම අලාභ සීමාව ($) සකසන්න.",
-  sessionPnlLabel: "අද Session P&L",
+  sessionPnlLabel: "අද Session P&L (paper)",
   sessionTargetLabel: "දෛනික ලාභ ඉලක්කය ($)",
   sessionLossLimitLabel: "දෛනික අලාභ සීමාව ($)",
   sessionResetBtn: "Session අලුතින් අරඹන්න",

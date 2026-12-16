@@ -77,7 +77,7 @@ async function main() {
 
   let alertsSent = 0;
 
-  // 1. Check Rise & Fall 90%+ signals -> confirm via Groq -> send Telegram
+  // 1. Check Rise & Fall signals with indicator score 90+ (displayed confidence is capped at 60) -> confirm via Groq -> send Telegram
   const rfSignals = analyzeRiseFallMarketsFromSnapshots(snapshots);
   const strongRfCandidates = rfSignals.filter(
     (sig) =>
@@ -86,11 +86,11 @@ async function main() {
       !sig.rsiTrapWarning &&
       !sig.nearSR &&
       sig.signalStrength10 >= 9 &&
-      sig.confidence >= minConf
+      sig.indicatorScore >= minConf
   );
 
   console.log(
-    `[CronScan] Top Rise/Fall candidates >= ${minConf}%: ${strongRfCandidates.length}`
+    `[CronScan] Top Rise/Fall candidates with indicator score >= ${minConf}: ${strongRfCandidates.length}`
   );
 
   if (groqKey.length === 0 && strongRfCandidates.length > 0) {
@@ -108,7 +108,7 @@ async function main() {
         console.warn(`[CronScan] Groq warning (${sig.symbol}):`, errors.join(" | "));
       }
       console.log(
-        `[CronScan] ${sig.symbol} ${sig.direction} (${sig.confidence}%) -> Groq: ${confirmation?.decision ?? "NONE"}`
+        `[CronScan] ${sig.symbol} ${sig.direction} (score ${sig.indicatorScore}, est. confidence ${sig.confidence}%) -> Groq: ${confirmation?.decision ?? "NONE"}`
       );
       if (confirmation?.decision === "APPROVE") {
         const sent = await telegramAlert.maybeSendRiseFallAlert(

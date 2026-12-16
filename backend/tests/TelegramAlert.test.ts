@@ -1,5 +1,6 @@
 import {
   analyzeRiseFallMarketsFromSnapshots,
+  confidenceFromIndicatorScore,
   MarketStore,
   type AIRecommendation,
   type CrashPumpPrediction,
@@ -37,7 +38,7 @@ function buildMockRecommendation(confidence: number): AIRecommendation {
   };
 }
 
-function buildRiseFallSignal(confidence: number) {
+function buildRiseFallSignal(indicatorScore: number) {
   const store = new MarketStore(300, 30);
   const prices: number[] = [];
   const times: number[] = [];
@@ -51,7 +52,8 @@ function buildRiseFallSignal(confidence: number) {
   const sig = analyzeRiseFallMarketsFromSnapshots([snap])[0];
   return {
     ...sig,
-    confidence,
+    indicatorScore,
+    confidence: confidenceFromIndicatorScore(indicatorScore),
     rsiTrapWarning: false,
     nearSR: false,
     volatilitySkipped: false,
@@ -137,7 +139,7 @@ describe("TelegramAlertService 90%+ Strict Filtering", () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  test("maybeSendRiseFallAlert requires both >= 90% confidence AND Groq APPROVE", async () => {
+  test("maybeSendRiseFallAlert requires both indicator score >= 90 AND Groq APPROVE", async () => {
     const svc = new TelegramAlertService();
     svc.updateConfig({ enabled: true, botToken: "12345:token", chatId: "999" });
 

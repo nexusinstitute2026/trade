@@ -1,11 +1,46 @@
 import {
+  confidenceFromIndicatorScore,
   evaluateRiseFallFromCandles,
+  evaluateRiseFallFromPrice,
   findHistoricalRiseFallMatches,
   MARKET_MAP,
   MarketStore,
   analyzeRiseFallMarketsFromSnapshots,
   resolveCandlePlan,
+  type PriceState,
 } from "@profithub/shared";
+
+function makePriceState(overrides: Partial<PriceState>): PriceState {
+  return {
+    symbol: "R_100",
+    lastPrice: 110,
+    tickCount: 200,
+    ema9: 108,
+    ema21: 105,
+    ema50: 100,
+    emaAlignment: "BULLISH",
+    macd: 1,
+    macdSignal: 0.5,
+    macdHistogram: 0.5,
+    macdSlope: "UP",
+    adx: 30,
+    rsi: 55,
+    bbUpper: 115,
+    bbMiddle: 110,
+    bbLower: 105,
+    bbPosition: "INSIDE",
+    bbWidth: 0.005,
+    returnStdDev: 0.001,
+    spikeCount60: 0,
+    lrAngle: 5,
+    regime: "STRONG_UPTREND",
+    recentPrices: [100, 105, 110],
+    recentUpperBand: [115, 115, 115],
+    recentMiddleBand: [110, 110, 110],
+    recentLowerBand: [105, 105, 105],
+    ...overrides,
+  };
+}
 
 describe("RiseFallAnalyzer", () => {
   test("Detects RISE signal on healthy uptrend ticks (10t) without RSI trap", () => {
@@ -26,11 +61,12 @@ describe("RiseFallAnalyzer", () => {
     expect(signals[0].symbol).toBe("R_100");
     expect(signals[0].direction).toBe("RISE");
     expect(signals[0].contractType).toBe("CALL");
-    expect(signals[0].confidence).toBeLessThanOrEqual(90);
+    expect(signals[0].confidence).toBeLessThanOrEqual(60);
+    expect(signals[0].indicatorScore).toBeLessThanOrEqual(90);
     expect(signals[0].signalStrength10).toBeGreaterThanOrEqual(6);
   });
 
-  test("Flags RSI Overbought (>65) trap on parabolic RISE run and caps score <= 68", () => {
+  test("Flags RSI Overbought (>65) trap on parabolic RISE run and caps indicator score <= 68", () => {
     const meta = MARKET_MAP["JD50"];
     const candles = Array.from({ length: 70 }, (_, i) => {
       const close = 100 + i * 1.5; // monotonic rally => RSI > 70
@@ -46,7 +82,8 @@ describe("RiseFallAnalyzer", () => {
     const sig = evaluateRiseFallFromCandles(meta, candles, "5m");
     expect(sig.rsi).toBeGreaterThan(65);
     expect(sig.rsiTrapWarning).toBe(true);
-    expect(sig.confidence).toBeLessThanOrEqual(68);
+    expect(sig.indicatorScore).toBeLessThanOrEqual(68);
+    expect(sig.confidence).toBeLessThanOrEqual(55);
     expect(sig.strength).not.toBe("STRONG_SIGNAL");
     expect(sig.warningsEn.some((w) => w.includes("Overbought"))).toBe(true);
   });
@@ -130,5 +167,88 @@ describe("RiseFallAnalyzer", () => {
 
     expect(stats.matchedOccurrences).toBeGreaterThan(0);
     expect(stats.winRatePct).toBeGreaterThan(50);
+  });
+
+  test("confidenceFromIndicatorScore shrinks toward 50 and caps at 60", () => {
+    expect(confidenceFromIndicatorScore(90)).toBe(60);
+    expect(confidenceFromIndicatorScore(82)).toBe(58);
+    expect(confidenceFromIndicatorScore(76)).toBe(57);
+    expect(confidenceFromIndicatorScore(62)).toBe(53);
+    expect(confidenceFromIndicatorScore(50)).toBe(50);
+    // Monotonic: ranking by confidence matches ranking by raw score.
+    let prev = -Infinity;
+    for (let score = 10; score <= 90; score += 5) {
+      const conf = confidenceFromIndicatorScore(score);
+      expect(conf).toBeGreaterThanOrEqual(prev);
+      expect(conf).toBeLessThanOrEqual(60);
+      prev = conf;
+    }
+  });
+
+  test("max-strength RISE signal shows capped confidence, ADX/MTF reasons only for RISE", () => {
+    const sig = evaluateRiseFallFromPrice(
+      MARKET_MAP["R_100"],
+      makePriceState({}),
+      "10t",
+      undefined,
+      {
+        htfLabelEn: "15m HTF",
+        htfLabelSi: "මි.15 HTF",
+        htfEmaAlignment: "BULLISH",
+        htfAboveEma50: true,
+      }
+    );
+    expect(sig.direction).toBe("RISE");
+    expect(sig.indicatorScore).toBe(90);
+    expect(sig.confidence).toBe(60);
+    expect(sig.strength).toBe("STRONG_SIGNAL");
+    const adxReasons = sig.reasonsEn.filter((r) => r.startsWith("ADX"));
+    expect(adxReasons).toHaveLength(1);
+    expect(
+      sig.reasonsEn.some((r) => r.includes("EMA50 supports RISE"))
+    ).toBe(true);
+    expect(
+      sig.reasonsEn.some((r) => r.includes("EMA50 supports FALL"))
+    ).toBe(false);
+  });
+
+  test("max-strength FALL signal shows capped confidence, ADX/MTF reasons only for FALL", () => {
+    const sig = evaluateRiseFallFromPrice(
+      MARKET_MAP["R_100"],
+      makePriceState({
+        lastPrice: 90,
+        ema9: 92,
+        ema21: 95,
+        ema50: 100,
+        emaAlignment: "BEARISH",
+        macd: -1,
+        macdSignal: -0.5,
+        macdHistogram: -0.5,
+        macdSlope: "DOWN",
+        rsi: 45,
+        lrAngle: -5,
+        regime: "STRONG_DOWNTREND",
+        recentPrices: [100, 95, 90],
+      }),
+      "10t",
+      undefined,
+      {
+        htfLabelEn: "15m HTF",
+        htfLabelSi: "මි.15 HTF",
+        htfEmaAlignment: "BEARISH",
+        htfAboveEma50: false,
+      }
+    );
+    expect(sig.direction).toBe("FALL");
+    expect(sig.indicatorScore).toBe(90);
+    expect(sig.confidence).toBe(60);
+    const adxReasons = sig.reasonsEn.filter((r) => r.startsWith("ADX"));
+    expect(adxReasons).toHaveLength(1);
+    expect(
+      sig.reasonsEn.some((r) => r.includes("EMA50 supports FALL"))
+    ).toBe(true);
+    expect(
+      sig.reasonsEn.some((r) => r.includes("EMA50 supports RISE"))
+    ).toBe(false);
   });
 });

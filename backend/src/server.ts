@@ -232,7 +232,7 @@ async function bootstrap() {
         );
       }
 
-      // 24/7 autonomous Rise & Fall signal verification via Groq + Telegram alert (90%+ confirmed only)
+      // 24/7 autonomous Rise & Fall signal verification via Groq + Telegram alert (indicator score 90+ only; displayed confidence is capped at 60)
       const hasActiveGroq = aiProviders.some(
         (p) => p.provider === "groq" && p.enabled && p.apiKey.trim().length > 0
       );
@@ -248,7 +248,7 @@ async function bootstrap() {
             !sig.rsiTrapWarning &&
             !sig.nearSR &&
             sig.signalStrength10 >= 9 &&
-            sig.confidence >= minTgConf
+            sig.indicatorScore >= minTgConf
         );
         if (topRf) {
           const rfKey = `${topRf.symbol}:${topRf.direction}`;

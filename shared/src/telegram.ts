@@ -124,7 +124,7 @@ export function formatRiseFallTelegramMessage(
     `📊 <b>Market:</b> ${escapeHtml(sig.marketName)} (<code>${escapeHtml(sig.symbol)}</code>)`,
     `🎯 <b>Direction:</b> <b>${sig.direction} (${sig.contractType})</b>`,
     `⏱ <b>Duration:</b> ${sig.durationValue}${sig.durationUnit}`,
-    `💪 <b>Strength:</b> <b>${sig.signalStrength10}/10</b> (${sig.confidence}%)`,
+    `💪 <b>Strength:</b> <b>${sig.signalStrength10}/10</b> (~${sig.confidence}% est. confidence, not a win rate)`,
     `📉 <b>RSI:</b> ${sig.rsi.toFixed(1)} | <b>ADX:</b> ${sig.adx.toFixed(1)} | <b>EMA:</b> ${escapeHtml(sig.emaAlignment)}`,
   ];
   if (sig.htfSummary) {

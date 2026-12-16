@@ -198,7 +198,7 @@ export class TelegramAlertService {
       sig.volatilitySkipped ||
       sig.rsiTrapWarning ||
       sig.nearSR ||
-      sig.confidence < this.getMinConfidence() ||
+      (sig.indicatorScore ?? sig.confidence) < this.getMinConfidence() ||
       ai?.decision !== "APPROVE"
     ) {
       return false;

@@ -369,16 +369,21 @@ export function useScannerEngine() {
   const aiCycleTriggerRef = useRef<(() => void) | null>(null);
   const sessionStatusRef = useRef<SessionStatus>("ACTIVE");
 
-  const sessionPnL = Number(
-    (payload?.paperStats.recentTrades ?? [])
-      .filter(
-        (t) =>
-          t.status !== "PENDING" &&
-          (!sessionStartIso || t.created_at >= sessionStartIso)
-      )
-      .reduce((acc, t) => acc + t.pnl_usd, 0)
-      .toFixed(2)
-  );
+  // Session P&L counts settled paper trades since the session start
+  // (start of today, or the last manual reset). Auto-opened paper trades
+  // are included, so this can move without the user placing a trade.
+  // Before hydration sets the session start, report 0 rather than
+  // counting the entire trade history.
+  const sessionPnL = !sessionStartIso
+    ? 0
+    : Number(
+        (payload?.paperStats.recentTrades ?? [])
+          .filter(
+            (t) => t.status !== "PENDING" && t.created_at >= sessionStartIso
+          )
+          .reduce((acc, t) => acc + t.pnl_usd, 0)
+          .toFixed(2)
+      );
 
   const profitTarget = config.dailyProfitTargetUsd ?? 10;
   const lossLimit = config.dailyLossLimitUsd ?? 10;

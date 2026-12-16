@@ -222,8 +222,21 @@ export interface RiseFallMarketSignal {
   durationUnit: "t" | "m" | "h";
   direction: RiseFallDirection;
   contractType: "CALL" | "PUT";
-  confidence: number; // Conservative 10-90
-  signalStrength10: number; // 1..10 honest indicator rating
+  /**
+   * Displayed confidence estimate, shrunk toward 50 and capped at 60
+   * (see confidenceFromIndicatorScore). This is NOT a measured win
+   * probability: the underlying score is additive indicator points, and
+   * observed Rise/Fall win rates are roughly 44-53%. Calibrating this
+   * number from a paper-trade journal is future work.
+   */
+  confidence: number;
+  /**
+   * Raw additive indicator score (10-90) for the chosen direction.
+   * Used for ranking and gating thresholds so behavior is unchanged by
+   * the confidence display mapping. Never display this as a percentage.
+   */
+  indicatorScore: number;
+  signalStrength10: number; // 1..10 indicator rating (from indicatorScore)
   riseScore: number;
   fallScore: number;
   strength: RiseFallStrength;
@@ -252,6 +265,26 @@ export interface RiseFallMarketSignal {
   reasonsSi: string[];
   warningsEn: string[];
   warningsSi: string[];
+}
+
+/** Hard cap for displayed Rise/Fall confidence. */
+export const RISE_FALL_CONFIDENCE_CAP = 60;
+
+/**
+ * Map the raw additive indicator score (10-90) to a displayed confidence
+ * estimate by shrinking it toward 50: 50 + (score - 50) * 0.25, capped
+ * at 60 (score 90 -> 60, 76 -> 57, 62 -> 53, 50 -> 50).
+ *
+ * The raw score is points for EMA/MACD/RSI/ADX/MTF agreement, not a
+ * measured win probability, so showing it directly as a percentage
+ * (e.g. "82%") implied a proven edge that paper results do not support.
+ * The mapping is monotonic, so signal ranking is preserved; gating
+ * thresholds use indicatorScore directly. This estimate is still
+ * uncalibrated — real calibration needs out-of-sample paper results.
+ */
+export function confidenceFromIndicatorScore(indicatorScore: number): number {
+  const shrunk = 50 + (indicatorScore - 50) * 0.25;
+  return Math.max(40, Math.min(RISE_FALL_CONFIDENCE_CAP, Math.round(shrunk)));
 }
 
 export function buildHtfContextFromCandles(
@@ -353,14 +386,22 @@ export function evaluateRiseFallFromPrice(
 
   // 4. ADX Trend Strength vs Sideways Chop Filter
   if (price.adx >= 26) {
-    if (riseScore >= fallScore) riseScore += 10;
+    // ADX measures trend strength, not direction: credit (and explain)
+    // only the side the other indicators already favor. Pushing this
+    // reason into both lists made the UI claim ADX supported whichever
+    // direction was displayed.
+    const adxFavorsRise = riseScore >= fallScore;
+    if (adxFavorsRise) riseScore += 10;
     else fallScore += 10;
     const msgEn = `ADX ${price.adx.toFixed(1)} confirms strong directional trend`;
     const msgSi = `ADX ${price.adx.toFixed(1)} මඟින් ප්‍රබල දිශානති ප්‍රවණතාව තහවුරු වේ`;
-    riseReasonsEn.push(msgEn);
-    riseReasonsSi.push(msgSi);
-    fallReasonsEn.push(msgEn);
-    fallReasonsSi.push(msgSi);
+    if (adxFavorsRise) {
+      riseReasonsEn.push(msgEn);
+      riseReasonsSi.push(msgSi);
+    } else {
+      fallReasonsEn.push(msgEn);
+      fallReasonsSi.push(msgSi);
+    }
   } else if (price.adx >= 20) {
     if (riseScore >= fallScore) riseScore += 5;
     else fallScore += 5;
@@ -389,6 +430,10 @@ export function evaluateRiseFallFromPrice(
           : "NEUTRAL";
 
   // 5. Strict RSI Overbought (>65) / Oversold (<35) Pullback Trap Filter
+  // Note: the healthy zones overlap at RSI 46-54, so both sides can gain
+  // +12 at once. That cancels out in the rise/fall difference but inflates
+  // the raw top score; the confidence shrink above mitigates the display
+  // effect. Left as-is for now to avoid changing signal behavior silently.
   let riseRsiTrap = false;
   let fallRsiTrap = false;
   if (price.rsi >= 46 && price.rsi <= 64) {
@@ -502,10 +547,16 @@ export function evaluateRiseFallFromPrice(
       else fallScore += 8;
       const mtfMsgEn = `MTF Confirmed: ${htfContext.htfLabelEn} EMA50 supports ${tentativeDir}`;
       const mtfMsgSi = `MTF තහවුරුයි: ${htfContext.htfLabelSi} EMA50 එකම දිශාවට පවතී`;
-      riseReasonsEn.push(mtfMsgEn);
-      riseReasonsSi.push(mtfMsgSi);
-      fallReasonsEn.push(mtfMsgEn);
-      fallReasonsSi.push(mtfMsgSi);
+      // Only the supported direction gets this reason; adding it to both
+      // lists let a FALL signal display "supports RISE" (and vice versa)
+      // if the final direction flipped after later penalties.
+      if (tentativeDir === "RISE") {
+        riseReasonsEn.push(mtfMsgEn);
+        riseReasonsSi.push(mtfMsgSi);
+      } else {
+        fallReasonsEn.push(mtfMsgEn);
+        fallReasonsSi.push(mtfMsgSi);
+      }
     } else {
       if (tentativeDir === "RISE") riseScore -= 16;
       else fallScore -= 16;
@@ -533,22 +584,26 @@ export function evaluateRiseFallFromPrice(
     direction = clampedRise > clampedFall ? "RISE" : "FALL";
   }
 
-  const confidence = direction === "NEUTRAL" ? Math.min(58, topScore) : topScore;
+  // Raw indicator score drives ranking/gating (unchanged behavior);
+  // displayed confidence is the shrunk, capped estimate derived from it.
+  const indicatorScore =
+    direction === "NEUTRAL" ? Math.min(58, topScore) : topScore;
+  const confidence = confidenceFromIndicatorScore(indicatorScore);
   const signalStrength10 = Math.max(
     1,
-    Math.min(10, Math.round(confidence / 9))
+    Math.min(10, Math.round(indicatorScore / 9))
   );
 
   // Strict Strong Signal gating: requires no RSI trap, no volatility skip, and MTF agreement (when available)
   const canBeStrong =
     direction !== "NEUTRAL" &&
-    confidence >= 76 &&
+    indicatorScore >= 76 &&
     !rsiTrapWarning &&
     !volatilitySkipped &&
     mtfConfirmed !== false;
 
   const strength: RiseFallStrength =
-    direction === "NEUTRAL" || confidence < 62 || volatilitySkipped
+    direction === "NEUTRAL" || indicatorScore < 62 || volatilitySkipped
       ? "WAIT"
       : canBeStrong
         ? "STRONG_SIGNAL"
@@ -597,6 +652,7 @@ export function evaluateRiseFallFromPrice(
     direction,
     contractType: direction === "FALL" ? "PUT" : "CALL",
     confidence,
+    indicatorScore,
     signalStrength10,
     riseScore: clampedRise,
     fallScore: clampedFall,
@@ -691,7 +747,9 @@ export function rankRiseFallSignals(
       const rank = { STRONG_SIGNAL: 3, MODERATE_SIGNAL: 2, WAIT: 1 };
       return rank[b.strength] - rank[a.strength];
     }
-    return b.confidence - a.confidence;
+    // Rank by raw indicator score (confidence is a shrunk display value;
+    // fall back to it for signals serialized before indicatorScore existed).
+    return (b.indicatorScore ?? b.confidence) - (a.indicatorScore ?? a.confidence);
   });
 }
 
@@ -768,7 +826,7 @@ export function findHistoricalRiseFallMatches(params: {
     const directionMatch = evalSig.direction === targetSignal.direction;
     const trendMatch =
       evalSig.emaAlignment === targetSignal.emaAlignment ||
-      evalSig.confidence >= 64;
+      evalSig.indicatorScore >= 64;
 
     if (directionMatch && trendMatch) {
       const entryPrice = series[i].close;

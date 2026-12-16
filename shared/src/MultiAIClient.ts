@@ -378,8 +378,11 @@ export async function confirmRiseFallWithAI(
     };
   }
 
-  const winRate = historicalStats ? historicalStats.winRatePct : signal.confidence;
-  const sampleSize = historicalStats ? historicalStats.matchedOccurrences : 0;
+  // Never present the indicator score/confidence as a backtest win rate:
+  // without historical stats the win rate is simply unknown.
+  const winRateText = historicalStats
+    ? `${historicalStats.winRatePct}% (Past ${historicalStats.matchedOccurrences})`
+    : "unknown (no historical sample)";
   const mtfTrend = signal.htfSummary
     ? `${signal.htfSummary} (${signal.mtfConfirmed === true ? "Aligned" : signal.mtfConfirmed === false ? "Conflict" : "Neutral"})`
     : "N/A";
@@ -391,11 +394,12 @@ export async function confirmRiseFallWithAI(
 Signal Data:
 - Market: ${signal.symbol} (${signal.direction})
 - RSI: ${signal.rsi.toFixed(1)} | ADX: ${signal.adx.toFixed(1)}
-- Backtest Win Rate: ${winRate}% (Past ${sampleSize})
+- Indicator Score: ${signal.indicatorScore ?? signal.confidence}/90 (uncalibrated, not a win probability)
+- Backtest Win Rate: ${winRateText}
 - MTF Trend: ${mtfTrend}
 - Near S/R Zone: ${signal.nearSR ? "YES" : "NO"}
 
-Rules: Reject if Backtest Win Rate is below 55%, RSI is overbought (>65 on RISE) or oversold (<35 on FALL), or Near S/R Zone is YES.
+Rules: Reject if Backtest Win Rate is unknown or below 55%, RSI is overbought (>65 on RISE) or oversold (<35 on FALL), or Near S/R Zone is YES.
 Respond ONLY in valid JSON:
 {"decision": "APPROVE" or "REJECT", "reason": "Short reason in Sinhala (max 15 words)"}`;
 

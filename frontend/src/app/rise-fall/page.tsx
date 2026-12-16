@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  confidenceFromIndicatorScore,
   confirmRiseFallWithAI,
   MARKET_MAP,
   rankRiseFallSignals,
@@ -390,13 +391,13 @@ export default function RiseFallPage() {
             : s.direction === "RISE"
               ? htfCtx.htfEmaAlignment === "BULLISH" || htfCtx.htfAboveEma50
               : htfCtx.htfEmaAlignment === "BEARISH" || !htfCtx.htfAboveEma50;
-        let nextConf = s.confidence;
+        let nextScore = s.indicatorScore ?? s.confidence;
         const nextReasonsEn = [...s.reasonsEn];
         const nextReasonsSi = [...s.reasonsSi];
         const nextWarningsEn = [...s.warningsEn];
         const nextWarningsSi = [...s.warningsSi];
         if (mtfOk === true) {
-          nextConf = Math.min(90, nextConf + 5);
+          nextScore = Math.min(90, nextScore + 5);
           nextReasonsEn.push(
             `MTF Confirmed: ${htfCtx.htfLabelEn} EMA50 supports ${s.direction}`
           );
@@ -404,7 +405,7 @@ export default function RiseFallPage() {
             `MTF තහවුරුයි: ${htfCtx.htfLabelSi} EMA50 එකම දිශාවට පවතී`
           );
         } else if (mtfOk === false) {
-          nextConf = Math.max(15, nextConf - 15);
+          nextScore = Math.max(15, nextScore - 15);
           nextWarningsEn.push(
             `MTF Conflict: ${htfCtx.htfLabelEn} EMA50 opposes ${s.direction}`
           );
@@ -413,9 +414,9 @@ export default function RiseFallPage() {
           );
         }
         const strength =
-          s.direction === "NEUTRAL" || nextConf < 62 || s.volatilitySkipped
+          s.direction === "NEUTRAL" || nextScore < 62 || s.volatilitySkipped
             ? "WAIT"
-            : nextConf >= 76 &&
+            : nextScore >= 76 &&
                 !s.rsiTrapWarning &&
                 !s.volatilitySkipped &&
                 mtfOk !== false
@@ -425,10 +426,11 @@ export default function RiseFallPage() {
           ...s,
           durationValue: activeDuration.durationValue,
           durationUnit: "t" as const,
-          confidence: nextConf,
+          indicatorScore: nextScore,
+          confidence: confidenceFromIndicatorScore(nextScore),
           signalStrength10: Math.max(
             1,
-            Math.min(10, Math.round(nextConf / 9))
+            Math.min(10, Math.round(nextScore / 9))
           ),
           strength,
           mtfConfirmed: mtfOk,
@@ -473,14 +475,47 @@ export default function RiseFallPage() {
     [filteredSignals]
   );
 
+  // Auto-focus lock: the detail panel used to jump to whichever market
+  // ranked #1 every few seconds, making it hard to read or verify.
+  // A new #1 must now hold the top rank for 10s before focus switches.
+  // Clicking a market still pins it immediately (selectedSignal).
+  const [lockedTopSymbol, setLockedTopSymbol] = useState<string | null>(null);
+  const topCandidateRef = useRef<{ symbol: string; since: number } | null>(
+    null
+  );
+  useEffect(() => {
+    if (selectedSignal || !topSignal) return;
+    if (!lockedTopSymbol) {
+      setLockedTopSymbol(topSignal.symbol);
+      return;
+    }
+    if (topSignal.symbol === lockedTopSymbol) {
+      topCandidateRef.current = null;
+      return;
+    }
+    const candidate = topCandidateRef.current;
+    if (!candidate || candidate.symbol !== topSignal.symbol) {
+      topCandidateRef.current = { symbol: topSignal.symbol, since: nowMs };
+    } else if (nowMs - candidate.since >= 10_000) {
+      setLockedTopSymbol(topSignal.symbol);
+      topCandidateRef.current = null;
+    }
+  }, [selectedSignal, topSignal, lockedTopSymbol, nowMs]);
+
   // Sync selectedSignal with freshest live object if symbol is still in activeSignals
   const focusedSignal = useMemo(() => {
-    if (!selectedSignal) return topSignal;
-    return (
-      activeSignals.find((s) => s.symbol === selectedSignal.symbol) ??
-      selectedSignal
-    );
-  }, [selectedSignal, activeSignals, topSignal]);
+    if (selectedSignal) {
+      return (
+        activeSignals.find((s) => s.symbol === selectedSignal.symbol) ??
+        selectedSignal
+      );
+    }
+    if (lockedTopSymbol) {
+      const locked = activeSignals.find((s) => s.symbol === lockedTopSymbol);
+      if (locked) return locked;
+    }
+    return topSignal;
+  }, [selectedSignal, activeSignals, topSignal, lockedTopSymbol]);
 
   const handleCheckHistory = useCallback(
     async (
@@ -650,8 +685,8 @@ export default function RiseFallPage() {
 
   const riseCount = activeSignals.filter((s) => s.direction === "RISE").length;
   const fallCount = activeSignals.filter((s) => s.direction === "FALL").length;
-  const strongCount = activeSignals.filter(
-    (s) => s.strength === "STRONG_SIGNAL"
+  const mtfCount = activeSignals.filter(
+    (s) => s.mtfConfirmed === true
   ).length;
 
   const navItemClass = (isActive: boolean) =>
@@ -739,7 +774,7 @@ export default function RiseFallPage() {
                 <div className="rounded bg-[#070a12] py-1.5">
                   <div className="text-[10px] text-slate-500">MTF</div>
                   <div className="text-xs font-semibold text-amber-300 tabular-nums">
-                    {strongCount}
+                    {mtfCount}
                   </div>
                 </div>
               </div>
@@ -1091,8 +1126,11 @@ export default function RiseFallPage() {
                             )}
                             {sig.direction === "NEUTRAL" ? "WAIT" : sig.direction}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-300 tabular-nums">
-                            {sig.signalStrength10}/10 · {sig.confidence}%
+                          <span
+                            className="text-[11px] font-medium text-slate-300 tabular-nums"
+                            title="Estimated confidence (uncalibrated, capped at 60%) — not a measured win rate"
+                          >
+                            {sig.signalStrength10}/10 · ~{sig.confidence}%
                           </span>
                         </div>
                       </button>
@@ -1162,12 +1200,15 @@ export default function RiseFallPage() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      {selectedSignal &&
-                        topSignal &&
-                        selectedSignal.symbol !== topSignal.symbol && (
+                      {topSignal &&
+                        focusedSignal.symbol !== topSignal.symbol && (
                           <button
                             type="button"
-                            onClick={() => setSelectedSignal(null)}
+                            onClick={() => {
+                              setSelectedSignal(null);
+                              setLockedTopSymbol(topSignal.symbol);
+                              topCandidateRef.current = null;
+                            }}
                             className="rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:text-white"
                           >
                             {isSi ? "#1 සංඥාවට" : "Focus #1 Top"}
@@ -1178,7 +1219,13 @@ export default function RiseFallPage() {
                           {focusedSignal.signalStrength10}/10
                         </div>
                         <div className="mt-0.5 text-[10px] uppercase tracking-wider text-slate-500 tabular-nums">
-                          {focusedSignal.confidence}% Confidence
+                          ~{focusedSignal.confidence}%{" "}
+                          {isSi ? "ඇස්තමේන්තු විශ්වාසය" : "Est. Confidence"}
+                        </div>
+                        <div className="mt-0.5 text-[10px] text-slate-600">
+                          {isSi
+                            ? "ජයග්‍රහණ අනුපාතයක් නොවේ"
+                            : "Not a measured win rate"}
                         </div>
                       </div>
                     </div>
