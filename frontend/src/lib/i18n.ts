@@ -96,6 +96,20 @@ export interface Translations {
   sessionTitle: string;
   sessionDesc: string;
   sessionPnlLabel: string;
+  sessionPnlShort: string;
+  rfRiskDisclaimerTitle: string;
+  rfRiskDisclaimerBody: string;
+  rfPaperJournalTitle: string;
+  rfPaperJournalNote: string;
+  rfPaperEmpty: string;
+  rfPaperSettled: string;
+  rfPaperWinRate: string;
+  rfPaperBreakeven: string;
+  rfPaperNetPnl: string;
+  rfPaperAvgPayout: string;
+  rfPaperTooSmall: string;
+  rfPaperAboveBreakeven: string;
+  rfPaperBelowBreakeven: string;
   sessionTargetLabel: string;
   sessionLossLimitLabel: string;
   sessionResetBtn: string;
@@ -215,7 +229,25 @@ const EN: Translations = {
   sessionTitle: "Session Profit Target & Auto-Stop",
   sessionDesc:
     "Set daily profit target and maximum loss limit ($) to lock in gains and prevent over-trading.",
-  sessionPnlLabel: "Session P&L (paper, today)",
+  sessionPnlLabel: "Session P&L (paper, today) — moves by itself as auto paper trades settle",
+  sessionPnlShort: "Paper P&L today",
+  rfRiskDisclaimerTitle: "Risk warning — please read",
+  rfRiskDisclaimerBody:
+    "These signals are estimates from past price movement, not financial advice, and no signal can guarantee a win. Deriv Rise/Fall trades can lose the full stake. Paper-test first, and only ever risk money you can afford to lose.",
+  rfPaperJournalTitle: "Paper Trade Journal (Rise/Fall)",
+  rfPaperJournalNote:
+    "Real recorded results of auto-opened CALL/PUT paper trades (opened when a bot recommendation reaches 85%+), over the loaded trade history — not a backtest. Simulated payout may differ from the live Deriv payout (typically ~1.88 per $1).",
+  rfPaperEmpty:
+    "No Rise/Fall paper trades recorded yet. They open automatically when a bot recommendation reaches 85%+.",
+  rfPaperSettled: "Settled trades",
+  rfPaperWinRate: "Actual win rate",
+  rfPaperBreakeven: "Breakeven win rate",
+  rfPaperNetPnl: "Net paper P&L",
+  rfPaperAvgPayout: "Avg payout / $1",
+  rfPaperTooSmall:
+    "Not enough data yet — fewer than 100 settled trades, so this win rate can still be mostly luck. Keep paper-testing.",
+  rfPaperAboveBreakeven: "Above breakeven so far",
+  rfPaperBelowBreakeven: "Below breakeven so far",
   sessionTargetLabel: "Daily Profit Target ($)",
   sessionLossLimitLabel: "Daily Loss Limit ($)",
   sessionResetBtn: "Reset Session",
@@ -359,7 +391,25 @@ const SI: Translations = {
   sessionTitle: "දෛනික ලාභ ඉලක්කය සහ Auto-Stop සීමාවන්",
   sessionDesc:
     "ලාභ ආරක්ෂා කරගැනීමට සහ අනවශ්‍ය ලෙස trade කිරීම වැළැක්වීමට දෛනික ලාභ ඉලක්කය සහ උපරිම අලාභ සීමාව ($) සකසන්න.",
-  sessionPnlLabel: "අද Session P&L (paper)",
+  sessionPnlLabel: "අද Session P&L (paper) — auto paper ගනුදෙනු අවසන් වන විට තනිවම වෙනස් වේ",
+  sessionPnlShort: "අද Paper P&L",
+  rfRiskDisclaimerTitle: "අවදානම් අනතුරු ඇඟවීම — කරුණාකර කියවන්න",
+  rfRiskDisclaimerBody:
+    "මෙම සංඥා අතීත මිල චලනය මත පදනම් වූ ඇස්තමේන්තු පමණි; මෙය මූල්‍ය උපදෙස් නොවේ, කිසිම සංඥාවකට දිනුම සහතික කළ නොහැක. Deriv Rise/Fall ගනුදෙනුවකදී සම්පූර්ණ මුදලම අහිමි විය හැක. පළමුව paper-test කරන්න; අහිමි වුවහොත් දරාගත හැකි මුදලක් පමණක් යොදවන්න.",
+  rfPaperJournalTitle: "Paper Trade වාර්තාව (Rise/Fall)",
+  rfPaperJournalNote:
+    "ස්වයංක්‍රීයව විවෘත වූ CALL/PUT paper ගනුදෙනුවල (බොට් නිර්දේශය 85%+ වූ විට) සැබෑ වාර්තාගත ප්‍රතිඵල, පූරණය වූ ඉතිහාසය පුරා — මෙය backtest එකක් නොවේ. අනුකරණ payout එක සජීවී Deriv payout එකට (සාමාන්‍යයෙන් $1 කට ~1.88) වෙනස් විය හැක.",
+  rfPaperEmpty:
+    "තවම Rise/Fall paper ගනුදෙනු වාර්තා වී නැත. බොට් නිර්දේශය 85%+ වූ විට ඒවා ස්වයංක්‍රීයව විවෘත වේ.",
+  rfPaperSettled: "අවසන් වූ ගනුදෙනු",
+  rfPaperWinRate: "සැබෑ දිනුම් අනුපාතය",
+  rfPaperBreakeven: "Breakeven දිනුම් අනුපාතය",
+  rfPaperNetPnl: "ශුද්ධ paper P&L",
+  rfPaperAvgPayout: "සාමාන්‍ය payout / $1",
+  rfPaperTooSmall:
+    "තවම දත්ත ප්‍රමාණවත් නැත — අවසන් වූ ගනුදෙනු 100ට අඩු බැවින් මෙම දිනුම් අනුපාතය බොහෝ දුරට වාසනාව විය හැක. paper-test කිරීම දිගටම කරන්න.",
+  rfPaperAboveBreakeven: "දැනට breakeven එකට වඩා ඉහළයි",
+  rfPaperBelowBreakeven: "දැනට breakeven එකට වඩා පහළයි",
   sessionTargetLabel: "දෛනික ලාභ ඉලක්කය ($)",
   sessionLossLimitLabel: "දෛනික අලාභ සීමාව ($)",
   sessionResetBtn: "Session අලුතින් අරඹන්න",

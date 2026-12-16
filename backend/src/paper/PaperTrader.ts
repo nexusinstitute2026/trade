@@ -5,6 +5,7 @@ import type {
   PaperTrade,
   TickPoint,
 } from "@profithub/shared";
+import { computeRiseFallPaperStats } from "@profithub/shared";
 import { FirebaseStore } from "./FirebaseStore";
 
 function payoutMultiplier(contractType: string): number {
@@ -188,6 +189,7 @@ export class PaperTrader {
     storageMode: "firebase" | "local_json";
     summaries: BotPerformanceSummary[];
     recentTrades: PaperTrade[];
+    riseFall: ReturnType<typeof computeRiseFallPaperStats>;
   } {
     const map = new Map<string, PaperTrade[]>();
     for (const t of this.trades) {
@@ -252,6 +254,7 @@ export class PaperTrader {
       storageMode: this.store.getStorageMode(),
       summaries,
       recentTrades: this.trades.slice(-40).reverse(),
+      riseFall: computeRiseFallPaperStats(this.trades),
     };
   }
 }

@@ -338,6 +338,28 @@ export interface BotPerformanceSummary {
   last_trade_at: string;
 }
 
+export interface RiseFallPaperStats {
+  /** CALL/PUT paper trades in the loaded window. */
+  totalTrades: number;
+  settledTrades: number;
+  wins: number;
+  losses: number;
+  pending: number;
+  /** Actual settled win rate %, or null when nothing has settled. */
+  winRatePct: number | null;
+  netPnlUsd: number;
+  /** Average payout per $1 stake implied by winning trades. */
+  avgPayout: number;
+  /** True when avgPayout is the typical 1.88 reference, not measured. */
+  payoutIsAssumed: boolean;
+  /** Win rate needed just to break even at avgPayout (1/payout). */
+  breakevenWinRatePct: number;
+  /** True below 100 settled trades: not enough data to judge. */
+  sampleTooSmall: boolean;
+  /** All paper trades (every contract type) in the loaded window. */
+  windowTrades: number;
+}
+
 import type { CrashPumpPrediction } from "./CrashPumpPredictor";
 import type { RiseFallMarketSignal } from "./RiseFallAnalyzer";
 
@@ -369,5 +391,6 @@ export interface StreamPayload {
     storageMode: "firebase" | "local_json" | "browser_memory";
     summaries: BotPerformanceSummary[];
     recentTrades: PaperTrade[];
+    riseFall?: RiseFallPaperStats;
   };
 }

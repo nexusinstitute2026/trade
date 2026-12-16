@@ -12,3 +12,4 @@ export * from "./telegram";
 export * from "./backtester";
 export * from "./CrashPumpPredictor";
 export * from "./RiseFallAnalyzer";
+export * from "./paperStats";

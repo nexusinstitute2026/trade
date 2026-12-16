@@ -6,6 +6,7 @@ import {
   buildBotLeaderboard,
   buildQuantFallbackRecommendation,
   clearAICache,
+  computeRiseFallPaperStats,
   DEFAULT_AI_MODELS,
   formatCrashPumpTelegramMessage,
   formatTelegramSignalMessage,
@@ -169,6 +170,9 @@ function summarizePaperTrades(
     storageMode,
     summaries,
     recentTrades: trades.slice(-40).reverse(),
+    // Stats use the full loaded set (up to 250 from Firestore / 400 in
+    // browser memory), not just the recent-40 display window.
+    riseFall: computeRiseFallPaperStats(trades),
   };
 }
 

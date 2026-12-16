@@ -212,6 +212,9 @@ export function ControlBar({
                     : "bg-slate-500"
               }`}
             />
+            <span className="hidden text-[10px] font-medium text-slate-400 sm:inline">
+              {t.sessionPnlShort}
+            </span>
             <span
               className={`font-semibold ${
                 sessionPnL >= 0 ? "text-emerald-400" : "text-rose-400"

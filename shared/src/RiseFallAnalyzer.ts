@@ -430,19 +430,27 @@ export function evaluateRiseFallFromPrice(
           : "NEUTRAL";
 
   // 5. Strict RSI Overbought (>65) / Oversold (<35) Pullback Trap Filter
-  // Note: the healthy zones overlap at RSI 46-54, so both sides can gain
-  // +12 at once. That cancels out in the rise/fall difference but inflates
-  // the raw top score; the confidence shrink above mitigates the display
-  // effect. Left as-is for now to avoid changing signal behavior silently.
+  // Healthy zone for RISE is RSI 46-64, for FALL 36-54. In the neutral
+  // overlap (46-54) RSI favors neither direction, so each side gets
+  // half credit (+6) instead of both gaining the full +12. That keeps
+  // the rise/fall difference (and therefore direction) exactly as
+  // before, but stops the overlap inflating the top indicatorScore by
+  // 6 points toward the 56/62/76 gating thresholds.
+  const rsiNeutralOverlap = price.rsi >= 46 && price.rsi <= 54;
+  const rsiHealthyPoints = rsiNeutralOverlap ? 6 : 12;
   let riseRsiTrap = false;
   let fallRsiTrap = false;
   if (price.rsi >= 46 && price.rsi <= 64) {
-    riseScore += 12;
+    riseScore += rsiHealthyPoints;
     riseReasonsEn.push(
-      `Healthy RSI (${price.rsi.toFixed(1)}) with clean headroom below 65`
+      rsiNeutralOverlap
+        ? `Neutral RSI (${price.rsi.toFixed(1)}) — favors neither direction`
+        : `Healthy RSI (${price.rsi.toFixed(1)}) with clean headroom below 65`
     );
     riseReasonsSi.push(
-      `RSI (${price.rsi.toFixed(1)}) සෞඛ්‍ය සම්පන්න මට්ටමක පවතී`
+      rsiNeutralOverlap
+        ? `RSI (${price.rsi.toFixed(1)}) මධ්‍යස්ථයි — දිශාවක් තෝරා නැත`
+        : `RSI (${price.rsi.toFixed(1)}) සෞඛ්‍ය සම්පන්න මට්ටමක පවතී`
     );
   } else if (price.rsi > 65) {
     riseRsiTrap = true;
@@ -450,12 +458,16 @@ export function evaluateRiseFallFromPrice(
   }
 
   if (price.rsi <= 54 && price.rsi >= 36) {
-    fallScore += 12;
+    fallScore += rsiHealthyPoints;
     fallReasonsEn.push(
-      `Healthy RSI (${price.rsi.toFixed(1)}) with clean headroom above 35`
+      rsiNeutralOverlap
+        ? `Neutral RSI (${price.rsi.toFixed(1)}) — favors neither direction`
+        : `Healthy RSI (${price.rsi.toFixed(1)}) with clean headroom above 35`
     );
     fallReasonsSi.push(
-      `RSI (${price.rsi.toFixed(1)}) පහළ යෑමට සුදුසු මට්ටමක පවතී`
+      rsiNeutralOverlap
+        ? `RSI (${price.rsi.toFixed(1)}) මධ්‍යස්ථයි — දිශාවක් තෝරා නැත`
+        : `RSI (${price.rsi.toFixed(1)}) පහළ යෑමට සුදුසු මට්ටමක පවතී`
     );
   } else if (price.rsi < 35) {
     fallRsiTrap = true;
@@ -743,6 +755,11 @@ export function rankRiseFallSignals(
     const aActive = a.direction !== "NEUTRAL" && !a.volatilitySkipped ? 1 : 0;
     const bActive = b.direction !== "NEUTRAL" && !b.volatilitySkipped ? 1 : 0;
     if (aActive !== bActive) return bActive - aActive;
+    // MTF-conflict signals rank below confirmed/unchecked ones, so a
+    // "Conflict" card cannot sit at #1 above MTF-confirmed signals.
+    const aConflict = a.mtfConfirmed === false ? 1 : 0;
+    const bConflict = b.mtfConfirmed === false ? 1 : 0;
+    if (aConflict !== bConflict) return aConflict - bConflict;
     if (a.strength !== b.strength) {
       const rank = { STRONG_SIGNAL: 3, MODERATE_SIGNAL: 2, WAIT: 1 };
       return rank[b.strength] - rank[a.strength];

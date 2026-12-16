@@ -6,6 +6,7 @@ import {
   MARKET_MAP,
   MarketStore,
   analyzeRiseFallMarketsFromSnapshots,
+  rankRiseFallSignals,
   resolveCandlePlan,
   type PriceState,
 } from "@profithub/shared";
@@ -250,5 +251,59 @@ describe("RiseFallAnalyzer", () => {
     expect(
       sig.reasonsEn.some((r) => r.includes("EMA50 supports RISE"))
     ).toBe(false);
+  });
+
+  test("neutral RSI overlap (46-54) gives half credit, not +12 to both sides", () => {
+    // Weaker setup so scores stay below the 90 clamp and the RSI
+    // contribution is directly visible.
+    const base = { adx: 22, lrAngle: 2 };
+    const neutral = evaluateRiseFallFromPrice(
+      MARKET_MAP["R_100"],
+      makePriceState({ ...base, rsi: 50 }),
+      "10t"
+    );
+    const healthy = evaluateRiseFallFromPrice(
+      MARKET_MAP["R_100"],
+      makePriceState({ ...base, rsi: 60 }),
+      "10t"
+    );
+    expect(neutral.direction).toBe("RISE");
+    expect(healthy.direction).toBe("RISE");
+    // +6 instead of +12 in the overlap: exactly 6 points lower.
+    expect(healthy.indicatorScore - neutral.indicatorScore).toBe(6);
+    expect(
+      neutral.reasonsEn.some((r) => r.includes("Neutral RSI"))
+    ).toBe(true);
+  });
+
+  test("ranking puts MTF-conflict signals below confirmed ones", () => {
+    const confirmed = evaluateRiseFallFromPrice(
+      MARKET_MAP["R_75"],
+      makePriceState({ adx: 22, lrAngle: 2, rsi: 60 }),
+      "10t",
+      undefined,
+      {
+        htfLabelEn: "15m HTF",
+        htfLabelSi: "මි.15 HTF",
+        htfEmaAlignment: "BULLISH",
+        htfAboveEma50: true,
+      }
+    );
+    const conflict = evaluateRiseFallFromPrice(
+      MARKET_MAP["R_100"],
+      makePriceState({}),
+      "10t",
+      undefined,
+      {
+        htfLabelEn: "15m HTF",
+        htfLabelSi: "මි.15 HTF",
+        htfEmaAlignment: "BEARISH",
+        htfAboveEma50: false,
+      }
+    );
+    expect(confirmed.mtfConfirmed).toBe(true);
+    expect(conflict.mtfConfirmed).toBe(false);
+    const ranked = rankRiseFallSignals([conflict, confirmed]);
+    expect(ranked[0].symbol).toBe("R_75");
   });
 });

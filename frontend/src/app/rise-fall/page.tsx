@@ -486,7 +486,13 @@ export default function RiseFallPage() {
   useEffect(() => {
     if (selectedSignal || !topSignal) return;
     if (!lockedTopSymbol) {
-      setLockedTopSymbol(topSignal.symbol);
+      // Wait until most markets have loaded before locking focus;
+      // otherwise the first warmed market (often R_10) gets pinned
+      // even though it is not the real #1. Until then focus follows
+      // the live top signal.
+      if (activeSignals.length >= 12) {
+        setLockedTopSymbol(topSignal.symbol);
+      }
       return;
     }
     if (topSignal.symbol === lockedTopSymbol) {
@@ -500,7 +506,7 @@ export default function RiseFallPage() {
       setLockedTopSymbol(topSignal.symbol);
       topCandidateRef.current = null;
     }
-  }, [selectedSignal, topSignal, lockedTopSymbol, nowMs]);
+  }, [selectedSignal, topSignal, lockedTopSymbol, nowMs, activeSignals.length]);
 
   // Sync selectedSignal with freshest live object if symbol is still in activeSignals
   const focusedSignal = useMemo(() => {
@@ -683,6 +689,7 @@ export default function RiseFallPage() {
     }
   };
 
+  const rfPaper = payload?.paperStats.riseFall ?? null;
   const riseCount = activeSignals.filter((s) => s.direction === "RISE").length;
   const fallCount = activeSignals.filter((s) => s.direction === "FALL").length;
   const mtfCount = activeSignals.filter(
@@ -1027,6 +1034,17 @@ export default function RiseFallPage() {
             </div>
           </section>
 
+          {/* Risk disclaimer (always visible, not hover-only) */}
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs leading-relaxed text-amber-200/90">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <p>
+              <span className="font-semibold text-amber-300">
+                {t.rfRiskDisclaimerTitle}:{" "}
+              </span>
+              {t.rfRiskDisclaimerBody}
+            </p>
+          </div>
+
           {candleError && (
             <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-4 py-2.5 text-xs text-rose-300">
               {candleError}
@@ -1082,7 +1100,10 @@ export default function RiseFallPage() {
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="truncate text-xs font-semibold text-slate-100">
+                            <span
+                              className="truncate text-xs font-semibold text-slate-100"
+                              title={isSi ? sig.marketNameSi : sig.marketName}
+                            >
                               {isSi ? sig.marketNameSi : sig.marketName}
                             </span>
                             {isTopPick && (
@@ -1130,7 +1151,10 @@ export default function RiseFallPage() {
                             className="text-[11px] font-medium text-slate-300 tabular-nums"
                             title="Estimated confidence (uncalibrated, capped at 60%) — not a measured win rate"
                           >
-                            {sig.signalStrength10}/10 · ~{sig.confidence}%
+                            {sig.signalStrength10}/10 · ~{sig.confidence}%{" "}
+                            <span className="text-[9px] text-slate-500">
+                              {isSi ? "ඇස්ත." : "est."}
+                            </span>
                           </span>
                         </div>
                       </button>
@@ -1395,6 +1419,18 @@ export default function RiseFallPage() {
                             </span>
                           </div>
 
+                          {historyStats.winRatePct < 53.2 &&
+                            historyStats.matchedOccurrences >= 10 && (
+                              <div className="flex items-start gap-2 rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2 text-[11px] text-amber-200">
+                                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                                <span>
+                                  {isSi
+                                    ? `අවවාදයයි: මෙම රටාවේ අතීත දිනුම් අනුපාතය (${historyStats.winRatePct}%) breakeven අනුපාතයට (~53.2%, payout ~1.88) වඩා අඩුයි. ඇස්තමේන්තු විශ්වාසය මෙය නොසලකා හරියි — ප්‍රවේශම් වන්න.`
+                                    : `Warning: this pattern's past win rate (${historyStats.winRatePct}%) is below the breakeven rate (~53.2% at ~1.88 payout). The estimated confidence does not override this — be careful.`}
+                                </span>
+                              </div>
+                            )}
+
                           {historyStats.recentMatches.length > 0 && (
                             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                               {historyStats.recentMatches
@@ -1563,7 +1599,8 @@ export default function RiseFallPage() {
                             type="number"
                             min={0.35}
                             max={autoTrade.maxStakeUsd}
-                            step={0.5}
+                            step={0.05}
+                            disabled={focusedSignal.direction === "NEUTRAL"}
                             value={stakeInput}
                             onChange={(e) =>
                               setStakeInput(
@@ -1576,7 +1613,11 @@ export default function RiseFallPage() {
 
                         <div className="min-w-[110px] flex-1 rounded-lg border border-white/[0.06] bg-[#0b101b] px-2.5 py-1.5 text-[11px] text-slate-300">
                           <div className="truncate font-mono text-slate-200">
-                            {focusedSignal.contractType} · {focusedSignal.symbol}
+                            {focusedSignal.direction === "NEUTRAL"
+                              ? isSi
+                                ? `WAIT — දිශාවක් නැත · ${focusedSignal.symbol}`
+                                : `WAIT — no direction · ${focusedSignal.symbol}`
+                              : `${focusedSignal.contractType} · ${focusedSignal.symbol}`}
                           </div>
                           <div className="text-[10px] text-cyan-400">
                             {isSi ? durationPlan.labelSi : durationPlan.labelEn}
@@ -1681,6 +1722,106 @@ export default function RiseFallPage() {
               )}
             </section>
           </div>
+          {/* Paper trade journal: real recorded CALL/PUT results */}
+          <section className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-cyan-400" />
+              <h2 className="text-sm font-semibold text-white">
+                {t.rfPaperJournalTitle}
+              </h2>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              {t.rfPaperJournalNote}
+            </p>
+            {!rfPaper || rfPaper.totalTrades === 0 ? (
+              <p className="rounded-lg border border-white/[0.06] bg-[#070a12] px-3 py-2.5 text-xs text-slate-400">
+                {t.rfPaperEmpty}
+              </p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                    <div className="text-[11px] text-slate-500">
+                      {t.rfPaperSettled}
+                    </div>
+                    <div className="mt-1 text-base font-semibold text-white tabular-nums">
+                      {rfPaper.settledTrades}
+                      <span className="ml-1.5 text-[11px] font-normal text-slate-400">
+                        {rfPaper.wins}W / {rfPaper.losses}L
+                        {rfPaper.pending > 0
+                          ? ` · ${rfPaper.pending} pending`
+                          : ""}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                    <div className="text-[11px] text-slate-500">
+                      {t.rfPaperWinRate}
+                    </div>
+                    <div className="mt-1 text-base font-semibold text-white tabular-nums">
+                      {rfPaper.winRatePct === null
+                        ? "—"
+                        : `${rfPaper.winRatePct}%`}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                    <div className="text-[11px] text-slate-500">
+                      {t.rfPaperBreakeven}
+                    </div>
+                    <div className="mt-1 text-base font-semibold text-amber-300 tabular-nums">
+                      {rfPaper.breakevenWinRatePct}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                    <div className="text-[11px] text-slate-500">
+                      {t.rfPaperAvgPayout}
+                      {rfPaper.payoutIsAssumed
+                        ? isSi
+                          ? " (උපකල්පිත)"
+                          : " (assumed)"
+                        : ""}
+                    </div>
+                    <div className="mt-1 text-base font-semibold text-white tabular-nums">
+                      {rfPaper.avgPayout.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                    <div className="text-[11px] text-slate-500">
+                      {t.rfPaperNetPnl}
+                    </div>
+                    <div
+                      className={`mt-1 text-base font-semibold tabular-nums ${
+                        rfPaper.netPnlUsd >= 0
+                          ? "text-emerald-400"
+                          : "text-rose-400"
+                      }`}
+                    >
+                      {rfPaper.netPnlUsd >= 0 ? "+" : "-"}$
+                      {Math.abs(rfPaper.netPnlUsd).toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                    <div className="text-[11px] text-slate-500">
+                      {isSi ? "තත්ත්වය" : "Status"}
+                    </div>
+                    <div className="mt-1 text-xs font-semibold leading-snug text-slate-200">
+                      {rfPaper.winRatePct === null
+                        ? "—"
+                        : rfPaper.winRatePct >= rfPaper.breakevenWinRatePct
+                          ? t.rfPaperAboveBreakeven
+                          : t.rfPaperBelowBreakeven}
+                    </div>
+                  </div>
+                </div>
+                {rfPaper.sampleTooSmall && (
+                  <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5 text-[11px] text-amber-200">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <span>{t.rfPaperTooSmall}</span>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
         </main>
       </div>
 
