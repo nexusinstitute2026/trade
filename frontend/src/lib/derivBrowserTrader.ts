@@ -246,9 +246,11 @@ export async function executeAndTrackDerivContract(
         basis: "stake",
         contract_type: contractType,
         currency,
-        symbol,
         duration: durationTicks,
         duration_unit: "t",
+        // New Deriv Options API (api.derivws.com OTP WS) requires `underlying_symbol`;
+        // legacy v3 WS expects `symbol`.
+        ...(otpWsUrl ? { underlying_symbol: symbol } : { symbol }),
       };
       if (
         typeof predictionDigit === "number" &&

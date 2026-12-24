@@ -1405,59 +1405,66 @@ export default function OverUnderPage() {
                       {liveTxs.map((tx) => (
                         <div
                           key={tx.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.05] bg-[#0b101b] px-2.5 py-1.5 text-[11px] tabular-nums"
+                          className="rounded border border-white/[0.05] bg-[#0b101b] px-2.5 py-1.5 text-[11px] tabular-nums"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-mono text-[10px] text-slate-500">
-                              {tx.time}
-                            </span>
-                            <span className="font-semibold text-white">
-                              {tx.symbol}
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                tx.botId === "OVER_0"
-                                  ? "bg-cyan-500/15 text-cyan-300"
-                                  : "bg-indigo-500/15 text-indigo-300"
-                              }`}
-                            >
-                              {tx.botId === "OVER_0" ? "OVR 0" : "UND 9"}
-                            </span>
-                            <span className="text-slate-400">
-                              ${tx.stakeUsd.toFixed(2)}
-                            </span>
-                            {tx.contractId && (
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
                               <span className="font-mono text-[10px] text-slate-500">
-                                #{tx.contractId}
+                                {tx.time}
                               </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {typeof tx.profit === "number" &&
-                              (tx.status === "WIN" || tx.status === "LOSS") && (
-                                <span
-                                  className={`font-mono font-bold ${
-                                    tx.profit >= 0
-                                      ? "text-emerald-400"
-                                      : "text-rose-400"
-                                  }`}
-                                >
-                                  {tx.profit >= 0 ? "+" : ""}$
-                                  {tx.profit.toFixed(2)}
+                              <span className="font-semibold text-white">
+                                {tx.symbol}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  tx.botId === "OVER_0"
+                                    ? "bg-cyan-500/15 text-cyan-300"
+                                    : "bg-indigo-500/15 text-indigo-300"
+                                }`}
+                              >
+                                {tx.botId === "OVER_0" ? "OVR 0" : "UND 9"}
+                              </span>
+                              <span className="text-slate-400">
+                                ${tx.stakeUsd.toFixed(2)}
+                              </span>
+                              {tx.contractId && (
+                                <span className="font-mono text-[10px] text-slate-500">
+                                  #{tx.contractId}
                                 </span>
                               )}
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                                tx.status === "WIN"
-                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                                  : tx.status === "LOSS" || tx.status === "ERROR"
-                                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                                    : "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                              }`}
-                            >
-                              {tx.status}
-                            </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {typeof tx.profit === "number" &&
+                                (tx.status === "WIN" || tx.status === "LOSS") && (
+                                  <span
+                                    className={`font-mono font-bold ${
+                                      tx.profit >= 0
+                                        ? "text-emerald-400"
+                                        : "text-rose-400"
+                                    }`}
+                                  >
+                                    {tx.profit >= 0 ? "+" : ""}$
+                                    {tx.profit.toFixed(2)}
+                                  </span>
+                                )}
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                  tx.status === "WIN"
+                                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                                    : tx.status === "LOSS" || tx.status === "ERROR"
+                                      ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                                      : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                                }`}
+                              >
+                                {tx.status}
+                              </span>
+                            </div>
                           </div>
+                          {tx.error && (
+                            <div className="mt-1 font-mono text-[10px] text-rose-300/90 break-words">
+                              {tx.error}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
