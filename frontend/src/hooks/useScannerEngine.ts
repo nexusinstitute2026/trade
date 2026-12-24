@@ -893,13 +893,24 @@ export function useScannerEngine() {
         configRef.current.categoryFilter
       );
       const snapMap = new Map(snapshots.map((s) => [s.symbol, s]));
-      const { recommendation, errors } = await validateWithMultiAI(
-        settingsRef.current.aiProviders,
-        leaderboard,
-        snapMap,
-        configRef.current.balanceUsd,
-        configRef.current.riskMode
-      );
+      const onOverUnderPage =
+        typeof window !== "undefined" &&
+        window.location.pathname.includes("/over-under");
+      const { recommendation, errors } = onOverUnderPage
+        ? {
+            recommendation: buildQuantFallbackRecommendation(
+              leaderboard,
+              configRef.current.riskMode
+            ),
+            errors: [] as string[],
+          }
+        : await validateWithMultiAI(
+            settingsRef.current.aiProviders,
+            leaderboard,
+            snapMap,
+            configRef.current.balanceUsd,
+            configRef.current.riskMode
+          );
       lastAIRecRef.current = recommendation;
       lastAIErrorsRef.current = errors;
 
@@ -990,8 +1001,8 @@ export function useScannerEngine() {
     aiCycleTriggerRef.current = () => {
       void aiCycle();
     };
-    const aiTimer = setInterval(() => void aiCycle(), 20_000);
-    const initialAi = setTimeout(() => void aiCycle(), 5_000);
+    const aiTimer = setInterval(() => void aiCycle(), 90_000);
+    const initialAi = setTimeout(() => void aiCycle(), 8_000);
 
     return () => {
       stopped = true;

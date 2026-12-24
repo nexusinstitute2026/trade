@@ -218,7 +218,9 @@ async function callSingleProvider(
   return cleanJsonText(text);
 }
 
-const AI_CACHE_TTL_MS = 60_000;
+const AI_CACHE_TTL_MS = 120_000;
+const GROQ_RATE_LIMIT_COOLDOWN_MS = 120_000;
+let groqCooldownUntil = 0;
 let cachedAIResult: {
   fingerprint: string;
   timestamp: number;
@@ -246,6 +248,7 @@ function computeCandidateFingerprint(
 
 export function clearAICache(): void {
   cachedAIResult = null;
+  groqCooldownUntil = 0;
 }
 
 export async function validateWithMultiAI(
@@ -260,7 +263,11 @@ export async function validateWithMultiAI(
   );
   const eligible = leaderboard.filter((m) => !m.filteredOut);
 
-  if (activeProviders.length === 0 || eligible.length === 0) {
+  if (
+    activeProviders.length === 0 ||
+    eligible.length === 0 ||
+    Date.now() < groqCooldownUntil
+  ) {
     return {
       recommendation: buildQuantFallbackRecommendation(leaderboard, riskMode),
       errors: [],
@@ -308,6 +315,9 @@ export async function validateWithMultiAI(
       return { recommendation, errors };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("429")) {
+        groqCooldownUntil = Date.now() + GROQ_RATE_LIMIT_COOLDOWN_MS;
+      }
       errors.push(`${provider.provider}: ${msg}`);
     }
   }
