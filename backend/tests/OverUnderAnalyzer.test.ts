@@ -25,13 +25,18 @@ describe("OverUnderAnalyzer (over 0.xml & under 9 .xml)", () => {
     expect(syms).not.toContain("BOOM500");
     expect(syms).not.toContain("CRASH500");
   });
-  test("evaluateOver0Checks matches exact over 0.xml Blockly condition (d1<=3 && d1==d2 && d3<3)", () => {
+  test("evaluateOver0Checks matches both forward (221) and mirror (122) patterns", () => {
     expect(evaluateOver0Checks(2, 2, 1).triggerState).toBe("TRIGGER_READY");
+    expect(evaluateOver0Checks(2, 2, 1).checks.matchedPattern).toBe("AAB");
+    expect(evaluateOver0Checks(1, 2, 2).triggerState).toBe("TRIGGER_READY");
+    expect(evaluateOver0Checks(1, 2, 2).checks.matchedPattern).toBe("BAA");
     expect(evaluateOver0Checks(3, 3, 0).triggerState).toBe("TRIGGER_READY");
+    expect(evaluateOver0Checks(0, 3, 3).triggerState).toBe("TRIGGER_READY");
     expect(evaluateOver0Checks(0, 0, 2).triggerState).toBe("TRIGGER_READY");
 
     // Boundary rejections (not TRIGGER_READY)
     expect(evaluateOver0Checks(4, 4, 1).triggerState).toBe("WATCH");
+    expect(evaluateOver0Checks(1, 4, 4).triggerState).toBe("WATCH");
     expect(evaluateOver0Checks(3, 3, 3).checks.d3InRange).toBe(false);
     expect(evaluateOver0Checks(3, 3, 3).triggerState).toBe("ARMED_PAIR");
     expect(evaluateOver0Checks(2, 1, 0).triggerState).toBe("WATCH");
@@ -41,13 +46,18 @@ describe("OverUnderAnalyzer (over 0.xml & under 9 .xml)", () => {
     expect(evaluateOver0Checks(null, 3, 3).triggerState).toBe("ARMED_PAIR");
   });
 
-  test("evaluateUnder9Checks matches exact under 9 .xml Blockly condition (d1>=7 && d1==d2 && d3>7)", () => {
+  test("evaluateUnder9Checks matches both forward (889) and mirror (988) patterns", () => {
     expect(evaluateUnder9Checks(8, 8, 9).triggerState).toBe("TRIGGER_READY");
+    expect(evaluateUnder9Checks(8, 8, 9).checks.matchedPattern).toBe("AAB");
+    expect(evaluateUnder9Checks(9, 8, 8).triggerState).toBe("TRIGGER_READY");
+    expect(evaluateUnder9Checks(9, 8, 8).checks.matchedPattern).toBe("BAA");
     expect(evaluateUnder9Checks(7, 7, 8).triggerState).toBe("TRIGGER_READY");
+    expect(evaluateUnder9Checks(8, 7, 7).triggerState).toBe("TRIGGER_READY");
     expect(evaluateUnder9Checks(9, 9, 8).triggerState).toBe("TRIGGER_READY");
 
     // Boundary rejections (not TRIGGER_READY)
     expect(evaluateUnder9Checks(6, 6, 9).triggerState).toBe("WATCH");
+    expect(evaluateUnder9Checks(9, 6, 6).triggerState).toBe("WATCH");
     expect(evaluateUnder9Checks(7, 7, 7).checks.d3InRange).toBe(false);
     expect(evaluateUnder9Checks(7, 7, 7).triggerState).toBe("ARMED_PAIR");
     expect(evaluateUnder9Checks(8, 9, 8).triggerState).toBe("WATCH");
@@ -171,15 +181,27 @@ describe("OverUnderAnalyzer (over 0.xml & under 9 .xml)", () => {
     expect(pass.eligible).toBe(true);
     expect(pass.reasonCode).toBe("ELIGIBLE");
 
-    // 3/30 = 10.0% (>= 10%) => BLOCKED
+    // 3/30 = 10.0% (>= 10%) => BLOCKED when enforceBarrierFilter is ON
     const highBarrier = evaluateAutoTradeEligibility({
       symbol: "1HZ100V",
       botId: "OVER_0",
       backtest10m: perfect10m,
       barrierPct30: 10.0,
+      enforceBarrierFilter: true,
     });
     expect(highBarrier.eligible).toBe(false);
     expect(highBarrier.reasonCode).toBe("BARRIER_TOO_HIGH_30T");
+
+    // 3/30 = 10.0% => ELIGIBLE when enforceBarrierFilter toggle is OFF
+    const highBarrierAllowed = evaluateAutoTradeEligibility({
+      symbol: "1HZ100V",
+      botId: "OVER_0",
+      backtest10m: perfect10m,
+      barrierPct30: 10.0,
+      enforceBarrierFilter: false,
+    });
+    expect(highBarrierAllowed.eligible).toBe(true);
+    expect(highBarrierAllowed.reasonCode).toBe("ELIGIBLE");
 
     // Not 100% win => BLOCKED
     const lossRes = evaluateAutoTradeEligibility({

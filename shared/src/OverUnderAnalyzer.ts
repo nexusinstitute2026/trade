@@ -56,10 +56,16 @@ export interface OverUnderConditionChecks {
   d3: number | null;
   /** over 0.xml: d1 <= 3 | under 9 .xml: d1 >= 7 */
   d1InRange: boolean;
-  /** Both bots: d1 === d2 */
+  /** Both bots: d1 === d2 (or mirror d2 === d3) */
   d1EqualsD2: boolean;
   /** over 0.xml: d3 < 3 | under 9 .xml: d3 > 7 */
   d3InRange: boolean;
+  /** Exact forward pattern matched (e.g. 221 / 889): d1===d2 in range && d3 strict */
+  forwardMatch: boolean;
+  /** Exact mirror pattern matched (e.g. 122 / 988): d2===d3 in range && d1 strict */
+  mirrorMatch: boolean;
+  /** Which pattern matched if TRIGGER_READY */
+  matchedPattern: "AAB" | "BAA" | null;
   /** Next-tick armed pair: d2 in range && d2 === d3 */
   armedNextPair: boolean;
 }
@@ -149,16 +155,35 @@ function toPctMap(win: DigitWindow): Record<number, number> {
   return out;
 }
 
+export function matchesOver0Triple(d1: number, d2: number, d3: number): "AAB" | "BAA" | null {
+  if (d1 <= 3 && d1 === d2 && d3 < 3) return "AAB";
+  if (d2 <= 3 && d2 === d3 && d1 < 3) return "BAA";
+  return null;
+}
+
+export function matchesUnder9Triple(d1: number, d2: number, d3: number): "AAB" | "BAA" | null {
+  if (d1 >= 7 && d1 === d2 && d3 > 7) return "AAB";
+  if (d2 >= 7 && d2 === d3 && d1 > 7) return "BAA";
+  return null;
+}
+
 export function evaluateOver0Checks(
   d1: number | null,
   d2: number | null,
   d3: number | null
 ): { checks: OverUnderConditionChecks; triggerState: OverUnderTriggerState } {
   const ready = d1 !== null && d2 !== null && d3 !== null;
-  const d1InRange = ready && d1 <= 3;
-  const d1EqualsD2 = ready && d1 === d2;
-  const d3InRange = ready && d3 < 3;
-  const exactTrigger = d1InRange && d1EqualsD2 && d3InRange;
+  const forwardMatch = ready && d1 <= 3 && d1 === d2 && d3 < 3;
+  const mirrorMatch = ready && d2 <= 3 && d2 === d3 && d1 < 3;
+  const matchedPattern: "AAB" | "BAA" | null = forwardMatch
+    ? "AAB"
+    : mirrorMatch
+      ? "BAA"
+      : null;
+  const d1InRange = ready && (forwardMatch ? d1 <= 3 : mirrorMatch ? d2 <= 3 : d1 <= 3);
+  const d1EqualsD2 = ready && (forwardMatch ? d1 === d2 : mirrorMatch ? d2 === d3 : d1 === d2);
+  const d3InRange = ready && (forwardMatch ? d3 < 3 : mirrorMatch ? d1 < 3 : d3 < 3);
+  const exactTrigger = forwardMatch || mirrorMatch;
   const armedNextPair =
     d2 !== null && d3 !== null && d2 <= 3 && d2 === d3;
 
@@ -170,6 +195,9 @@ export function evaluateOver0Checks(
       d1InRange,
       d1EqualsD2,
       d3InRange,
+      forwardMatch,
+      mirrorMatch,
+      matchedPattern,
       armedNextPair,
     },
     triggerState: exactTrigger
@@ -186,10 +214,17 @@ export function evaluateUnder9Checks(
   d3: number | null
 ): { checks: OverUnderConditionChecks; triggerState: OverUnderTriggerState } {
   const ready = d1 !== null && d2 !== null && d3 !== null;
-  const d1InRange = ready && d1 >= 7;
-  const d1EqualsD2 = ready && d1 === d2;
-  const d3InRange = ready && d3 > 7;
-  const exactTrigger = d1InRange && d1EqualsD2 && d3InRange;
+  const forwardMatch = ready && d1 >= 7 && d1 === d2 && d3 > 7;
+  const mirrorMatch = ready && d2 >= 7 && d2 === d3 && d1 > 7;
+  const matchedPattern: "AAB" | "BAA" | null = forwardMatch
+    ? "AAB"
+    : mirrorMatch
+      ? "BAA"
+      : null;
+  const d1InRange = ready && (forwardMatch ? d1 >= 7 : mirrorMatch ? d2 >= 7 : d1 >= 7);
+  const d1EqualsD2 = ready && (forwardMatch ? d1 === d2 : mirrorMatch ? d2 === d3 : d1 === d2);
+  const d3InRange = ready && (forwardMatch ? d3 > 7 : mirrorMatch ? d1 > 7 : d3 > 7);
+  const exactTrigger = forwardMatch || mirrorMatch;
   const armedNextPair =
     d2 !== null && d3 !== null && d2 >= 7 && d2 === d3;
 
@@ -201,6 +236,9 @@ export function evaluateUnder9Checks(
       d1InRange,
       d1EqualsD2,
       d3InRange,
+      forwardMatch,
+      mirrorMatch,
+      matchedPattern,
       armedNextPair,
     },
     triggerState: exactTrigger
@@ -221,9 +259,9 @@ export function countRecentTriggers(
     const d2 = digits[i - 1];
     const d3 = digits[i];
     if (botId === "OVER_0") {
-      if (d1 <= 3 && d1 === d2 && d3 < 3) count++;
+      if (matchesOver0Triple(d1, d2, d3) !== null) count++;
     } else {
-      if (d1 >= 7 && d1 === d2 && d3 > 7) count++;
+      if (matchesUnder9Triple(d1, d2, d3) !== null) count++;
     }
   }
   return count;
@@ -271,8 +309,8 @@ export function backtestOverUnderDigits(params: {
     const d3 = digits[i];
     const triggered =
       botId === "OVER_0"
-        ? d1 <= 3 && d1 === d2 && d3 < 3
-        : d1 >= 7 && d1 === d2 && d3 > 7;
+        ? matchesOver0Triple(d1, d2, d3) !== null
+        : matchesUnder9Triple(d1, d2, d3) !== null;
 
     if (!triggered) continue;
 
@@ -476,6 +514,8 @@ export interface AutoTradeEligibilityInput {
   minTriggers10m?: number;
   /** Barrier frequency must be strictly less than this % (default 10) */
   maxBarrierPct30Exclusive?: number;
+  /** Toggle for the last-30-tick barrier < 10% filter (default true) */
+  enforceBarrierFilter?: boolean;
   /** Trigger state from live [d1, d2, d3] */
   triggerState?: OverUnderTriggerState;
   /** Optional rule: require exact XML trigger right now before buying */
@@ -513,6 +553,7 @@ export function evaluateAutoTradeEligibility(
     barrierPct30,
     minTriggers10m = 1,
     maxBarrierPct30Exclusive = 10,
+    enforceBarrierFilter = true,
     triggerState,
     requireLiveTrigger = false,
   } = input;
@@ -552,7 +593,7 @@ export function evaluateAutoTradeEligibility(
     };
   }
 
-  if (barrierPct30 >= maxBarrierPct30Exclusive) {
+  if (enforceBarrierFilter && barrierPct30 >= maxBarrierPct30Exclusive) {
     return {
       symbol,
       botId,
@@ -579,8 +620,12 @@ export function evaluateAutoTradeEligibility(
     botId,
     eligible: true,
     reasonCode: "ELIGIBLE",
-    reasonEn: `100% (${backtest10m.wins}W/0L) in 10m · d=${barrierDigit} is ${barrierPct30.toFixed(1)}% in 30t`,
-    reasonSi: `100% (${backtest10m.wins}W/0L) · 30t හි d=${barrierDigit} = ${barrierPct30.toFixed(1)}%`,
+    reasonEn: enforceBarrierFilter
+      ? `100% (${backtest10m.wins}W/0L) in 10m · d=${barrierDigit} is ${barrierPct30.toFixed(1)}% in 30t`
+      : `100% (${backtest10m.wins}W/0L) in 10m · 30t <10% filter OFF`,
+    reasonSi: enforceBarrierFilter
+      ? `100% (${backtest10m.wins}W/0L) · 30t හි d=${barrierDigit} = ${barrierPct30.toFixed(1)}%`
+      : `100% (${backtest10m.wins}W/0L) · 30t <10% filter OFF`,
   };
 }
 

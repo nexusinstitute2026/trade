@@ -400,6 +400,7 @@ export default function OverUnderPage() {
   const [autoEnabled, setAutoEnabled] = useState(false);
   const [autoMinTriggers, setAutoMinTriggers] = useState(1);
   const [autoMaxTradesPerCycle, setAutoMaxTradesPerCycle] = useState(5);
+  const [autoEnforceBarrierFilter, setAutoEnforceBarrierFilter] = useState(true);
   const [autoRequireLiveTrigger, setAutoRequireLiveTrigger] = useState(false);
   const [nextAutoScanSec, setNextAutoScanSec] = useState(
     AUTO_SCAN_INTERVAL_SEC
@@ -759,6 +760,7 @@ export default function OverUnderPage() {
                 barrierPct30: entry.liveSignal.over0.barrierPct30,
                 minTriggers10m: autoMinTriggers,
                 maxBarrierPct30Exclusive: 10,
+                enforceBarrierFilter: autoEnforceBarrierFilter,
                 triggerState: entry.liveSignal.over0.triggerState,
                 requireLiveTrigger: autoRequireLiveTrigger,
               }),
@@ -772,6 +774,7 @@ export default function OverUnderPage() {
                 barrierPct30: entry.liveSignal.under9.barrierPct30,
                 minTriggers10m: autoMinTriggers,
                 maxBarrierPct30Exclusive: 10,
+                enforceBarrierFilter: autoEnforceBarrierFilter,
                 triggerState: entry.liveSignal.under9.triggerState,
                 requireLiveTrigger: autoRequireLiveTrigger,
               }),
@@ -865,6 +868,7 @@ export default function OverUnderPage() {
     [
       settings.derivAppId,
       autoMinTriggers,
+      autoEnforceBarrierFilter,
       autoRequireLiveTrigger,
       autoMaxTradesPerCycle,
       stakeUsd,
@@ -1135,7 +1139,7 @@ export default function OverUnderPage() {
               <div className="rounded bg-[#070a12] p-2">
                 <div className="font-semibold text-cyan-300">over 0.xml</div>
                 <div className="mt-0.5 font-mono text-[10px] text-slate-400">
-                  d1 ≤ 3 · d1 = d2 · d3 &lt; 3
+                  AAB (221) · BAA (122) · ≤3 &amp; &lt;3
                 </div>
                 <div className="mt-0.5 text-[10px] text-slate-500">
                   DIGITOVER 0 · 5 ticks
@@ -1146,7 +1150,7 @@ export default function OverUnderPage() {
                   under 9 .xml
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] text-slate-400">
-                  d1 ≥ 7 · d1 = d2 · d3 &gt; 7
+                  AAB (889) · BAA (988) · ≥7 &amp; &gt;7
                 </div>
                 <div className="mt-0.5 text-[10px] text-slate-500">
                   DIGITUNDER 9 · 5 ticks
@@ -1286,6 +1290,26 @@ export default function OverUnderPage() {
                     }
                     className="w-10 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
                   />
+                </label>
+
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={autoEnforceBarrierFilter}
+                    onChange={(e) =>
+                      setAutoEnforceBarrierFilter(e.target.checked)
+                    }
+                    className="rounded border-slate-600 bg-[#0b101b] text-cyan-500"
+                  />
+                  <span>
+                    {autoEnforceBarrierFilter
+                      ? isSi
+                        ? "30t <10%: ON"
+                        : "30t <10%: ON"
+                      : isSi
+                        ? "30t <10%: OFF"
+                        : "30t <10%: OFF"}
+                  </span>
                 </label>
 
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-300">
