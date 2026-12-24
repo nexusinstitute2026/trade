@@ -6,6 +6,7 @@ import {
   Activity,
   Bot,
   Globe,
+  Hash,
   RotateCcw,
   Settings,
   Shield,
@@ -241,9 +242,15 @@ export function ControlBar({
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 text-xs font-medium text-slate-200 transition hover:border-emerald-500/35 hover:text-emerald-300"
           >
             <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="hidden sm:inline">
-              {config.language === "si" ? "Rise & Fall" : "Rise & Fall"}
-            </span>
+            <span className="hidden sm:inline">Rise & Fall</span>
+          </Link>
+
+          <Link
+            href="/over-under/"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/35 hover:text-cyan-300"
+          >
+            <Hash className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Over / Under</span>
           </Link>
 
           <button

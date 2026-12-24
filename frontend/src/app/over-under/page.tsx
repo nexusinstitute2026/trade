@@ -1,0 +1,1243 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import type {
+  MarketMeta,
+  OverUnderBotEval,
+  OverUnderBotId,
+  OverUnderMarketSignal,
+} from "@profithub/shared";
+import {
+  Activity,
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Hash,
+  History,
+  Lock,
+  RefreshCw,
+  Search,
+  Settings,
+  ShieldAlert,
+  TrendingUp,
+  XCircle,
+  Zap,
+} from "lucide-react";
+import { ControlBar } from "@/components/ControlBar";
+import { SettingsModal } from "@/components/SettingsModal";
+import { BotManager } from "@/components/BotManager";
+import { useScannerEngine } from "@/hooks/useScannerEngine";
+import { getTranslations } from "@/lib/i18n";
+import {
+  fetchOverUnderDeepBacktest,
+  type OverUnderDeepBacktest,
+} from "@/lib/overUnderHistoryClient";
+import {
+  executeBrowserDerivTrade,
+  type BrowserTradeResult,
+} from "@/lib/derivBrowserTrader";
+
+type BotFilter = "ALL" | "OVER_0" | "UNDER_9" | "TRIGGER_READY";
+type WindowKey = "w30" | "w50" | "w100";
+
+const GROUP_OPTIONS: Array<{ id: "ALL" | MarketMeta["group"]; label: string }> = [
+  { id: "ALL", label: "All Markets" },
+  { id: "VOLATILITY_STANDARD", label: "Volatility" },
+  { id: "VOLATILITY_1S", label: "Volatility (1s)" },
+  { id: "JUMP", label: "Jump Indices" },
+  { id: "BOOM_CRASH", label: "Crash / Boom" },
+  { id: "STEP", label: "Step Index" },
+];
+
+function triggerBadgeClasses(state: OverUnderBotEval["triggerState"]): string {
+  if (state === "TRIGGER_READY") {
+    return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+  }
+  if (state === "ARMED_PAIR") {
+    return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+  }
+  return "border-white/[0.08] bg-[#070a12] text-slate-400";
+}
+
+function suitabilityBadgeClasses(
+  suit: OverUnderBotEval["suitability"]
+): string {
+  if (suit === "FAVORABLE") {
+    return "border-emerald-500/35 bg-emerald-500/10 text-emerald-300";
+  }
+  if (suit === "AVOID") {
+    return "border-rose-500/35 bg-rose-500/10 text-rose-300";
+  }
+  return "border-white/[0.08] bg-white/[0.03] text-slate-300";
+}
+
+function DigitDistributionChart({
+  freq,
+  windowLabel,
+}: {
+  freq: Record<number, number>;
+  windowLabel: string;
+}) {
+  const maxVal = Math.max(18, ...Object.values(freq));
+  return (
+    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+      <div className="mb-2.5 flex items-center justify-between text-[11px]">
+        <span className="font-medium text-slate-400">
+          Digit Frequency ({windowLabel})
+        </span>
+        <span className="text-[10px] text-slate-500">
+          10% random baseline
+        </span>
+      </div>
+      <div className="grid grid-cols-10 gap-1.5 items-end h-28">
+        {Array.from({ length: 10 }, (_, d) => {
+          const pct = freq[d] ?? 10;
+          const heightPct = Math.max(6, Math.min(100, (pct / maxVal) * 100));
+          const isBarrier0 = d === 0;
+          const isBarrier9 = d === 9;
+          const barColor = isBarrier0
+            ? pct <= 8
+              ? "bg-emerald-500/70"
+              : pct >= 13
+                ? "bg-rose-500/80"
+                : "bg-cyan-500/70"
+            : isBarrier9
+              ? pct <= 8
+                ? "bg-emerald-500/70"
+                : pct >= 13
+                  ? "bg-rose-500/80"
+                  : "bg-indigo-500/70"
+              : "bg-slate-700/80";
+
+          return (
+            <div key={d} className="flex flex-col items-center gap-1 h-full justify-end">
+              <span
+                className={`text-[10px] tabular-nums ${
+                  isBarrier0 || isBarrier9
+                    ? "font-semibold text-white"
+                    : "text-slate-500"
+                }`}
+              >
+                {pct.toFixed(0)}%
+              </span>
+              <div className="flex w-full items-end h-20 rounded-sm bg-white/[0.02] overflow-hidden">
+                <div
+                  className={`w-full rounded-sm transition-all duration-300 ${barColor}`}
+                  style={{ height: `${heightPct}%` }}
+                />
+              </div>
+              <span
+                className={`inline-flex h-5 w-5 items-center justify-center rounded text-[11px] font-semibold tabular-nums ${
+                  isBarrier0
+                    ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+                    : isBarrier9
+                      ? "border border-indigo-500/40 bg-indigo-500/15 text-indigo-300"
+                      : "text-slate-400"
+                }`}
+              >
+                {d}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function BotConditionCard({
+  bot,
+  isSi,
+  selected,
+  onSelect,
+}: {
+  bot: OverUnderBotEval;
+  isSi: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const isOver0 = bot.botId === "OVER_0";
+  const accentBorder = selected
+    ? isOver0
+      ? "border-cyan-500/50 ring-1 ring-cyan-500/20"
+      : "border-indigo-500/50 ring-1 ring-indigo-500/20"
+    : "border-white/[0.07] hover:border-white/[0.15]";
+
+  const checkItem = (ok: boolean, label: string) => (
+    <div
+      className={`flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-mono ${
+        ok
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+          : "border-white/[0.06] bg-[#0b101b] text-slate-500"
+      }`}
+    >
+      {ok ? (
+        <CheckCircle2 className="h-3 w-3 shrink-0" />
+      ) : (
+        <XCircle className="h-3 w-3 shrink-0 text-slate-600" />
+      )}
+      <span>{label}</span>
+    </div>
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`w-full rounded-xl border bg-[#070a12] p-3.5 text-left transition ${accentBorder}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-white">
+              {isOver0 ? "Over 0" : "Under 9"}
+            </span>
+            <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              {bot.fileName}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[11px] text-slate-500">
+            {bot.contractType} · {isSi ? "බාධකය" : "Barrier"} {bot.prediction} ·{" "}
+            {bot.durationTicks}t · ${bot.defaultStakeUsd}
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-lg font-bold text-white tabular-nums">
+            {bot.score}
+          </div>
+          <span
+            className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${suitabilityBadgeClasses(
+              bot.suitability
+            )}`}
+          >
+            {bot.suitability}
+          </span>
+        </div>
+      </div>
+
+      {/* Exact XML Condition Clauses */}
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        {checkItem(bot.checks.d1InRange, isOver0 ? "d1 ≤ 3" : "d1 ≥ 7")}
+        {checkItem(bot.checks.d1EqualsD2, "d1 = d2")}
+        {checkItem(bot.checks.d3InRange, isOver0 ? "d3 < 3" : "d3 > 7")}
+      </div>
+
+      {/* Barrier Frequency & Hit Rate */}
+      <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[11px]">
+        <div className="rounded bg-[#0b101b] py-1.5">
+          <div className="text-[10px] text-slate-500">
+            d={bot.prediction} (30t)
+          </div>
+          <div className="font-semibold text-slate-200 tabular-nums">
+            {bot.barrierPct30.toFixed(1)}%
+          </div>
+        </div>
+        <div className="rounded bg-[#0b101b] py-1.5">
+          <div className="text-[10px] text-slate-500">
+            d={bot.prediction} (50t)
+          </div>
+          <div
+            className={`font-semibold tabular-nums ${
+              bot.barrierPct50 <= 8
+                ? "text-emerald-400"
+                : bot.barrierPct50 >= 13
+                  ? "text-rose-400"
+                  : "text-slate-200"
+            }`}
+          >
+            {bot.barrierPct50.toFixed(1)}%
+          </div>
+        </div>
+        <div className="rounded bg-[#0b101b] py-1.5">
+          <div className="text-[10px] text-slate-500">Hit (50t)</div>
+          <div
+            className={`font-semibold tabular-nums ${
+              bot.hitRate50 >= 92
+                ? "text-emerald-400"
+                : bot.hitRate50 < 88
+                  ? "text-rose-400"
+                  : "text-slate-200"
+            }`}
+          >
+            {bot.hitRate50.toFixed(1)}%
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+        <span
+          className={`rounded border px-2 py-0.5 text-[10px] font-semibold uppercase ${triggerBadgeClasses(
+            bot.triggerState
+          )}`}
+        >
+          {bot.triggerState === "TRIGGER_READY"
+            ? isSi
+              ? "TRIGGER සක්‍රීයයි"
+              : "Trigger Ready"
+            : bot.triggerState === "ARMED_PAIR"
+              ? isSi
+                ? "යුගලය සූදානම්"
+                : "Armed Pair"
+              : isSi
+                ? "නිරීක්ෂණය"
+                : "Watching"}
+        </span>
+        <span className="truncate text-slate-400">
+          {isSi ? bot.reasonsSi[0] : bot.reasonsEn[0]}
+        </span>
+      </div>
+    </button>
+  );
+}
+
+export default function OverUnderPage() {
+  const {
+    config,
+    updateConfig,
+    settings,
+    saveSettings,
+    bots,
+    toggleBot,
+    addCustomBot,
+    runtimeMode,
+    payload,
+    sessionPnL,
+    sessionStatus,
+    resetSession,
+    autoTrade,
+    saveAutoTrade,
+  } = useScannerEngine();
+
+  const t = getTranslations(config.language);
+  const isSi = config.language === "si";
+
+  const [botFilter, setBotFilter] = useState<BotFilter>("ALL");
+  const [groupFilter, setGroupFilter] = useState<"ALL" | MarketMeta["group"]>(
+    "ALL"
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<OverUnderBotId>("OVER_0");
+  const [distWindow, setDistWindow] = useState<WindowKey>("w50");
+
+  const [deepBacktest, setDeepBacktest] =
+    useState<OverUnderDeepBacktest | null>(null);
+  const [loadingBacktest, setLoadingBacktest] = useState(false);
+  const [backtestError, setBacktestError] = useState<string | null>(null);
+
+  const [stakeUsd, setStakeUsd] = useState<number>(0.35);
+  const [executingTrade, setExecutingTrade] = useState(false);
+  const [tradeResult, setTradeResult] = useState<BrowserTradeResult | null>(
+    null
+  );
+
+  const [botManagerOpen, setBotManagerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const allSignals: OverUnderMarketSignal[] = useMemo(
+    () => payload?.overUnderSignals ?? [],
+    [payload?.overUnderSignals]
+  );
+
+  const over0ReadyCount = allSignals.filter(
+    (s) => s.over0.triggerState === "TRIGGER_READY"
+  ).length;
+  const under9ReadyCount = allSignals.filter(
+    (s) => s.under9.triggerState === "TRIGGER_READY"
+  ).length;
+  const armedCount = allSignals.filter(
+    (s) =>
+      s.over0.triggerState === "ARMED_PAIR" ||
+      s.under9.triggerState === "ARMED_PAIR"
+  ).length;
+
+  const filteredSignals = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = allSignals.filter((s) => {
+      if (groupFilter !== "ALL" && s.group !== groupFilter) return false;
+      if (
+        q &&
+        !s.symbol.toLowerCase().includes(q) &&
+        !s.marketName.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (botFilter === "TRIGGER_READY") {
+        return (
+          s.over0.triggerState === "TRIGGER_READY" ||
+          s.under9.triggerState === "TRIGGER_READY" ||
+          s.over0.triggerState === "ARMED_PAIR" ||
+          s.under9.triggerState === "ARMED_PAIR"
+        );
+      }
+      return true;
+    });
+
+    if (botFilter === "OVER_0") {
+      return [...list].sort((a, b) => b.over0.score - a.over0.score);
+    }
+    if (botFilter === "UNDER_9") {
+      return [...list].sort((a, b) => b.under9.score - a.under9.score);
+    }
+    return list;
+  }, [allSignals, groupFilter, searchQuery, botFilter]);
+
+  const activeSignal = useMemo(() => {
+    if (selectedSymbol) {
+      const found = allSignals.find((s) => s.symbol === selectedSymbol);
+      if (found) return found;
+    }
+    return filteredSignals[0] ?? allSignals[0] ?? null;
+  }, [selectedSymbol, allSignals, filteredSignals]);
+
+  const runDeepBacktest = useCallback(
+    async (symbol: string) => {
+      setLoadingBacktest(true);
+      setBacktestError(null);
+      try {
+        const res = await fetchOverUnderDeepBacktest({
+          symbol,
+          count: 1000,
+          durationTicks: 5,
+          appId: settings.derivAppId,
+        });
+        setDeepBacktest(res);
+      } catch (err) {
+        setBacktestError(
+          err instanceof Error ? err.message : "Failed to fetch 1,000 ticks"
+        );
+      } finally {
+        setLoadingBacktest(false);
+      }
+    },
+    [settings.derivAppId]
+  );
+
+  // Automatically run 1,000-tick backtest when selected market changes
+  useEffect(() => {
+    if (!activeSignal?.symbol) return;
+    if (deepBacktest?.symbol === activeSignal.symbol) return;
+    void runDeepBacktest(activeSignal.symbol);
+  }, [activeSignal?.symbol, deepBacktest?.symbol, runDeepBacktest]);
+
+  const handleSelectMarket = (sig: OverUnderMarketSignal) => {
+    setSelectedSymbol(sig.symbol);
+    setTradeResult(null);
+    if (botFilter === "OVER_0") {
+      setSelectedBotId("OVER_0");
+    } else if (botFilter === "UNDER_9") {
+      setSelectedBotId("UNDER_9");
+    } else if (sig.recommendedBot !== "NONE") {
+      setSelectedBotId(sig.recommendedBot);
+    }
+  };
+
+  const handleExecuteTrade = async () => {
+    if (!activeSignal) return;
+    const bot =
+      selectedBotId === "OVER_0" ? activeSignal.over0 : activeSignal.under9;
+    const safeStake = Math.max(0.35, Number(stakeUsd) || 0.35);
+
+    setExecutingTrade(true);
+    setTradeResult(null);
+    try {
+      if (runtimeMode === "backend" && settings.backendUrl.trim()) {
+        const res = await fetch(`${settings.backendUrl}/api/trade/execute`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: autoTrade.derivToken,
+            symbol: activeSignal.symbol,
+            contractType: bot.contractType,
+            stakeUsd: safeStake,
+            maxStakeUsd: autoTrade.maxStakeUsd,
+            demoOnly: autoTrade.demoOnly,
+            predictionDigit: bot.prediction,
+            durationTicks: bot.durationTicks,
+            durationUnit: "t",
+          }),
+        });
+        const data = (await res.json()) as BrowserTradeResult;
+        setTradeResult(data);
+      } else {
+        const res = await executeBrowserDerivTrade({
+          token: autoTrade.derivToken,
+          symbol: activeSignal.symbol,
+          contractType: bot.contractType,
+          stakeUsd: safeStake,
+          maxStakeUsd: autoTrade.maxStakeUsd,
+          demoOnly: autoTrade.demoOnly,
+          predictionDigit: bot.prediction,
+          durationTicks: bot.durationTicks,
+          durationUnit: "t",
+          appId: settings.derivAppId,
+        });
+        setTradeResult(res);
+      }
+    } catch (err) {
+      setTradeResult({
+        ok: false,
+        error: err instanceof Error ? err.message : "Trade execution failed",
+      });
+    } finally {
+      setExecutingTrade(false);
+    }
+  };
+
+  const activeBotEval = activeSignal
+    ? selectedBotId === "OVER_0"
+      ? activeSignal.over0
+      : activeSignal.under9
+    : null;
+
+  const activeFreq = activeSignal
+    ? distWindow === "w30"
+      ? activeSignal.freq30
+      : distWindow === "w100"
+        ? activeSignal.freq100
+        : activeSignal.freq50
+    : null;
+
+  const activeBacktest =
+    deepBacktest && activeSignal && deepBacktest.symbol === activeSignal.symbol
+      ? selectedBotId === "OVER_0"
+        ? deepBacktest.over0
+        : deepBacktest.under9
+      : null;
+
+  const navItemClass = (isActive: boolean) =>
+    `flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition ${
+      isActive
+        ? "bg-white/[0.08] text-white border border-white/[0.08]"
+        : "text-slate-400 border border-transparent hover:bg-white/[0.04] hover:text-slate-200"
+    }`;
+
+  const mobilePillClass = (isActive: boolean) =>
+    `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+      isActive
+        ? "bg-white/[0.1] text-white border border-white/[0.1]"
+        : "text-slate-400 border border-white/[0.06] bg-[#0b101b] hover:text-slate-200"
+    }`;
+
+  const activeDigits = activeSignal?.recentDigits ?? [];
+  const dLen = activeDigits.length;
+  const d1 = dLen >= 3 ? activeDigits[dLen - 3] : null;
+  const d2 = dLen >= 2 ? activeDigits[dLen - 2] : null;
+  const d3 = dLen >= 1 ? activeDigits[dLen - 1] : null;
+
+  return (
+    <div className="min-h-screen bg-[#060911] text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
+      <ControlBar
+        t={t}
+        config={config}
+        onUpdateConfig={updateConfig}
+        runtimeMode={runtimeMode}
+        derivConnected={payload?.derivConnected ?? false}
+        marketsWarmedUp={payload?.marketsWarmedUp ?? 0}
+        totalMarkets={payload?.totalMarkets ?? 24}
+        sessionPnL={sessionPnL}
+        sessionStatus={sessionStatus}
+        onResetSession={resetSession}
+        onOpenBotManager={() => setBotManagerOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      <div className="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
+        {/* Desktop Left Sidebar */}
+        <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-white/[0.07] bg-[#060911] px-3 py-5 min-h-[calc(100vh-3.5rem)] sticky top-14 self-start">
+          <div className="space-y-5">
+            <div>
+              <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {isSi ? "මෙහෙයුම්" : "Workspace"}
+              </div>
+              <nav className="space-y-1">
+                <Link href="/" className={navItemClass(false)}>
+                  <Zap className="h-4 w-4 text-slate-500" />
+                  <span>{isSi ? "Signal දසුන" : "Signal Overview"}</span>
+                </Link>
+
+                <Link href="/rise-fall/" className={navItemClass(false)}>
+                  <TrendingUp className="h-4 w-4 text-emerald-400/80" />
+                  <span>
+                    {isSi ? "Rise & Fall පර්යන්තය" : "Rise & Fall Terminal"}
+                  </span>
+                </Link>
+
+                <Link href="/over-under/" className={navItemClass(true)}>
+                  <Hash className="h-4 w-4 text-cyan-400" />
+                  <span>
+                    {isSi ? "Over 0 / Under 9" : "Over 0 / Under 9"}
+                  </span>
+                </Link>
+              </nav>
+            </div>
+
+            {/* Live Trigger Summary */}
+            <div className="rounded-lg border border-white/[0.07] bg-[#0b101b] p-3 space-y-2.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-slate-400">
+                  <Activity className="h-3.5 w-3.5 text-cyan-400" />
+                  {isSi ? "සජීවී Triggers" : "Live Triggers"}
+                </span>
+                <span className="font-mono text-[10px] text-slate-500">
+                  {allSignals.length} mkts
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 border-t border-white/[0.06] pt-2 text-center">
+                <div className="rounded bg-[#070a12] py-1.5">
+                  <div className="text-[10px] text-slate-500">OVR 0</div>
+                  <div className="text-xs font-semibold text-cyan-400 tabular-nums">
+                    {over0ReadyCount}
+                  </div>
+                </div>
+                <div className="rounded bg-[#070a12] py-1.5">
+                  <div className="text-[10px] text-slate-500">UND 9</div>
+                  <div className="text-xs font-semibold text-indigo-400 tabular-nums">
+                    {under9ReadyCount}
+                  </div>
+                </div>
+                <div className="rounded bg-[#070a12] py-1.5">
+                  <div className="text-[10px] text-slate-500">ARMED</div>
+                  <div className="text-xs font-semibold text-amber-300 tabular-nums">
+                    {armedCount}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bot Rules Reference */}
+            <div className="rounded-lg border border-white/[0.07] bg-[#0b101b] p-3 text-[11px] space-y-2">
+              <div className="font-semibold uppercase tracking-wider text-[10px] text-slate-400">
+                {isSi ? "XML කොන්දේසි" : "XML Rules"}
+              </div>
+              <div className="rounded bg-[#070a12] p-2">
+                <div className="font-semibold text-cyan-300">over 0.xml</div>
+                <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                  d1 ≤ 3 · d1 = d2 · d3 &lt; 3
+                </div>
+                <div className="mt-0.5 text-[10px] text-slate-500">
+                  DIGITOVER 0 · 5 ticks
+                </div>
+              </div>
+              <div className="rounded bg-[#070a12] p-2">
+                <div className="font-semibold text-indigo-300">
+                  under 9 .xml
+                </div>
+                <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                  d1 ≥ 7 · d1 = d2 · d3 &gt; 7
+                </div>
+                <div className="mt-0.5 text-[10px] text-slate-500">
+                  DIGITUNDER 9 · 5 ticks
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1 pt-4 border-t border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() => setBotManagerOpen(true)}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+            >
+              <Bot className="h-3.5 w-3.5 text-slate-500" />
+              <span>{isSi ? "Bots කළමනාකරණය" : "Manage Bots"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-white/[0.04] hover:text-slate-200"
+            >
+              <Settings className="h-3.5 w-3.5 text-slate-500" />
+              <span>{t.settings}</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Mobile Pill Nav */}
+        <nav className="flex lg:hidden items-center gap-1.5 overflow-x-auto border-b border-white/[0.07] bg-[#060911] px-4 py-2.5">
+          <Link href="/" className={mobilePillClass(false)}>
+            <Zap className="h-3.5 w-3.5 text-slate-400" />
+            <span>Overview</span>
+          </Link>
+          <Link href="/rise-fall/" className={mobilePillClass(false)}>
+            <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+            <span>Rise & Fall</span>
+          </Link>
+          <Link href="/over-under/" className={mobilePillClass(true)}>
+            <Hash className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Over 0 / Under 9</span>
+          </Link>
+        </nav>
+
+        {/* Main Canvas */}
+        <main className="flex-1 min-w-0 p-4 lg:p-6 space-y-4">
+          {/* Statistical Honesty Strip */}
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-950/15 px-3.5 py-2.5 text-[11px] text-amber-200/90">
+            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <div>
+              <span className="font-semibold text-amber-300">
+                {isSi ? "සංඛ්‍යාලේඛන සටහන: " : "Statistical Note: "}
+              </span>
+              {isSi
+                ? "Over 0 සහ Under 9 සඳහා අහඹු පදනම් ජයග්‍රාහී අනුපාතය 90.0% වේ. 1 loss එකක් පියවා ගැනීමට දළ වශයෙන් ජයග්‍රහණ ~10-11ක් අවශ්‍ය විය හැක."
+                : "Over 0 and Under 9 both carry a 90.0% random baseline hit rate. Low payout means 1 loss typically requires ~10–11 wins to recover. Always test on Demo first."}
+            </div>
+          </div>
+
+          {/* Filter Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/[0.08] bg-[#0b101b] p-3 text-xs">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/[0.07] bg-[#070a12] p-1">
+              {(
+                [
+                  { id: "ALL", label: isSi ? "සියල්ල" : "All Markets" },
+                  { id: "OVER_0", label: "Over 0 (over 0.xml)" },
+                  { id: "UNDER_9", label: "Under 9 (under 9 .xml)" },
+                  {
+                    id: "TRIGGER_READY",
+                    label: isSi ? "Triggers / Armed" : "Triggers / Armed",
+                  },
+                ] as Array<{ id: BotFilter; label: string }>
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setBotFilter(tab.id);
+                    if (tab.id === "OVER_0") setSelectedBotId("OVER_0");
+                    if (tab.id === "UNDER_9") setSelectedBotId("UNDER_9");
+                  }}
+                  className={`rounded-md px-2.5 py-1 font-medium transition ${
+                    botFilter === tab.id
+                      ? "bg-white/[0.1] text-cyan-300"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={groupFilter}
+                onChange={(e) =>
+                  setGroupFilter(e.target.value as "ALL" | MarketMeta["group"])
+                }
+                className="rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1.5 text-slate-200 focus:outline-none"
+              >
+                {GROUP_OPTIONS.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isSi ? "Market සොයන්න..." : "Search market..."}
+                  className="w-40 rounded-lg border border-white/[0.08] bg-[#070a12] py-1.5 pl-8 pr-2.5 text-slate-100 placeholder:text-slate-500 focus:border-cyan-500/40 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 12-Column Master-Detail Workbench */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Left: Ranked Markets List */}
+            <section className="lg:col-span-5 rounded-xl border border-white/[0.08] bg-[#0b101b] overflow-hidden flex flex-col max-h-[calc(100vh-14rem)]">
+              <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 text-xs">
+                <span className="font-semibold text-slate-200">
+                  {isSi ? "ගැලපෙන වෙළඳපොලවල්" : "Matching Markets"}
+                </span>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  {filteredSignals.length}
+                </span>
+              </div>
+
+              <div className="divide-y divide-white/[0.05] overflow-y-auto">
+                {filteredSignals.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    {allSignals.length === 0
+                      ? isSi
+                        ? "Deriv සජීවී දත්ත පූරණය වෙමින් පවතී..."
+                        : "Warming up live Deriv markets..."
+                      : isSi
+                        ? "තෝරාගත් පෙරහනට ගැලපෙන market නැත."
+                        : "No markets match this filter right now."}
+                  </div>
+                ) : (
+                  filteredSignals.map((sig) => {
+                    const isSelected = activeSignal?.symbol === sig.symbol;
+                    const displayBot =
+                      botFilter === "OVER_0"
+                        ? sig.over0
+                        : botFilter === "UNDER_9"
+                          ? sig.under9
+                          : sig.over0.score >= sig.under9.score
+                            ? sig.over0
+                            : sig.under9;
+                    const hasTrigger =
+                      sig.over0.triggerState === "TRIGGER_READY" ||
+                      sig.under9.triggerState === "TRIGGER_READY";
+                    const hasArmed =
+                      sig.over0.triggerState === "ARMED_PAIR" ||
+                      sig.under9.triggerState === "ARMED_PAIR";
+
+                    return (
+                      <button
+                        key={sig.symbol}
+                        type="button"
+                        onClick={() => handleSelectMarket(sig)}
+                        className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                          isSelected
+                            ? "bg-white/[0.06]"
+                            : "hover:bg-white/[0.03]"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-xs font-semibold text-white">
+                              {isSi ? sig.marketNameSi : sig.marketName}
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-500">
+                              {sig.symbol}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
+                            <span
+                              className={`rounded border px-1.5 py-0.5 font-semibold ${
+                                displayBot.botId === "OVER_0"
+                                  ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                                  : "border-indigo-500/30 bg-indigo-500/10 text-indigo-300"
+                              }`}
+                            >
+                              {displayBot.botId === "OVER_0"
+                                ? "OVER 0"
+                                : "UNDER 9"}
+                            </span>
+                            {hasTrigger && (
+                              <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-300">
+                                TRIGGER
+                              </span>
+                            )}
+                            {!hasTrigger && hasArmed && (
+                              <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-300">
+                                ARMED
+                              </span>
+                            )}
+                            <span className="text-slate-500">
+                              0:{sig.over0.barrierPct50}% · 9:
+                              {sig.under9.barrierPct50}%
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <div
+                            className={`text-sm font-bold tabular-nums ${
+                              displayBot.score >= 68
+                                ? "text-emerald-400"
+                                : displayBot.score <= 42
+                                  ? "text-rose-400"
+                                  : "text-slate-200"
+                            }`}
+                          >
+                            {displayBot.score}
+                          </div>
+                          <div className="font-mono text-[10px] text-slate-500 tabular-nums">
+                            d={sig.lastDigit}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+
+            {/* Right: Selected Market Terminal */}
+            <section className="lg:col-span-7 space-y-4">
+              {!activeSignal ? (
+                <div className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-10 text-center text-xs text-slate-500">
+                  {isSi
+                    ? "වම් පසින් market එකක් තෝරන්න..."
+                    : "Select a market from the list to inspect bot conditions."}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-4">
+                  {/* Terminal Header + Live [d1, d2, d3] Strip */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h1 className="text-base font-bold text-white">
+                          {isSi
+                            ? activeSignal.marketNameSi
+                            : activeSignal.marketName}
+                        </h1>
+                        <span className="rounded border border-white/[0.08] bg-[#070a12] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                          {activeSignal.symbol}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                        {activeSignal.lastPrice} · {activeSignal.tickCount}{" "}
+                        ticks · Entropy{" "}
+                        {(activeSignal.entropy * 100).toFixed(1)}%
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="mr-1 text-[10px] uppercase tracking-wider text-slate-500">
+                        Last 3
+                      </span>
+                      {[
+                        { label: "d1", val: d1 },
+                        { label: "d2", val: d2 },
+                        { label: "d3", val: d3 },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex flex-col items-center rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1"
+                        >
+                          <span className="text-[9px] text-slate-500">
+                            {item.label}
+                          </span>
+                          <span className="font-mono text-sm font-bold text-white tabular-nums">
+                            {item.val ?? "-"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Side-by-Side Bot Condition Cards */}
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <BotConditionCard
+                      bot={activeSignal.over0}
+                      isSi={isSi}
+                      selected={selectedBotId === "OVER_0"}
+                      onSelect={() => setSelectedBotId("OVER_0")}
+                    />
+                    <BotConditionCard
+                      bot={activeSignal.under9}
+                      isSi={isSi}
+                      selected={selectedBotId === "UNDER_9"}
+                      onSelect={() => setSelectedBotId("UNDER_9")}
+                    />
+                  </div>
+
+                  {/* Recent 20 Last-Digit Tape */}
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] px-3 py-2.5">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">
+                        {isSi ? "අවසන් Last Digits" : "Recent Last Digits"}
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        Repeat rate {activeSignal.repeatRatePct}%
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {activeSignal.recentDigits.slice(-24).map((digit, i, arr) => {
+                        const isLast3 = i >= arr.length - 3;
+                        return (
+                          <span
+                            key={`${i}-${digit}`}
+                            className={`inline-flex h-6 w-6 items-center justify-center rounded font-mono text-xs font-semibold tabular-nums ${
+                              digit === 0
+                                ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+                                : digit === 9
+                                  ? "border border-indigo-500/40 bg-indigo-500/15 text-indigo-300"
+                                  : isLast3
+                                    ? "border border-white/[0.2] bg-white/[0.08] text-white"
+                                    : "bg-white/[0.03] text-slate-400"
+                            }`}
+                          >
+                            {digit}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Digit Frequency Distribution Chart */}
+                  {activeFreq && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-end gap-1 text-[11px]">
+                        {(["w30", "w50", "w100"] as WindowKey[]).map((wk) => (
+                          <button
+                            key={wk}
+                            type="button"
+                            onClick={() => setDistWindow(wk)}
+                            className={`rounded px-2 py-0.5 font-mono transition ${
+                              distWindow === wk
+                                ? "bg-white/[0.1] text-white"
+                                : "text-slate-500 hover:text-slate-300"
+                            }`}
+                          >
+                            {wk.slice(1)}t
+                          </button>
+                        ))}
+                      </div>
+                      <DigitDistributionChart
+                        freq={activeFreq}
+                        windowLabel={
+                          distWindow === "w30"
+                            ? "30 Ticks"
+                            : distWindow === "w100"
+                              ? "100 Ticks"
+                              : "50 Ticks"
+                        }
+                      />
+                    </div>
+                  )}
+
+                  {/* 1,000-Tick Exact XML Backtest Panel */}
+                  <div className="rounded-lg border border-white/[0.07] bg-[#070a12] p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                        <History className="h-3.5 w-3.5 text-cyan-400" />
+                        <span>
+                          {isSi
+                            ? "1,000-Tick අතීත Bot Backtest"
+                            : "1,000-Tick Exact Bot Backtest"}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-500">
+                          ({selectedBotId === "OVER_0"
+                            ? "over 0.xml"
+                            : "under 9 .xml"}
+                          )
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={loadingBacktest}
+                        onClick={() => void runDeepBacktest(activeSignal.symbol)}
+                        className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#0b101b] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:text-white disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${
+                            loadingBacktest ? "animate-spin" : ""
+                          }`}
+                        />
+                        {isSi ? "නැවත පරීක්ෂා" : "Re-scan"}
+                      </button>
+                    </div>
+
+                    {backtestError && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-rose-400">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{backtestError}</span>
+                      </div>
+                    )}
+
+                    {activeBacktest ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-center text-xs">
+                          <div className="rounded bg-[#0b101b] p-2">
+                            <div className="text-[10px] text-slate-500">
+                              Triggers
+                            </div>
+                            <div className="font-bold text-white tabular-nums">
+                              {activeBacktest.totalTriggers}
+                            </div>
+                          </div>
+                          <div className="rounded bg-[#0b101b] p-2">
+                            <div className="text-[10px] text-slate-500">
+                              W / L
+                            </div>
+                            <div className="font-bold tabular-nums">
+                              <span className="text-emerald-400">
+                                {activeBacktest.wins}
+                              </span>
+                              <span className="text-slate-600"> / </span>
+                              <span className="text-rose-400">
+                                {activeBacktest.losses}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="rounded bg-[#0b101b] p-2">
+                            <div className="text-[10px] text-slate-500">
+                              Win Rate
+                            </div>
+                            <div
+                              className={`font-bold tabular-nums ${
+                                activeBacktest.winRatePct >= 90
+                                  ? "text-emerald-400"
+                                  : "text-amber-300"
+                              }`}
+                            >
+                              {activeBacktest.winRatePct}%
+                            </div>
+                          </div>
+                          <div className="rounded bg-[#0b101b] p-2">
+                            <div className="text-[10px] text-slate-500">
+                              vs 90% Base
+                            </div>
+                            <div
+                              className={`font-bold tabular-nums ${
+                                activeBacktest.edgePct >= 0
+                                  ? "text-emerald-400"
+                                  : "text-rose-400"
+                              }`}
+                            >
+                              {activeBacktest.edgePct >= 0 ? "+" : ""}
+                              {activeBacktest.edgePct}%
+                            </div>
+                          </div>
+                        </div>
+
+                        {activeBacktest.recentTriggers.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeBacktest.recentTriggers.map((tr) => (
+                              <span
+                                key={tr.index}
+                                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] tabular-nums ${
+                                  tr.won
+                                    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                                    : "border-rose-500/35 bg-rose-500/15 text-rose-300"
+                                }`}
+                              >
+                                [{tr.d1},{tr.d2},{tr.d3}] → {tr.exitDigit}{" "}
+                                {tr.won ? "W" : "L"}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-[11px] text-slate-500">
+                        {loadingBacktest
+                          ? isSi
+                            ? "Ticks 1,000ක් පරීක්ෂා කරමින්..."
+                            : "Analyzing 1,000 Deriv ticks..."
+                          : isSi
+                            ? "දත්ත ලබා ගැනීමට Re-scan click කරන්න."
+                            : "Click Re-scan to load 1,000-tick backtest."}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Direct Deriv Execute Panel */}
+                  {activeBotEval && (
+                    <div className="rounded-lg border border-white/[0.08] bg-[#070a12] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-semibold text-white">
+                            {isSi
+                              ? "Direct Deriv Trade"
+                              : "Direct Deriv Execution"}{" "}
+                            <span className="font-mono text-[11px] text-cyan-300">
+                              {activeBotEval.contractType}{" "}
+                              {activeBotEval.prediction} ·{" "}
+                              {activeBotEval.durationTicks}t
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-slate-500">
+                            {autoTrade.demoOnly
+                              ? isSi
+                                ? "Demo-Only ආරක්ෂක අගුල සක්‍රීයයි"
+                                : "Demo-Only Safety Lock Active"
+                              : isSi
+                                ? "අවවාදයයි: Live ගිණුම සක්‍රීයයි"
+                                : "Warning: Live Account Enabled"}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <label className="flex items-center gap-1 rounded border border-white/[0.08] bg-[#0b101b] px-2 py-1 text-xs">
+                            <span className="text-slate-500">$</span>
+                            <input
+                              type="number"
+                              min={0.35}
+                              step={0.1}
+                              value={stakeUsd}
+                              onChange={(e) =>
+                                setStakeUsd(
+                                  Math.max(0.35, Number(e.target.value) || 0.35)
+                                )
+                              }
+                              className="w-16 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                            />
+                          </label>
+
+                          {autoTrade.derivToken.trim() ? (
+                            <button
+                              type="button"
+                              disabled={
+                                executingTrade || sessionStatus !== "ACTIVE"
+                              }
+                              onClick={() => void handleExecuteTrade()}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
+                            >
+                              {sessionStatus !== "ACTIVE" && (
+                                <Lock className="h-3.5 w-3.5" />
+                              )}
+                              {executingTrade
+                                ? "..."
+                                : selectedBotId === "OVER_0"
+                                  ? "Trade Over 0"
+                                  : "Trade Under 9"}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSettingsOpen(true)}
+                              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+                            >
+                              {isSi
+                                ? "Deriv Token එක් කරන්න"
+                                : "Add Deriv Token"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {tradeResult && (
+                        <div
+                          className={`mt-2.5 rounded border px-3 py-2 text-xs ${
+                            tradeResult.ok
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                              : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                          }`}
+                        >
+                          {tradeResult.ok
+                            ? `Executed #${tradeResult.contractId} · Buy $${tradeResult.buyPrice} · Payout $${tradeResult.payout}`
+                            : tradeResult.error}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        </main>
+      </div>
+
+      <BotManager
+        t={t}
+        open={botManagerOpen}
+        bots={bots}
+        onClose={() => setBotManagerOpen(false)}
+        onToggleBot={toggleBot}
+        onAddBot={addCustomBot}
+      />
+
+      <SettingsModal
+        t={t}
+        open={settingsOpen}
+        settings={settings}
+        config={config}
+        autoTrade={autoTrade}
+        onUpdateConfig={updateConfig}
+        onSaveAutoTrade={saveAutoTrade}
+        onClose={() => setSettingsOpen(false)}
+        onSave={saveSettings}
+      />
+    </div>
+  );
+}

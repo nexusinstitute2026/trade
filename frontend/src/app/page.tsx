@@ -19,6 +19,7 @@ import {
   Bot,
   CheckCircle2,
   FlaskConical,
+  Hash,
   LineChart,
   Settings,
   ShieldAlert,
@@ -172,6 +173,16 @@ export default function DashboardPage() {
                   </span>
                 </Link>
 
+                <Link
+                  href="/over-under/"
+                  className={navItemClass(false)}
+                >
+                  <Hash className="h-4 w-4 text-cyan-400/80" />
+                  <span>
+                    {isSi ? "Over 0 / Under 9" : "Over 0 / Under 9"}
+                  </span>
+                </Link>
+
                 <button
                   type="button"
                   onClick={() => setActiveTab("all_bots")}
@@ -311,6 +322,11 @@ export default function DashboardPage() {
           <Link href="/rise-fall/" className={mobilePillClass(false)}>
             <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
             <span>{isSi ? "Rise & Fall" : "Rise & Fall Terminal"}</span>
+          </Link>
+
+          <Link href="/over-under/" className={mobilePillClass(false)}>
+            <Hash className="h-3.5 w-3.5 text-cyan-400" />
+            <span>{isSi ? "Over 0 / Under 9" : "Over 0 / Under 9"}</span>
           </Link>
 
           <button

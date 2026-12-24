@@ -2,6 +2,7 @@ import "dotenv/config";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import {
+  analyzeOverUnderMarketsFromSnapshots,
   analyzeRiseFallMarketsFromSnapshots,
   buildBotLeaderboard,
   buildQuantFallbackRecommendation,
@@ -161,9 +162,9 @@ async function bootstrap() {
           Math.max(a.probabilityDrop, a.probabilityPump)
       );
 
-    const riseFallSignals = analyzeRiseFallMarketsFromSnapshots(
-      snapshots.filter((s) => s.warmedUp)
-    );
+    const warmedSnapshots = snapshots.filter((s) => s.warmedUp);
+    const riseFallSignals = analyzeRiseFallMarketsFromSnapshots(warmedSnapshots);
+    const overUnderSignals = analyzeOverUnderMarketsFromSnapshots(warmedSnapshots);
 
     return {
       type: "snapshot",
@@ -175,6 +176,7 @@ async function bootstrap() {
       aiErrors: lastAIErrors,
       crashPumpAlerts,
       riseFallSignals,
+      overUnderSignals,
       leaderboard,
       marketSummaries,
       paperStats: paperTrader.getStats(),

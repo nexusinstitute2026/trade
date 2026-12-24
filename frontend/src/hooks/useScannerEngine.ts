@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  analyzeOverUnderMarketsFromSnapshots,
   analyzeRiseFallMarketsFromSnapshots,
   buildBotLeaderboard,
   buildQuantFallbackRecommendation,
@@ -856,9 +857,9 @@ export function useScannerEngine() {
             Math.max(a.probabilityDrop, a.probabilityPump)
         );
 
-      const riseFallSignals = analyzeRiseFallMarketsFromSnapshots(
-        snapshots.filter((s) => s.warmedUp)
-      );
+      const warmedSnapshots = snapshots.filter((s) => s.warmedUp);
+      const riseFallSignals = analyzeRiseFallMarketsFromSnapshots(warmedSnapshots);
+      const overUnderSignals = analyzeOverUnderMarketsFromSnapshots(warmedSnapshots);
 
       setPayload({
         type: "snapshot",
@@ -870,6 +871,7 @@ export function useScannerEngine() {
         aiErrors: lastAIErrorsRef.current,
         crashPumpAlerts,
         riseFallSignals,
+        overUnderSignals,
         leaderboard,
         marketSummaries,
         paperStats: summarizePaperTrades(

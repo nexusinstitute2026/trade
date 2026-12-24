@@ -26,6 +26,7 @@ import {
   CheckCircle2,
   Clock,
   Cpu,
+  Hash,
   History,
   Lock,
   Minus,
@@ -749,6 +750,13 @@ export default function RiseFallPage() {
                   <TrendingUp className="h-4 w-4 text-emerald-400" />
                   <span>
                     {isSi ? "Rise & Fall පර්යන්තය" : "Rise & Fall Terminal"}
+                  </span>
+                </Link>
+
+                <Link href="/over-under/" className={navItemClass(false)}>
+                  <Hash className="h-4 w-4 text-cyan-400/80" />
+                  <span>
+                    {isSi ? "Over 0 / Under 9" : "Over 0 / Under 9"}
                   </span>
                 </Link>
               </nav>

@@ -361,6 +361,7 @@ export interface RiseFallPaperStats {
 }
 
 import type { CrashPumpPrediction } from "./CrashPumpPredictor";
+import type { OverUnderMarketSignal } from "./OverUnderAnalyzer";
 import type { RiseFallMarketSignal } from "./RiseFallAnalyzer";
 
 export interface StreamPayload {
@@ -373,6 +374,7 @@ export interface StreamPayload {
   aiErrors?: string[];
   crashPumpAlerts?: CrashPumpPrediction[];
   riseFallSignals?: RiseFallMarketSignal[];
+  overUnderSignals?: OverUnderMarketSignal[];
   leaderboard: ScoredBotMatch[];
   marketSummaries: Record<string, {
     symbol: string;
