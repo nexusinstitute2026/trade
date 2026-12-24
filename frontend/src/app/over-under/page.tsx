@@ -95,13 +95,50 @@ interface ArmedCandidate {
   wins10m: number;
   barrierPct30: number;
   pipSize: number;
-  state: "WATCHING" | "BUYING" | "OPEN" | "WON_LOCKED" | "LOSS";
+  state: "WATCHING" | "BUYING" | "OPEN" | "WON_LOCKED" | "LOSS" | "BANNED";
   lastPattern?: "AAB" | "BAA";
   lastTriple?: string;
 }
 
 const AUTO_SCAN_INTERVAL_SEC = 5 * 60;
 const DEFAULT_WATCH_WINDOW_SEC = 60;
+const LOSS_BAN_DURATION_MS = 20 * 60 * 1000;
+const LOSS_BAN_STORAGE_KEY = "profithub_ou_loss_bans_v1";
+
+function loadActiveLossBans(): Record<string, number> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(LOSS_BAN_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, number>;
+    const now = Date.now();
+    const active: Record<string, number> = {};
+    for (const [sym, exp] of Object.entries(parsed)) {
+      if (typeof exp === "number" && exp > now) {
+        active[sym] = exp;
+      }
+    }
+    return active;
+  } catch {
+    return {};
+  }
+}
+
+function saveLossBans(bans: Record<string, number>): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LOSS_BAN_STORAGE_KEY, JSON.stringify(bans));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function formatRemainingMs(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 
 type BotFilter = "ALL" | "OVER_0" | "UNDER_9" | "TRIGGER_READY";
 type WindowKey = "w30" | "w50" | "w100";
@@ -416,7 +453,7 @@ export default function OverUnderPage() {
   const [oauthError, setOauthError] = useState<string | null>(null);
 
   const [autoEnabled, setAutoEnabled] = useState(false);
-  const [autoMinTriggers, setAutoMinTriggers] = useState(1);
+  const [autoMinTriggers, setAutoMinTriggers] = useState(9);
   const [autoMaxTradesPerCycle, setAutoMaxTradesPerCycle] = useState(10);
   const [autoWatchWindowSec, setAutoWatchWindowSec] = useState(
     DEFAULT_WATCH_WINDOW_SEC
@@ -435,6 +472,9 @@ export default function OverUnderPage() {
   const [armedCandidates, setArmedCandidates] = useState<ArmedCandidate[]>([]);
   const [armedRemainingSec, setArmedRemainingSec] = useState(0);
   const [cyclePurchasesCount, setCyclePurchasesCount] = useState(0);
+  const [lossBans, setLossBans] = useState<Record<string, number>>({});
+  const [banClockMs, setBanClockMs] = useState(() => Date.now());
+  const lossBansRef = useRef<Record<string, number>>({});
 
   const openSymbolsRef = useRef<Set<string>>(new Set());
   const cycleWonSymbolsRef = useRef<Set<string>>(new Set());
@@ -469,6 +509,69 @@ export default function OverUnderPage() {
   useEffect(() => {
     liveTxsRef.current = liveTxs;
   }, [liveTxs]);
+
+  useEffect(() => {
+    const initial = loadActiveLossBans();
+    lossBansRef.current = initial;
+    setLossBans(initial);
+  }, []);
+
+  useEffect(() => {
+    lossBansRef.current = lossBans;
+  }, [lossBans]);
+
+  // Periodically prune expired 20-min loss bans & update UI countdowns
+  useEffect(() => {
+    if (Object.keys(lossBans).length === 0) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setBanClockMs(now);
+      let changed = false;
+      const next: Record<string, number> = {};
+      for (const [sym, exp] of Object.entries(lossBansRef.current)) {
+        if (exp > now) {
+          next[sym] = exp;
+        } else {
+          changed = true;
+        }
+      }
+      if (changed) {
+        lossBansRef.current = next;
+        saveLossBans(next);
+        setLossBans(next);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lossBans]);
+
+  const banMarketOnLoss = useCallback(
+    (symbol: string, marketName: string, botId: OverUnderBotId, source?: string) => {
+      const expiresAt = Date.now() + LOSS_BAN_DURATION_MS;
+      const next = { ...lossBansRef.current, [symbol]: expiresAt };
+      lossBansRef.current = next;
+      saveLossBans(next);
+      setLossBans(next);
+      setBanClockMs(Date.now());
+      setArmedCandidates((prev) =>
+        prev.map((c) => (c.symbol === symbol ? { ...c, state: "BANNED" } : c))
+      );
+      setCycleAuditLog((prev) =>
+        [
+          {
+            symbol,
+            marketName,
+            botId,
+            outcome: "BLOCKED" as const,
+            reason: isSiRef.current
+              ? `LOSS${source ? ` (${source})` : ""}! ${symbol} විනාඩි 20ක් බෑන් කර ඇත.`
+              : `LOSS${source ? ` (${source})` : ""}! ${symbol} banned for 20 min.`,
+          },
+          ...prev,
+        ].slice(0, 60)
+      );
+    },
+    []
+  );
 
   const syncOpenContractsFromDeriv = useCallback(async () => {
     if (syncingResultsRef.current) return;
@@ -507,6 +610,7 @@ export default function OverUnderPage() {
       });
       const byId = new Map(rows.map((r) => [r.contractId, r]));
       const newlyWonSymbols: Array<{ symbol: string; marketName: string; botId: OverUnderBotId }> = [];
+      const newlyLostSymbols: Array<{ symbol: string; marketName: string; botId: OverUnderBotId }> = [];
 
       setLiveTxs((prev) =>
         prev.map((tx) => {
@@ -520,6 +624,12 @@ export default function OverUnderPage() {
             openSymbolsRef.current.delete(tx.symbol);
             if (settled.won) {
               newlyWonSymbols.push({
+                symbol: tx.symbol,
+                marketName: tx.marketName,
+                botId: tx.botId,
+              });
+            } else {
+              newlyLostSymbols.push({
                 symbol: tx.symbol,
                 marketName: tx.marketName,
                 botId: tx.botId,
@@ -563,13 +673,22 @@ export default function OverUnderPage() {
           ].slice(0, 60)
         );
       }
+
+      if (newlyLostSymbols.length > 0) {
+        const seen = new Set<string>();
+        for (const lost of newlyLostSymbols) {
+          if (seen.has(lost.symbol)) continue;
+          seen.add(lost.symbol);
+          banMarketOnLoss(lost.symbol, lost.marketName, lost.botId, "sync");
+        }
+      }
     } catch {
       // ignore transient sync errors; next interval will retry
     } finally {
       syncingResultsRef.current = false;
       setSyncingResults(false);
     }
-  }, [oauthSession, autoTrade.derivToken, settings.derivAppId]);
+  }, [oauthSession, autoTrade.derivToken, settings.derivAppId, banMarketOnLoss]);
 
   // Auto-reconcile any OPEN contracts against Deriv's official profit_table every 15s
   useEffect(() => {
@@ -994,16 +1113,8 @@ export default function OverUnderPage() {
             }
           } else if (u.status === "LOSS") {
             openSymbolsRef.current.delete(symbol);
-            if (isCurrentCycle) {
-              const stillWatching = Date.now() < armedExpiresAtRef.current;
-              setArmedCandidates((prev) =>
-                prev.map((c) =>
-                  c.symbol === symbol && c.botId === botId && c.state !== "WON_LOCKED"
-                    ? { ...c, state: stillWatching ? "WATCHING" : "LOSS" }
-                    : c
-                )
-              );
-            }
+            // Ban this market for 20 minutes after any loss
+            banMarketOnLoss(symbol, marketName, botId);
           } else if (u.status === "ERROR") {
             openSymbolsRef.current.delete(symbol);
             if (isCurrentCycle) {
@@ -1034,6 +1145,7 @@ export default function OverUnderPage() {
       settings.derivAppId,
       isSi,
       syncOpenContractsFromDeriv,
+      banMarketOnLoss,
     ]
   );
 
@@ -1108,7 +1220,9 @@ export default function OverUnderPage() {
             digitBuffersRef.current.set(symbol, buf);
 
             if (buf.length < 3) return;
-            // Skip if market already WON in this 5-min cycle or has an open/buying contract
+            // Skip if market is in a 20-min loss ban, already WON this 5-min cycle, or has an open/buying contract
+            const banUntil = lossBansRef.current[symbol];
+            if (banUntil && banUntil > Date.now()) return;
             if (cycleWonSymbolsRef.current.has(symbol)) return;
             if (openSymbolsRef.current.has(symbol)) return;
             if (cyclePurchasesCountRef.current >= autoMaxTradesPerCycleRef.current) {
@@ -1287,6 +1401,21 @@ export default function OverUnderPage() {
                   reason: isSi ? c.res.reasonSi : c.res.reasonEn,
                 });
               }
+              continue;
+            }
+
+            const banUntil = lossBansRef.current[entry.symbol];
+            if (banUntil && banUntil > Date.now()) {
+              const remStr = formatRemainingMs(banUntil - Date.now());
+              audit.push({
+                symbol: entry.symbol,
+                marketName: marketLabel,
+                botId: c.botId,
+                outcome: "BLOCKED",
+                reason: isSi
+                  ? `LOSS BAN · තව ${remStr} ක් බෑන්`
+                  : `20m Loss Ban · ${remStr} remaining`,
+              });
               continue;
             }
 
@@ -1815,15 +1944,15 @@ export default function OverUnderPage() {
                 </label>
 
                 <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
-                  <span className="text-slate-500">Min Trig (10m)</span>
+                  <span className="text-slate-500">Min Wins (10m)</span>
                   <input
                     type="number"
                     min={1}
-                    max={10}
+                    max={30}
                     value={autoMinTriggers}
                     onChange={(e) =>
                       setAutoMinTriggers(
-                        Math.max(1, Math.min(10, Number(e.target.value) || 1))
+                        Math.max(1, Math.min(30, Number(e.target.value) || 9))
                       )
                     }
                     className="w-10 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
@@ -1951,6 +2080,39 @@ export default function OverUnderPage() {
               </div>
             </div>
 
+            {/* Active 20-Min Loss Bans */}
+            {Object.entries(lossBans).some(([, exp]) => exp > banClockMs) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-950/20 px-3 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-rose-300">
+                    {isSi ? "20m Loss Bans:" : "20m Loss Bans:"}
+                  </span>
+                  {Object.entries(lossBans)
+                    .filter(([, exp]) => exp > banClockMs)
+                    .map(([sym, exp]) => (
+                      <span
+                        key={sym}
+                        className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-200 tabular-nums"
+                      >
+                        <span className="text-white">{sym}</span>
+                        <span>{formatRemainingMs(exp - banClockMs)}</span>
+                      </span>
+                    ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    lossBansRef.current = {};
+                    saveLossBans({});
+                    setLossBans({});
+                  }}
+                  className="rounded border border-rose-500/30 px-2 py-0.5 text-[10px] font-medium text-rose-300 transition hover:bg-rose-500/15"
+                >
+                  {isSi ? "Clear Bans" : "Clear Bans"}
+                </button>
+              </div>
+            )}
+
             {/* Live 1-Min Armed Watch Window Strip */}
             {armedCandidates.length > 0 && (
               <div className="rounded-lg border border-cyan-500/25 bg-cyan-950/15 p-3 space-y-2">
@@ -1999,25 +2161,30 @@ export default function OverUnderPage() {
                     const chipStyle =
                       c.state === "WON_LOCKED"
                         ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                        : c.state === "BUYING" || c.state === "OPEN"
-                          ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                          : c.state === "LOSS"
-                            ? "border-rose-500/35 bg-rose-500/10 text-rose-300"
-                            : armedRemainingSec > 0
-                              ? "border-cyan-500/30 bg-[#070a12] text-cyan-200"
-                              : "border-white/[0.06] bg-[#070a12] text-slate-500";
+                        : c.state === "BANNED"
+                          ? "border-rose-500/45 bg-rose-500/20 text-rose-200"
+                          : c.state === "BUYING" || c.state === "OPEN"
+                            ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                            : c.state === "LOSS"
+                              ? "border-rose-500/35 bg-rose-500/10 text-rose-300"
+                              : armedRemainingSec > 0
+                                ? "border-cyan-500/30 bg-[#070a12] text-cyan-200"
+                                : "border-white/[0.06] bg-[#070a12] text-slate-500";
+                    const banExp = lossBans[c.symbol];
                     const statusLabel =
                       c.state === "WON_LOCKED"
                         ? "WIN · LOCKED"
-                        : c.state === "BUYING"
-                          ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · BUYING`
-                          : c.state === "OPEN"
-                            ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · OPEN`
-                            : c.state === "LOSS"
-                              ? "LOSS"
-                              : armedRemainingSec > 0
-                                ? "WATCHING"
-                                : "IDLE";
+                        : c.state === "BANNED"
+                          ? `BANNED ${banExp && banExp > banClockMs ? formatRemainingMs(banExp - banClockMs) : "20m"}`
+                          : c.state === "BUYING"
+                            ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · BUYING`
+                            : c.state === "OPEN"
+                              ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · OPEN`
+                              : c.state === "LOSS"
+                                ? "LOSS"
+                                : armedRemainingSec > 0
+                                  ? "WATCHING"
+                                  : "IDLE";
                     return (
                       <span
                         key={`${c.symbol}:${c.botId}`}
