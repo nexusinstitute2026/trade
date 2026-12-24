@@ -191,12 +191,37 @@ export function backtestOverUnderDigits(params: {
   epochs?: readonly number[];
   botId: OverUnderBotId;
   durationTicks?: number;
+  /** Optional time filter relative to the latest epoch (e.g. 600 = last 10 min) */
+  windowSeconds?: number;
 }): OverUnderBacktestResult {
-  const { symbol, digits, epochs, botId, durationTicks = 5 } = params;
+  const {
+    symbol,
+    digits,
+    epochs,
+    botId,
+    durationTicks = 5,
+    windowSeconds,
+  } = params;
   const safeDur = Math.max(1, Math.round(durationTicks));
   const samples: OverUnderTriggerSample[] = [];
+  const hasWindow =
+    typeof windowSeconds === "number" &&
+    windowSeconds > 0 &&
+    epochs &&
+    epochs.length === digits.length &&
+    epochs.length > 0;
+  const cutoffEpoch = hasWindow
+    ? epochs[epochs.length - 1] - windowSeconds
+    : -Infinity;
+  let samplesAnalyzed = 0;
+
+  for (let i = 0; i < digits.length; i++) {
+    if (hasWindow && epochs[i] < cutoffEpoch) continue;
+    samplesAnalyzed++;
+  }
 
   for (let i = 2; i < digits.length - safeDur; i++) {
+    if (hasWindow && epochs[i] < cutoffEpoch) continue;
     const d1 = digits[i - 2];
     const d2 = digits[i - 1];
     const d3 = digits[i];
@@ -236,7 +261,7 @@ export function backtestOverUnderDigits(params: {
     symbol,
     botId,
     durationTicks: safeDur,
-    samplesAnalyzed: digits.length,
+    samplesAnalyzed,
     totalTriggers,
     wins,
     losses,

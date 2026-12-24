@@ -2,7 +2,9 @@ import {
   backtestOverUnderDigits,
   extractLastDigit,
   MARKET_MAP,
+  MARKETS,
   type OverUnderBacktestResult,
+  type OverUnderBotId,
 } from "@profithub/shared";
 
 export interface OverUnderDeepBacktest {
@@ -16,17 +18,27 @@ export interface OverUnderDeepBacktest {
   barrierPct9: number;
 }
 
-/**
- * Fetch up to `count` recent ticks from Deriv WebSocket and run exact
- * `over 0.xml` and `under 9 .xml` historical trigger backtests.
- */
-export async function fetchOverUnderDeepBacktest(params: {
+export interface OverUnderLast10mEntry {
   symbol: string;
-  count?: number;
-  durationTicks?: number;
-  appId?: string;
-}): Promise<OverUnderDeepBacktest> {
-  const { symbol, count = 1000, durationTicks = 5, appId = "1089" } = params;
+  marketName: string;
+  marketNameSi: string;
+  over0: OverUnderBacktestResult;
+  under9: OverUnderBacktestResult;
+  bestBot: OverUnderBotId;
+  bestWins: number;
+  bestLosses: number;
+  bestTotal: number;
+  bestWinRatePct: number;
+  totalCombinedWins: number;
+  totalCombinedLosses: number;
+  totalCombinedTriggers: number;
+}
+
+async function fetchTicksHistory(
+  symbol: string,
+  count: number,
+  appId: string
+): Promise<{ prices: number[]; times: number[]; pipSize: number }> {
   const safeCount = Math.min(5000, Math.max(100, count));
   const endpoints = [
     "wss://api.derivws.com/trading/v1/options/ws/public",
@@ -36,7 +48,7 @@ export async function fetchOverUnderDeepBacktest(params: {
   let lastErr: Error | null = null;
   for (const url of endpoints) {
     try {
-      const result = await new Promise<{
+      return await new Promise<{
         prices: number[];
         times: number[];
         pipSize: number;
@@ -97,40 +109,134 @@ export async function fetchOverUnderDeepBacktest(params: {
           reject(new Error("Deriv WebSocket connection failed"));
         };
       });
-
-      const digits = result.prices.map((p) =>
-        extractLastDigit(p, result.pipSize)
-      );
-      const count0 = digits.filter((d) => d === 0).length;
-      const count9 = digits.filter((d) => d === 9).length;
-      const denom = Math.max(1, digits.length);
-
-      return {
-        symbol,
-        tickCount: digits.length,
-        pipSize: result.pipSize,
-        fetchedAt: Date.now(),
-        over0: backtestOverUnderDigits({
-          symbol,
-          digits,
-          epochs: result.times,
-          botId: "OVER_0",
-          durationTicks,
-        }),
-        under9: backtestOverUnderDigits({
-          symbol,
-          digits,
-          epochs: result.times,
-          botId: "UNDER_9",
-          durationTicks,
-        }),
-        barrierPct0: Number(((count0 / denom) * 100).toFixed(1)),
-        barrierPct9: Number(((count9 / denom) * 100).toFixed(1)),
-      };
     } catch (err) {
       lastErr = err instanceof Error ? err : new Error(String(err));
     }
   }
 
   throw lastErr ?? new Error("Failed to fetch Deriv tick history");
+}
+
+/**
+ * Fetch up to `count` recent ticks from Deriv WebSocket and run exact
+ * `over 0.xml` and `under 9 .xml` historical trigger backtests.
+ */
+export async function fetchOverUnderDeepBacktest(params: {
+  symbol: string;
+  count?: number;
+  durationTicks?: number;
+  appId?: string;
+}): Promise<OverUnderDeepBacktest> {
+  const { symbol, count = 1000, durationTicks = 5, appId = "1089" } = params;
+  const result = await fetchTicksHistory(symbol, count, appId);
+
+  const digits = result.prices.map((p) => extractLastDigit(p, result.pipSize));
+  const count0 = digits.filter((d) => d === 0).length;
+  const count9 = digits.filter((d) => d === 9).length;
+  const denom = Math.max(1, digits.length);
+
+  return {
+    symbol,
+    tickCount: digits.length,
+    pipSize: result.pipSize,
+    fetchedAt: Date.now(),
+    over0: backtestOverUnderDigits({
+      symbol,
+      digits,
+      epochs: result.times,
+      botId: "OVER_0",
+      durationTicks,
+    }),
+    under9: backtestOverUnderDigits({
+      symbol,
+      digits,
+      epochs: result.times,
+      botId: "UNDER_9",
+      durationTicks,
+    }),
+    barrierPct0: Number(((count0 / denom) * 100).toFixed(1)),
+    barrierPct9: Number(((count9 / denom) * 100).toFixed(1)),
+  };
+}
+
+/**
+ * Scan all Deriv markets for the exact last 10 minutes (600s) and rank
+ * which markets produced the most winning `over 0.xml` & `under 9 .xml` triggers.
+ */
+export async function fetchOverUnderLast10MinRanking(params?: {
+  appId?: string;
+  windowSeconds?: number;
+  durationTicks?: number;
+}): Promise<{ entries: OverUnderLast10mEntry[]; scannedAt: number }> {
+  const appId = params?.appId ?? "1089";
+  const windowSeconds = params?.windowSeconds ?? 600;
+  const durationTicks = params?.durationTicks ?? 5;
+  const entries: OverUnderLast10mEntry[] = [];
+  const batchSize = 6;
+
+  for (let i = 0; i < MARKETS.length; i += batchSize) {
+    const batch = MARKETS.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async (m) => {
+        try {
+          const hist = await fetchTicksHistory(m.symbol, 650, appId);
+          const digits = hist.prices.map((p) =>
+            extractLastDigit(p, hist.pipSize)
+          );
+          const over0 = backtestOverUnderDigits({
+            symbol: m.symbol,
+            digits,
+            epochs: hist.times,
+            botId: "OVER_0",
+            durationTicks,
+            windowSeconds,
+          });
+          const under9 = backtestOverUnderDigits({
+            symbol: m.symbol,
+            digits,
+            epochs: hist.times,
+            botId: "UNDER_9",
+            durationTicks,
+            windowSeconds,
+          });
+
+          const pickOver =
+            over0.wins > under9.wins ||
+            (over0.wins === under9.wins &&
+              over0.winRatePct >= under9.winRatePct);
+          const best = pickOver ? over0 : under9;
+
+          entries.push({
+            symbol: m.symbol,
+            marketName: m.name,
+            marketNameSi: m.nameSi,
+            over0,
+            under9,
+            bestBot: best.botId,
+            bestWins: best.wins,
+            bestLosses: best.losses,
+            bestTotal: best.totalTriggers,
+            bestWinRatePct: best.winRatePct,
+            totalCombinedWins: over0.wins + under9.wins,
+            totalCombinedLosses: over0.losses + under9.losses,
+            totalCombinedTriggers: over0.totalTriggers + under9.totalTriggers,
+          });
+        } catch {
+          // skip failed symbol gracefully
+        }
+      })
+    );
+  }
+
+  entries.sort((a, b) => {
+    if (b.totalCombinedWins !== a.totalCombinedWins) {
+      return b.totalCombinedWins - a.totalCombinedWins;
+    }
+    if (b.bestWinRatePct !== a.bestWinRatePct) {
+      return b.bestWinRatePct - a.bestWinRatePct;
+    }
+    return a.totalCombinedLosses - b.totalCombinedLosses;
+  });
+
+  return { entries, scannedAt: Date.now() };
 }

@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   Bot,
   CheckCircle2,
+  Clock,
   Hash,
   History,
   Lock,
@@ -21,6 +22,7 @@ import {
   Settings,
   ShieldAlert,
   TrendingUp,
+  Trophy,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -31,7 +33,9 @@ import { useScannerEngine } from "@/hooks/useScannerEngine";
 import { getTranslations } from "@/lib/i18n";
 import {
   fetchOverUnderDeepBacktest,
+  fetchOverUnderLast10MinRanking,
   type OverUnderDeepBacktest,
+  type OverUnderLast10mEntry,
 } from "@/lib/overUnderHistoryClient";
 import {
   executeBrowserDerivTrade,
@@ -326,6 +330,15 @@ export default function OverUnderPage() {
   const [loadingBacktest, setLoadingBacktest] = useState(false);
   const [backtestError, setBacktestError] = useState<string | null>(null);
 
+  const [last10mEntries, setLast10mEntries] = useState<OverUnderLast10mEntry[]>(
+    []
+  );
+  const [last10mMode, setLast10mMode] = useState<
+    "COMBINED" | "OVER_0" | "UNDER_9"
+  >("COMBINED");
+  const [loadingLast10m, setLoadingLast10m] = useState(false);
+  const [last10mScannedAt, setLast10mScannedAt] = useState<number | null>(null);
+
   const [stakeUsd, setStakeUsd] = useState<number>(0.35);
   const [executingTrade, setExecutingTrade] = useState(false);
   const [tradeResult, setTradeResult] = useState<BrowserTradeResult | null>(
@@ -413,6 +426,73 @@ export default function OverUnderPage() {
     },
     [settings.derivAppId]
   );
+
+  const runLast10mScan = useCallback(async () => {
+    setLoadingLast10m(true);
+    try {
+      const res = await fetchOverUnderLast10MinRanking({
+        appId: settings.derivAppId,
+        windowSeconds: 600,
+        durationTicks: 5,
+      });
+      setLast10mEntries(res.entries);
+      setLast10mScannedAt(res.scannedAt);
+    } finally {
+      setLoadingLast10m(false);
+    }
+  }, [settings.derivAppId]);
+
+  // Run exact last-10-min scan automatically on mount
+  useEffect(() => {
+    void runLast10mScan();
+  }, [runLast10mScan]);
+
+  const rankedLast10m = useMemo(() => {
+    const mapped = last10mEntries.map((e) => {
+      if (last10mMode === "OVER_0") {
+        return {
+          entry: e,
+          wins: e.over0.wins,
+          losses: e.over0.losses,
+          total: e.over0.totalTriggers,
+          winRate: e.over0.winRatePct,
+          bot: "OVER_0" as OverUnderBotId,
+        };
+      }
+      if (last10mMode === "UNDER_9") {
+        return {
+          entry: e,
+          wins: e.under9.wins,
+          losses: e.under9.losses,
+          total: e.under9.totalTriggers,
+          winRate: e.under9.winRatePct,
+          bot: "UNDER_9" as OverUnderBotId,
+        };
+      }
+      return {
+        entry: e,
+        wins: e.totalCombinedWins,
+        losses: e.totalCombinedLosses,
+        total: e.totalCombinedTriggers,
+        winRate:
+          e.totalCombinedTriggers > 0
+            ? Number(
+                ((e.totalCombinedWins / e.totalCombinedTriggers) * 100).toFixed(
+                  1
+                )
+              )
+            : 0,
+        bot: e.bestBot,
+      };
+    });
+    return mapped.sort((a, b) => {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+      return a.losses - b.losses;
+    });
+  }, [last10mEntries, last10mMode]);
+
+  const top10mWinner = rankedLast10m[0] ?? null;
 
   // Automatically run 1,000-tick backtest when selected market changes
   useEffect(() => {
@@ -683,6 +763,147 @@ export default function OverUnderPage() {
                 ? "Over 0 සහ Under 9 සඳහා අහඹු පදනම් ජයග්‍රාහී අනුපාතය 90.0% වේ. 1 loss එකක් පියවා ගැනීමට දළ වශයෙන් ජයග්‍රහණ ~10-11ක් අවශ්‍ය විය හැක."
                 : "Over 0 and Under 9 both carry a 90.0% random baseline hit rate. Low payout means 1 loss typically requires ~10–11 wins to recover. Always test on Demo first."}
             </div>
+          </div>
+
+          {/* Last 10 Minutes Most-Wins Market Card */}
+          <div className="rounded-xl border border-emerald-500/25 bg-[#0b101b] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-emerald-400" />
+                <div>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                    {isSi
+                      ? "අවසන් මිනිත්තු 10 තුළ වැඩිම Win ලැබූ Market"
+                      : "Last 10 Minutes — Most Condition Wins"}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    {isSi
+                      ? "over 0.xml සහ under 9 .xml exact trigger conditions (5t) සඳහා Deriv ticks සියල්ල පරීක්ෂා කර ඇත."
+                      : "Exact 5-tick backtest of over 0.xml & under 9 .xml triggers across all 24 Deriv markets (past 600s)."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-[#070a12] p-1">
+                  {(
+                    [
+                      { id: "COMBINED", label: isSi ? "දෙකම" : "Combined" },
+                      { id: "OVER_0", label: "Over 0" },
+                      { id: "UNDER_9", label: "Under 9" },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setLast10mMode(m.id)}
+                      className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                        last10mMode === m.id
+                          ? "bg-white/[0.1] text-emerald-300"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={loadingLast10m}
+                  onClick={() => void runLast10mScan()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:border-emerald-500/40 disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${loadingLast10m ? "animate-spin" : ""}`}
+                  />
+                  {loadingLast10m
+                    ? isSi
+                      ? "ස්කෑන් වෙමින්..."
+                      : "Scanning..."
+                    : isSi
+                      ? "නැවත බලන්න"
+                      : "Scan 10m"}
+                </button>
+              </div>
+            </div>
+
+            {top10mWinner && top10mWinner.total > 0 ? (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                {rankedLast10m.slice(0, 5).map((item, idx) => {
+                  const isWinner = idx === 0;
+                  return (
+                    <button
+                      key={item.entry.symbol}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSymbol(item.entry.symbol);
+                        setSelectedBotId(item.bot);
+                        setTradeResult(null);
+                      }}
+                      className={`rounded-lg border p-2.5 text-left transition ${
+                        isWinner
+                          ? "border-emerald-500/45 bg-emerald-500/[0.07] hover:border-emerald-400/70"
+                          : "border-white/[0.07] bg-[#070a12] hover:border-white/[0.16]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[10px]">
+                        <span
+                          className={`font-mono font-bold ${
+                            isWinner ? "text-emerald-400" : "text-slate-500"
+                          }`}
+                        >
+                          #{idx + 1} {item.entry.symbol}
+                        </span>
+                        <span
+                          className={`rounded border px-1 py-0.2 font-semibold ${
+                            item.bot === "OVER_0"
+                              ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                              : "border-indigo-500/30 bg-indigo-500/10 text-indigo-300"
+                          }`}
+                        >
+                          {item.bot === "OVER_0" ? "OVR 0" : "UND 9"}
+                        </span>
+                      </div>
+                      <div className="mt-1 truncate text-xs font-semibold text-white">
+                        {isSi ? item.entry.marketNameSi : item.entry.marketName}
+                      </div>
+                      <div className="mt-1.5 flex items-baseline justify-between text-[11px] tabular-nums">
+                        <span className="font-bold text-emerald-400">
+                          {item.wins}W{" "}
+                          <span className="font-normal text-rose-400">
+                            {item.losses}L
+                          </span>
+                        </span>
+                        <span className="font-semibold text-slate-200">
+                          {item.winRate}%
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-white/[0.06] bg-[#070a12] px-3 py-3 text-xs text-slate-500 flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5 text-slate-500" />
+                <span>
+                  {loadingLast10m
+                    ? isSi
+                      ? "සියලුම Deriv markets 24 හි අවසන් මිනිත්තු 10 දත්ත පරීක්ෂා කරමින්..."
+                      : "Scanning last 10 minutes across all 24 Deriv markets..."
+                    : isSi
+                      ? "අවසන් මිනිත්තු 10 තුළ trigger හමු නොවීය."
+                      : "No exact triggers found in the last 10 minutes yet."}
+                </span>
+              </div>
+            )}
+
+            {last10mScannedAt && (
+              <div className="text-right text-[10px] text-slate-500 tabular-nums">
+                {isSi ? "අවසන් පරීක්ෂාව: " : "Last scanned: "}
+                {new Date(last10mScannedAt).toLocaleTimeString()}
+              </div>
+            )}
           </div>
 
           {/* Filter Toolbar */}

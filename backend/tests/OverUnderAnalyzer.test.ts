@@ -72,6 +72,28 @@ describe("OverUnderAnalyzer (over 0.xml & under 9 .xml)", () => {
     expect(btUnder.winRatePct).toBe(50);
   });
 
+  test("backtestOverUnderDigits filters strictly by windowSeconds (last 10 min)", () => {
+    // First trigger at epoch 1000 (old, outside 600s window ending at 2000)
+    // Second trigger at epoch 1800 (inside 600s window ending at 2000)
+    const digits = [5, 2, 2, 1, 4, 6, 7, 5, 3, 3, 0, 4, 5, 6, 7, 8];
+    const epochs = [
+      1000, 1002, 1004, 1006, 1008, 1010, 1012, 1014,
+      1800, 1802, 1804, 1806, 1808, 1810, 1812, 2000,
+    ];
+    const bt = backtestOverUnderDigits({
+      symbol: "R_100",
+      digits,
+      epochs,
+      botId: "OVER_0",
+      durationTicks: 5,
+      windowSeconds: 600,
+    });
+    expect(bt.totalTriggers).toBe(1);
+    expect(bt.wins).toBe(1);
+    expect(bt.losses).toBe(0);
+    expect(bt.winRatePct).toBe(100);
+  });
+
   test("analyzeOverUnderMarketsFromSnapshots favors cold barrier markets and surfaces active triggers", () => {
     const store = new MarketStore(300, 30);
 
