@@ -1,4 +1,48 @@
-import type { DigitWindow, MarketMeta, MarketSnapshot } from "./types";
+import type { DigitWindow, MarketSnapshot } from "./types";
+
+export type OverUnderMarketGroup =
+  | "VOLATILITY_1S"
+  | "VOLATILITY_STANDARD"
+  | "JUMP"
+  | "DAILY_RESET";
+
+export interface OverUnderMarketMeta {
+  symbol: string;
+  name: string;
+  nameSi: string;
+  group: OverUnderMarketGroup;
+  defaultPipSize: number;
+}
+
+/** Exact 19 Deriv synthetic indices available for Over/Under digit contracts */
+export const OVER_UNDER_MARKETS: OverUnderMarketMeta[] = [
+  // Volatility (1s)
+  { symbol: "1HZ100V", name: "Volatility 100 (1s) Index", nameSi: "වොලටිලිටි 100 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ10V", name: "Volatility 10 (1s) Index", nameSi: "වොලටිලිටි 10 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ15V", name: "Volatility 15 (1s) Index", nameSi: "වොලටිලිටි 15 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ25V", name: "Volatility 25 (1s) Index", nameSi: "වොලටිලිටි 25 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ30V", name: "Volatility 30 (1s) Index", nameSi: "වොලටිලිටි 30 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ50V", name: "Volatility 50 (1s) Index", nameSi: "වොලටිලිටි 50 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ75V", name: "Volatility 75 (1s) Index", nameSi: "වොලටිලිටි 75 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  { symbol: "1HZ90V", name: "Volatility 90 (1s) Index", nameSi: "වොලටිලිටි 90 (1s) දර්ශකය", group: "VOLATILITY_1S", defaultPipSize: 2 },
+  // Volatility (Standard)
+  { symbol: "R_10", name: "Volatility 10 Index", nameSi: "වොලටිලිටි 10 දර්ශකය", group: "VOLATILITY_STANDARD", defaultPipSize: 3 },
+  { symbol: "R_100", name: "Volatility 100 Index", nameSi: "වොලටිලිටි 100 දර්ශකය", group: "VOLATILITY_STANDARD", defaultPipSize: 2 },
+  { symbol: "R_25", name: "Volatility 25 Index", nameSi: "වොලටිලිටි 25 දර්ශකය", group: "VOLATILITY_STANDARD", defaultPipSize: 3 },
+  { symbol: "R_50", name: "Volatility 50 Index", nameSi: "වොලටිලිටි 50 දර්ශකය", group: "VOLATILITY_STANDARD", defaultPipSize: 4 },
+  { symbol: "R_75", name: "Volatility 75 Index", nameSi: "වොලටිලිටි 75 දර්ශකය", group: "VOLATILITY_STANDARD", defaultPipSize: 4 },
+  // Jump Indices
+  { symbol: "JD10", name: "Jump 10 Index", nameSi: "ජම්ප් 10 දර්ශකය", group: "JUMP", defaultPipSize: 2 },
+  { symbol: "JD25", name: "Jump 25 Index", nameSi: "ජම්ප් 25 දර්ශකය", group: "JUMP", defaultPipSize: 2 },
+  { symbol: "JD50", name: "Jump 50 Index", nameSi: "ජම්ප් 50 දර්ශකය", group: "JUMP", defaultPipSize: 2 },
+  { symbol: "JD75", name: "Jump 75 Index", nameSi: "ජම්ප් 75 දර්ශකය", group: "JUMP", defaultPipSize: 2 },
+  // Daily Reset Indices
+  { symbol: "RDBEAR", name: "Bear Market Index", nameSi: "Bear Market දර්ශකය", group: "DAILY_RESET", defaultPipSize: 4 },
+  { symbol: "RDBULL", name: "Bull Market Index", nameSi: "Bull Market දර්ශකය", group: "DAILY_RESET", defaultPipSize: 4 },
+];
+
+export const OVER_UNDER_MARKET_MAP: Record<string, OverUnderMarketMeta> =
+  Object.fromEntries(OVER_UNDER_MARKETS.map((m) => [m.symbol, m]));
 
 export type OverUnderBotId = "OVER_0" | "UNDER_9";
 
@@ -53,7 +97,7 @@ export interface OverUnderMarketSignal {
   symbol: string;
   marketName: string;
   marketNameSi: string;
-  group: MarketMeta["group"];
+  group: OverUnderMarketGroup;
   lastPrice: number;
   lastDigit: number;
   tickCount: number;
@@ -427,6 +471,8 @@ export function analyzeOverUnderMarketsFromSnapshots(
   const results: OverUnderMarketSignal[] = [];
 
   for (const snap of snapshots) {
+    const ouMeta = OVER_UNDER_MARKET_MAP[snap.symbol];
+    if (!ouMeta) continue;
     const rd = snap.digits.recentDigits;
     const len = rd.length;
     const d1 = len >= 3 ? rd[len - 3] : null;
@@ -450,9 +496,9 @@ export function analyzeOverUnderMarketsFromSnapshots(
 
     results.push({
       symbol: snap.symbol,
-      marketName: snap.name,
-      marketNameSi: snap.nameSi,
-      group: snap.group,
+      marketName: ouMeta.name,
+      marketNameSi: ouMeta.nameSi,
+      group: ouMeta.group,
       lastPrice: snap.price.lastPrice,
       lastDigit: snap.digits.lastDigit,
       tickCount: snap.tickCount,

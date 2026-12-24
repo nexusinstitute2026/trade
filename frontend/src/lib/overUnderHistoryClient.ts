@@ -1,10 +1,16 @@
 import {
+  analyzeOverUnderMarketsFromSnapshots,
   backtestOverUnderDigits,
+  computeDigitMetrics,
+  computePriceMetrics,
   extractLastDigit,
-  MARKET_MAP,
-  MARKETS,
+  OVER_UNDER_MARKET_MAP,
+  OVER_UNDER_MARKETS,
+  type MarketSnapshot,
   type OverUnderBacktestResult,
   type OverUnderBotId,
+  type OverUnderMarketSignal,
+  type TickPoint,
 } from "@profithub/shared";
 
 export interface OverUnderDeepBacktest {
@@ -32,6 +38,8 @@ export interface OverUnderLast10mEntry {
   totalCombinedWins: number;
   totalCombinedLosses: number;
   totalCombinedTriggers: number;
+  /** Full live signal computed from the fetched tick window (covers 1HZ90V, RDBEAR, RDBULL too) */
+  liveSignal: OverUnderMarketSignal;
 }
 
 async function fetchTicksHistory(
@@ -91,7 +99,9 @@ async function fetchTicksHistory(
                 prices: msg.history.prices,
                 times: msg.history.times,
                 pipSize:
-                  msg.pip_size ?? MARKET_MAP[symbol]?.defaultPipSize ?? 2,
+                  msg.pip_size ??
+                  OVER_UNDER_MARKET_MAP[symbol]?.defaultPipSize ??
+                  2,
               });
             }
           } catch (err) {
@@ -160,8 +170,8 @@ export async function fetchOverUnderDeepBacktest(params: {
 }
 
 /**
- * Scan all Deriv markets for the exact last 10 minutes (600s) and rank
- * which markets produced the most winning `over 0.xml` & `under 9 .xml` triggers.
+ * Scan the exact 19 Over/Under Deriv markets for the last 10 minutes (600s)
+ * and rank which markets produced the most winning `over 0.xml` & `under 9 .xml` triggers.
  */
 export async function fetchOverUnderLast10MinRanking(params?: {
   appId?: string;
@@ -172,21 +182,49 @@ export async function fetchOverUnderLast10MinRanking(params?: {
   const windowSeconds = params?.windowSeconds ?? 600;
   const durationTicks = params?.durationTicks ?? 5;
   const entries: OverUnderLast10mEntry[] = [];
-  const batchSize = 6;
+  const batchSize = 5;
 
-  for (let i = 0; i < MARKETS.length; i += batchSize) {
-    const batch = MARKETS.slice(i, i + batchSize);
+  for (let i = 0; i < OVER_UNDER_MARKETS.length; i += batchSize) {
+    const batch = OVER_UNDER_MARKETS.slice(i, i + batchSize);
     await Promise.all(
       batch.map(async (m) => {
         try {
           const hist = await fetchTicksHistory(m.symbol, 650, appId);
-          const digits = hist.prices.map((p) =>
-            extractLastDigit(p, hist.pipSize)
-          );
+          const ticks: TickPoint[] = [];
+          const len = Math.min(hist.prices.length, hist.times.length);
+          for (let j = 0; j < len; j++) {
+            const quote = hist.prices[j];
+            if (!Number.isFinite(quote)) continue;
+            ticks.push({
+              symbol: m.symbol,
+              quote,
+              epoch: hist.times[j],
+              pipSize: hist.pipSize,
+              lastDigit: extractLastDigit(quote, hist.pipSize),
+            });
+          }
+          const digits = ticks.map((t) => t.lastDigit);
+          const epochs = ticks.map((t) => t.epoch);
+
+          const snap: MarketSnapshot = {
+            symbol: m.symbol,
+            name: m.name,
+            nameSi: m.nameSi,
+            group:
+              m.group === "DAILY_RESET" ? "VOLATILITY_STANDARD" : m.group,
+            updatedAt: Date.now(),
+            warmedUp: ticks.length >= 50,
+            tickCount: ticks.length,
+            price: computePriceMetrics(m.symbol, ticks),
+            digits: computeDigitMetrics(m.symbol, ticks),
+          };
+          const [liveSignal] = analyzeOverUnderMarketsFromSnapshots([snap]);
+          if (!liveSignal) return;
+
           const over0 = backtestOverUnderDigits({
             symbol: m.symbol,
             digits,
-            epochs: hist.times,
+            epochs,
             botId: "OVER_0",
             durationTicks,
             windowSeconds,
@@ -194,7 +232,7 @@ export async function fetchOverUnderLast10MinRanking(params?: {
           const under9 = backtestOverUnderDigits({
             symbol: m.symbol,
             digits,
-            epochs: hist.times,
+            epochs,
             botId: "UNDER_9",
             durationTicks,
             windowSeconds,
@@ -220,6 +258,7 @@ export async function fetchOverUnderLast10MinRanking(params?: {
             totalCombinedWins: over0.wins + under9.wins,
             totalCombinedLosses: over0.losses + under9.losses,
             totalCombinedTriggers: over0.totalTriggers + under9.totalTriggers,
+            liveSignal,
           });
         } catch {
           // skip failed symbol gracefully

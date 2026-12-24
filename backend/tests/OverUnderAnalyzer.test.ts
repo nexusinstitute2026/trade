@@ -4,9 +4,26 @@ import {
   evaluateOver0Checks,
   evaluateUnder9Checks,
   MarketStore,
+  OVER_UNDER_MARKETS,
 } from "@profithub/shared";
 
 describe("OverUnderAnalyzer (over 0.xml & under 9 .xml)", () => {
+  test("OVER_UNDER_MARKETS contains exact 19 supported indices and excludes Boom/Crash/Step/JD100", () => {
+    const syms = OVER_UNDER_MARKETS.map((m) => m.symbol);
+    expect(syms).toHaveLength(19);
+    expect(syms).toEqual(
+      expect.arrayContaining([
+        "1HZ100V", "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V",
+        "R_10", "R_100", "R_25", "R_50", "R_75",
+        "JD10", "JD25", "JD50", "JD75",
+        "RDBEAR", "RDBULL",
+      ])
+    );
+    expect(syms).not.toContain("JD100");
+    expect(syms).not.toContain("stpRNG");
+    expect(syms).not.toContain("BOOM500");
+    expect(syms).not.toContain("CRASH500");
+  });
   test("evaluateOver0Checks matches exact over 0.xml Blockly condition (d1<=3 && d1==d2 && d3<3)", () => {
     expect(evaluateOver0Checks(2, 2, 1).triggerState).toBe("TRIGGER_READY");
     expect(evaluateOver0Checks(3, 3, 0).triggerState).toBe("TRIGGER_READY");

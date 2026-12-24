@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type {
-  MarketMeta,
-  OverUnderBotEval,
-  OverUnderBotId,
-  OverUnderMarketSignal,
+import {
+  OVER_UNDER_MARKET_MAP,
+  type OverUnderBotEval,
+  type OverUnderBotId,
+  type OverUnderMarketGroup,
+  type OverUnderMarketSignal,
 } from "@profithub/shared";
 import {
   Activity,
@@ -45,13 +46,12 @@ import {
 type BotFilter = "ALL" | "OVER_0" | "UNDER_9" | "TRIGGER_READY";
 type WindowKey = "w30" | "w50" | "w100";
 
-const GROUP_OPTIONS: Array<{ id: "ALL" | MarketMeta["group"]; label: string }> = [
-  { id: "ALL", label: "All Markets" },
-  { id: "VOLATILITY_STANDARD", label: "Volatility" },
+const GROUP_OPTIONS: Array<{ id: "ALL" | OverUnderMarketGroup; label: string }> = [
+  { id: "ALL", label: "All Markets (19)" },
   { id: "VOLATILITY_1S", label: "Volatility (1s)" },
+  { id: "VOLATILITY_STANDARD", label: "Volatility" },
   { id: "JUMP", label: "Jump Indices" },
-  { id: "BOOM_CRASH", label: "Crash / Boom" },
-  { id: "STEP", label: "Step Index" },
+  { id: "DAILY_RESET", label: "Daily Reset Indices" },
 ];
 
 function triggerBadgeClasses(state: OverUnderBotEval["triggerState"]): string {
@@ -317,7 +317,7 @@ export default function OverUnderPage() {
   const isSi = config.language === "si";
 
   const [botFilter, setBotFilter] = useState<BotFilter>("ALL");
-  const [groupFilter, setGroupFilter] = useState<"ALL" | MarketMeta["group"]>(
+  const [groupFilter, setGroupFilter] = useState<"ALL" | OverUnderMarketGroup>(
     "ALL"
   );
   const [searchQuery, setSearchQuery] = useState("");
@@ -348,10 +348,40 @@ export default function OverUnderPage() {
   const [botManagerOpen, setBotManagerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const allSignals: OverUnderMarketSignal[] = useMemo(
-    () => payload?.overUnderSignals ?? [],
-    [payload?.overUnderSignals]
-  );
+  // Merge live WebSocket signals (16 shared markets) with scanned signals (adds 1HZ90V, RDBEAR, RDBULL)
+  const allSignals: OverUnderMarketSignal[] = useMemo(() => {
+    const map = new Map<string, OverUnderMarketSignal>();
+    for (const e of last10mEntries) {
+      if (OVER_UNDER_MARKET_MAP[e.symbol]) {
+        map.set(e.symbol, e.liveSignal);
+      }
+    }
+    for (const s of payload?.overUnderSignals ?? []) {
+      if (OVER_UNDER_MARKET_MAP[s.symbol]) {
+        map.set(s.symbol, s);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      const aTrig =
+        a.over0.triggerState === "TRIGGER_READY" ||
+        a.under9.triggerState === "TRIGGER_READY"
+          ? 2
+          : a.over0.triggerState === "ARMED_PAIR" ||
+              a.under9.triggerState === "ARMED_PAIR"
+            ? 1
+            : 0;
+      const bTrig =
+        b.over0.triggerState === "TRIGGER_READY" ||
+        b.under9.triggerState === "TRIGGER_READY"
+          ? 2
+          : b.over0.triggerState === "ARMED_PAIR" ||
+              b.under9.triggerState === "ARMED_PAIR"
+            ? 1
+            : 0;
+      if (bTrig !== aTrig) return bTrig - aTrig;
+      return b.bestScore - a.bestScore;
+    });
+  }, [payload?.overUnderSignals, last10mEntries]);
 
   const over0ReadyCount = allSignals.filter(
     (s) => s.over0.triggerState === "TRIGGER_READY"
@@ -779,7 +809,7 @@ export default function OverUnderPage() {
                   <p className="text-[11px] text-slate-500">
                     {isSi
                       ? "over 0.xml සහ under 9 .xml exact trigger conditions (5t) සඳහා Deriv ticks සියල්ල පරීක්ෂා කර ඇත."
-                      : "Exact 5-tick backtest of over 0.xml & under 9 .xml triggers across all 24 Deriv markets (past 600s)."}
+                      : "Exact 5-tick backtest of over 0.xml & under 9 .xml triggers across all 19 Over/Under Deriv markets (past 600s)."}
                   </p>
                 </div>
               </div>
@@ -889,8 +919,8 @@ export default function OverUnderPage() {
                 <span>
                   {loadingLast10m
                     ? isSi
-                      ? "සියලුම Deriv markets 24 හි අවසන් මිනිත්තු 10 දත්ත පරීක්ෂා කරමින්..."
-                      : "Scanning last 10 minutes across all 24 Deriv markets..."
+                      ? "Over/Under Deriv markets 19 හි අවසන් මිනිත්තු 10 දත්ත පරීක්ෂා කරමින්..."
+                      : "Scanning last 10 minutes across all 19 Over/Under Deriv markets..."
                     : isSi
                       ? "අවසන් මිනිත්තු 10 තුළ trigger හමු නොවීය."
                       : "No exact triggers found in the last 10 minutes yet."}
@@ -943,7 +973,7 @@ export default function OverUnderPage() {
               <select
                 value={groupFilter}
                 onChange={(e) =>
-                  setGroupFilter(e.target.value as "ALL" | MarketMeta["group"])
+                  setGroupFilter(e.target.value as "ALL" | OverUnderMarketGroup)
                 }
                 className="rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1.5 text-slate-200 focus:outline-none"
               >
