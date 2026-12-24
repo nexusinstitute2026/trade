@@ -883,9 +883,59 @@ export function SettingsModal({
             </label>
           </div>
 
+          <div className="mt-3 rounded-lg border border-cyan-500/25 bg-[#070a12] p-3 text-xs space-y-2">
+            <div className="font-semibold text-cyan-300">
+              {draftLanguage === "si"
+                ? "Deriv OAuth Login (profithub.trade වැනි)"
+                : "Deriv OAuth 2.0 Login (App ID / Client ID)"}
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-slate-300">
+                  Deriv App ID / OAuth Client ID
+                </span>
+                <input
+                  type="text"
+                  value={draft.derivAppId}
+                  onChange={(e) =>
+                    setDraft({ ...draft, derivAppId: e.target.value })
+                  }
+                  placeholder="e.g. 12345"
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 font-mono text-white focus:border-cyan-500 focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="text-slate-300">
+                  Redirect URL (developers.deriv.com)
+                </span>
+                <div className="mt-1 flex gap-1.5">
+                  <input
+                    type="text"
+                    readOnly
+                    value="https://gksmartlms.web.app/over-under/"
+                    className="w-full rounded-lg border border-slate-700 bg-surface-900 px-2.5 py-2 font-mono text-[11px] text-cyan-200 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(
+                        "https://gksmartlms.web.app/over-under/"
+                      );
+                    }}
+                    className="shrink-0 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </label>
+            </div>
+          </div>
+
           <div className="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3">
             <label className="block sm:col-span-2">
-              <span className="text-slate-300">Deriv API Token (Read + Trade)</span>
+              <span className="text-slate-300">
+                Deriv API Token (Optional Manual Fallback)
+              </span>
               <input
                 type="password"
                 value={draftAutoTrade.derivToken}
