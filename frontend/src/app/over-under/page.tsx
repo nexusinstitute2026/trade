@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import {
   evaluateAutoTradeEligibility,
+  extractLastDigit,
+  matchesOver0Triple,
+  matchesUnder9Triple,
   OVER_UNDER_MARKET_MAP,
   type AutoTradeEligibilityResult,
   type OverUnderBotEval,
@@ -79,11 +82,24 @@ interface CycleAuditEntry {
   symbol: string;
   marketName: string;
   botId: OverUnderBotId;
-  outcome: "PURCHASED" | "SKIPPED" | "BLOCKED";
+  outcome: "ARMED" | "PURCHASED" | "SKIPPED" | "BLOCKED";
   reason: string;
 }
 
+interface ArmedCandidate {
+  symbol: string;
+  marketName: string;
+  botId: OverUnderBotId;
+  wins10m: number;
+  barrierPct30: number;
+  pipSize: number;
+  state: "WATCHING" | "BUYING" | "OPEN" | "WON_LOCKED" | "LOSS";
+  lastPattern?: "AAB" | "BAA";
+  lastTriple?: string;
+}
+
 const AUTO_SCAN_INTERVAL_SEC = 5 * 60;
+const DEFAULT_WATCH_WINDOW_SEC = 60;
 
 type BotFilter = "ALL" | "OVER_0" | "UNDER_9" | "TRIGGER_READY";
 type WindowKey = "w30" | "w50" | "w100";
@@ -399,7 +415,10 @@ export default function OverUnderPage() {
 
   const [autoEnabled, setAutoEnabled] = useState(false);
   const [autoMinTriggers, setAutoMinTriggers] = useState(1);
-  const [autoMaxTradesPerCycle, setAutoMaxTradesPerCycle] = useState(5);
+  const [autoMaxTradesPerCycle, setAutoMaxTradesPerCycle] = useState(10);
+  const [autoWatchWindowSec, setAutoWatchWindowSec] = useState(
+    DEFAULT_WATCH_WINDOW_SEC
+  );
   const [autoEnforceBarrierFilter, setAutoEnforceBarrierFilter] = useState(true);
   const [autoRequireLiveTrigger, setAutoRequireLiveTrigger] = useState(true);
   const [nextAutoScanSec, setNextAutoScanSec] = useState(
@@ -408,8 +427,60 @@ export default function OverUnderPage() {
   const [cycleRunning, setCycleRunning] = useState(false);
   const [cycleAuditLog, setCycleAuditLog] = useState<CycleAuditEntry[]>([]);
   const [liveTxs, setLiveTxs] = useState<LiveTxRecord[]>([]);
+  const [armedCandidates, setArmedCandidates] = useState<ArmedCandidate[]>([]);
+  const [armedRemainingSec, setArmedRemainingSec] = useState(0);
+  const [cyclePurchasesCount, setCyclePurchasesCount] = useState(0);
+
   const openSymbolsRef = useRef<Set<string>>(new Set());
+  const cycleWonSymbolsRef = useRef<Set<string>>(new Set());
+  const cyclePurchasesCountRef = useRef(0);
+  const cycleIdRef = useRef(0);
   const cycleRunningRef = useRef(false);
+  const armedCandidatesRef = useRef<ArmedCandidate[]>([]);
+  const armedExpiresAtRef = useRef(0);
+  const digitBuffersRef = useRef<Map<string, number[]>>(new Map());
+  const digitPipMapRef = useRef<Map<string, number>>(new Map());
+  const liveTickWsRef = useRef<WebSocket | null>(null);
+  const stakeUsdRef = useRef(stakeUsd);
+  const autoMaxTradesPerCycleRef = useRef(autoMaxTradesPerCycle);
+  const isSiRef = useRef(isSi);
+
+  useEffect(() => {
+    stakeUsdRef.current = stakeUsd;
+  }, [stakeUsd]);
+
+  useEffect(() => {
+    autoMaxTradesPerCycleRef.current = autoMaxTradesPerCycle;
+  }, [autoMaxTradesPerCycle]);
+
+  useEffect(() => {
+    isSiRef.current = isSi;
+  }, [isSi]);
+
+  useEffect(() => {
+    armedCandidatesRef.current = armedCandidates;
+  }, [armedCandidates]);
+
+  const stopTickWatcher = useCallback(() => {
+    if (liveTickWsRef.current) {
+      try {
+        liveTickWsRef.current.onclose = null;
+        liveTickWsRef.current.onerror = null;
+        liveTickWsRef.current.onmessage = null;
+        liveTickWsRef.current.close();
+      } catch {
+        // ignore close errors
+      }
+      liveTickWsRef.current = null;
+    }
+  }, []);
+
+  // Ensure live tick WS is closed on unmount
+  useEffect(() => {
+    return () => {
+      stopTickWatcher();
+    };
+  }, [stopTickWatcher]);
 
   // Load saved OAuth session & handle ?code=... / legacy callback on mount
   useEffect(() => {
@@ -455,6 +526,10 @@ export default function OverUnderPage() {
     clearDerivOAuthSession();
     setOauthSession(null);
     setAutoEnabled(false);
+    stopTickWatcher();
+    armedExpiresAtRef.current = 0;
+    setArmedRemainingSec(0);
+    setArmedCandidates([]);
   };
 
   const handleSelectOAuthAccount = (accountId: string) => {
@@ -600,7 +675,8 @@ export default function OverUnderPage() {
       symbol: string,
       marketName: string,
       botId: OverUnderBotId,
-      tradeStake: number
+      tradeStake: number,
+      cycleId?: number
     ) => {
       const activeAcc = oauthSession?.accounts.find(
         (a) => a.accountId === oauthSession.selectedAccountId
@@ -608,6 +684,14 @@ export default function OverUnderPage() {
       const hasOAuth = Boolean(oauthSession && activeAcc);
       const hasManualToken = Boolean(autoTrade.derivToken.trim());
       if (!hasOAuth && !hasManualToken) {
+        openSymbolsRef.current.delete(symbol);
+        if (cycleId !== undefined && cycleId === cycleIdRef.current) {
+          cyclePurchasesCountRef.current = Math.max(
+            0,
+            cyclePurchasesCountRef.current - 1
+          );
+          setCyclePurchasesCount(cyclePurchasesCountRef.current);
+        }
         setOauthError(
           isSi
             ? "පළමුව Deriv වෙතින් Login වන්න හෝ Settings හි Token එක් කරන්න."
@@ -616,6 +700,14 @@ export default function OverUnderPage() {
         return;
       }
       if (hasOAuth && !activeAcc!.isVirtual) {
+        openSymbolsRef.current.delete(symbol);
+        if (cycleId !== undefined && cycleId === cycleIdRef.current) {
+          cyclePurchasesCountRef.current = Math.max(
+            0,
+            cyclePurchasesCountRef.current - 1
+          );
+          setCyclePurchasesCount(cyclePurchasesCountRef.current);
+        }
         setOauthError(
           isSi
             ? "Demo-Only ආරක්ෂක අගුල ON — Auto-Trade ක්‍රියාත්මක වන්නේ Demo (VRTC) ගිණුමේ පමණි."
@@ -625,8 +717,7 @@ export default function OverUnderPage() {
       }
 
       const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const txKey = `${symbol}:${botId}`;
-      openSymbolsRef.current.add(txKey);
+      openSymbolsRef.current.add(symbol);
 
       setLiveTxs((prev) =>
         [
@@ -640,7 +731,7 @@ export default function OverUnderPage() {
             status: "BUYING" as const,
           },
           ...prev,
-        ].slice(0, 40)
+        ].slice(0, 60)
       );
 
       let otpWsUrl: string | undefined;
@@ -651,7 +742,27 @@ export default function OverUnderPage() {
             activeAcc!.accountId
           );
         } catch (err) {
-          openSymbolsRef.current.delete(txKey);
+          openSymbolsRef.current.delete(symbol);
+          if (cycleId !== undefined && cycleId === cycleIdRef.current) {
+            cyclePurchasesCountRef.current = Math.max(
+              0,
+              cyclePurchasesCountRef.current - 1
+            );
+            setCyclePurchasesCount(cyclePurchasesCountRef.current);
+            setArmedCandidates((prev) =>
+              prev.map((c) =>
+                c.symbol === symbol && c.botId === botId && c.state !== "WON_LOCKED"
+                  ? {
+                      ...c,
+                      state:
+                        Date.now() < armedExpiresAtRef.current
+                          ? "WATCHING"
+                          : "LOSS",
+                    }
+                  : c
+              )
+            );
+          }
           const msg =
             err instanceof Error ? err.message : "Failed to get Deriv OTP URL";
           setLiveTxs((prev) =>
@@ -714,13 +825,234 @@ export default function OverUnderPage() {
               return next;
             });
           }
-          if (u.status === "WIN" || u.status === "LOSS" || u.status === "ERROR") {
-            openSymbolsRef.current.delete(txKey);
+
+          const isCurrentCycle =
+            cycleId === undefined || cycleId === cycleIdRef.current;
+
+          if (u.status === "OPEN" && isCurrentCycle) {
+            setArmedCandidates((prev) =>
+              prev.map((c) =>
+                c.symbol === symbol && c.botId === botId && c.state !== "WON_LOCKED"
+                  ? { ...c, state: "OPEN" }
+                  : c
+              )
+            );
+          } else if (u.status === "WIN") {
+            openSymbolsRef.current.delete(symbol);
+            if (isCurrentCycle) {
+              // Lock the entire market for the rest of this 5-minute cycle
+              cycleWonSymbolsRef.current.add(symbol);
+              setArmedCandidates((prev) =>
+                prev.map((c) =>
+                  c.symbol === symbol ? { ...c, state: "WON_LOCKED" } : c
+                )
+              );
+              setCycleAuditLog((prev) =>
+                [
+                  {
+                    symbol,
+                    marketName,
+                    botId,
+                    outcome: "BLOCKED" as const,
+                    reason: isSiRef.current
+                      ? "WIN! මෙම 5-min cycle එක අවසන් වන තුරු නැවත trade නොගනී."
+                      : "WON! Market locked until the next 5-min scan.",
+                  },
+                  ...prev,
+                ].slice(0, 60)
+              );
+            }
+          } else if (u.status === "LOSS") {
+            openSymbolsRef.current.delete(symbol);
+            if (isCurrentCycle) {
+              const stillWatching = Date.now() < armedExpiresAtRef.current;
+              setArmedCandidates((prev) =>
+                prev.map((c) =>
+                  c.symbol === symbol && c.botId === botId && c.state !== "WON_LOCKED"
+                    ? { ...c, state: stillWatching ? "WATCHING" : "LOSS" }
+                    : c
+                )
+              );
+            }
+          } else if (u.status === "ERROR") {
+            openSymbolsRef.current.delete(symbol);
+            if (isCurrentCycle) {
+              if (cycleId !== undefined) {
+                cyclePurchasesCountRef.current = Math.max(
+                  0,
+                  cyclePurchasesCountRef.current - 1
+                );
+                setCyclePurchasesCount(cyclePurchasesCountRef.current);
+              }
+              const stillWatching = Date.now() < armedExpiresAtRef.current;
+              setArmedCandidates((prev) =>
+                prev.map((c) =>
+                  c.symbol === symbol && c.botId === botId && c.state !== "WON_LOCKED"
+                    ? { ...c, state: stillWatching ? "WATCHING" : "LOSS" }
+                    : c
+                )
+              );
+            }
           }
         },
       });
     },
     [oauthSession, autoTrade.derivToken, autoTrade.maxStakeUsd, settings.derivAppId, isSi]
+  );
+
+  const startTickWatcher = useCallback(
+    (symbols: string[], activeCycleId: number) => {
+      stopTickWatcher();
+      const uniqueSymbols = Array.from(new Set(symbols));
+      if (uniqueSymbols.length === 0) return;
+
+      const endpoints = [
+        "wss://api.derivws.com/trading/v1/options/ws/public",
+        `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(
+          settings.derivAppId
+        )}`,
+      ];
+
+      const connect = (idx: number) => {
+        if (activeCycleId !== cycleIdRef.current) return;
+        if (Date.now() >= armedExpiresAtRef.current) return;
+        const url = endpoints[idx];
+        const ws = new WebSocket(url);
+        let opened = false;
+        liveTickWsRef.current = ws;
+
+        ws.onopen = () => {
+          opened = true;
+          if (
+            activeCycleId !== cycleIdRef.current ||
+            Date.now() >= armedExpiresAtRef.current
+          ) {
+            ws.close();
+            return;
+          }
+          for (const sym of uniqueSymbols) {
+            try {
+              ws.send(JSON.stringify({ ticks: sym, subscribe: 1 }));
+            } catch {
+              // ignore send errors
+            }
+          }
+        };
+
+        ws.onmessage = (ev) => {
+          if (activeCycleId !== cycleIdRef.current) {
+            stopTickWatcher();
+            return;
+          }
+          if (Date.now() >= armedExpiresAtRef.current) {
+            stopTickWatcher();
+            return;
+          }
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              msg_type?: string;
+              tick?: { symbol?: string; quote?: number; pip_size?: number };
+            };
+            if (msg.msg_type !== "tick" || !msg.tick?.symbol) return;
+            if (typeof msg.tick.quote !== "number") return;
+
+            const symbol = msg.tick.symbol;
+            const pipSize =
+              msg.tick.pip_size ??
+              digitPipMapRef.current.get(symbol) ??
+              OVER_UNDER_MARKET_MAP[symbol]?.defaultPipSize ??
+              2;
+            digitPipMapRef.current.set(symbol, pipSize);
+
+            const digit = extractLastDigit(msg.tick.quote, pipSize);
+            const buf = digitBuffersRef.current.get(symbol) ?? [];
+            buf.push(digit);
+            if (buf.length > 3) buf.splice(0, buf.length - 3);
+            digitBuffersRef.current.set(symbol, buf);
+
+            if (buf.length < 3) return;
+            // Skip if market already WON in this 5-min cycle or has an open/buying contract
+            if (cycleWonSymbolsRef.current.has(symbol)) return;
+            if (openSymbolsRef.current.has(symbol)) return;
+            if (cyclePurchasesCountRef.current >= autoMaxTradesPerCycleRef.current) {
+              return;
+            }
+
+            const [d1, d2, d3] = buf;
+            const matchingForSymbol = armedCandidatesRef.current.filter(
+              (c) => c.symbol === symbol && c.state !== "WON_LOCKED"
+            );
+            for (const cand of matchingForSymbol) {
+              const matched =
+                cand.botId === "OVER_0"
+                  ? matchesOver0Triple(d1, d2, d3)
+                  : matchesUnder9Triple(d1, d2, d3);
+              if (!matched) continue;
+
+              // Synchronous reservation prevents duplicate buys & enforces max/cycle even when 10+ markets trigger simultaneously
+              openSymbolsRef.current.add(symbol);
+              cyclePurchasesCountRef.current += 1;
+              setCyclePurchasesCount(cyclePurchasesCountRef.current);
+
+              const triple = `${d1}${d2}${d3}`;
+              setArmedCandidates((prev) =>
+                prev.map((c) =>
+                  c.symbol === symbol && c.botId === cand.botId
+                    ? {
+                        ...c,
+                        state: "BUYING",
+                        lastPattern: matched,
+                        lastTriple: triple,
+                      }
+                    : c
+                )
+              );
+
+              setCycleAuditLog((prev) =>
+                [
+                  {
+                    symbol,
+                    marketName: cand.marketName,
+                    botId: cand.botId,
+                    outcome: "PURCHASED" as const,
+                    reason: isSiRef.current
+                      ? `Live XML ${matched} [${triple}] → 5t Demo buy`
+                      : `Live XML ${matched} [${triple}] fired → buying 5t`,
+                  },
+                  ...prev,
+                ].slice(0, 60)
+              );
+
+              const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
+              void executeTrackedTrade(
+                symbol,
+                cand.marketName,
+                cand.botId,
+                safeStake,
+                activeCycleId
+              );
+              break;
+            }
+          } catch {
+            // ignore parse errors on non-tick frames
+          }
+        };
+
+        ws.onerror = () => {
+          if (!opened && idx + 1 < endpoints.length) {
+            try {
+              ws.close();
+            } catch {
+              // ignore
+            }
+            connect(idx + 1);
+          }
+        };
+      };
+
+      connect(0);
+    },
+    [settings.derivAppId, stopTickWatcher, executeTrackedTrade]
   );
 
   const run5MinAutoCycle = useCallback(
@@ -729,6 +1061,20 @@ export default function OverUnderPage() {
       cycleRunningRef.current = true;
       setCycleRunning(true);
       setLoadingLast10m(true);
+
+      // Start fresh 5-minute cycle state
+      stopTickWatcher();
+      const activeCycleId = cycleIdRef.current + 1;
+      cycleIdRef.current = activeCycleId;
+      cycleWonSymbolsRef.current.clear();
+      openSymbolsRef.current.clear();
+      cyclePurchasesCountRef.current = 0;
+      setCyclePurchasesCount(0);
+      armedExpiresAtRef.current = 0;
+      setArmedRemainingSec(0);
+      setArmedCandidates([]);
+      digitBuffersRef.current.clear();
+
       try {
         const res = await fetchOverUnderLast10MinRanking({
           appId: settings.derivAppId,
@@ -739,17 +1085,24 @@ export default function OverUnderPage() {
         setLast10mScannedAt(res.scannedAt);
 
         const audit: CycleAuditEntry[] = [];
-        const toBuy: Array<{
+        const armed: ArmedCandidate[] = [];
+        const immediateBuys: Array<{
           symbol: string;
           marketName: string;
           botId: OverUnderBotId;
-          reason: string;
         }> = [];
 
         for (const entry of res.entries) {
+          const marketLabel = isSi ? entry.marketNameSi : entry.marketName;
+          const pipSize =
+            OVER_UNDER_MARKET_MAP[entry.symbol]?.defaultPipSize ?? 2;
+          digitPipMapRef.current.set(entry.symbol, pipSize);
+
           const checks: Array<{
             botId: OverUnderBotId;
             res: AutoTradeEligibilityResult;
+            barrierPct30: number;
+            wins10m: number;
           }> = [
             {
               botId: "OVER_0",
@@ -762,8 +1115,11 @@ export default function OverUnderPage() {
                 maxBarrierPct30Exclusive: 10,
                 enforceBarrierFilter: autoEnforceBarrierFilter,
                 triggerState: entry.liveSignal.over0.triggerState,
-                requireLiveTrigger: autoRequireLiveTrigger,
+                // When arming for live watch window, do NOT require trigger at scan instant
+                requireLiveTrigger: false,
               }),
+              barrierPct30: entry.liveSignal.over0.barrierPct30,
+              wins10m: entry.over0.wins,
             },
             {
               botId: "UNDER_9",
@@ -776,8 +1132,10 @@ export default function OverUnderPage() {
                 maxBarrierPct30Exclusive: 10,
                 enforceBarrierFilter: autoEnforceBarrierFilter,
                 triggerState: entry.liveSignal.under9.triggerState,
-                requireLiveTrigger: autoRequireLiveTrigger,
+                requireLiveTrigger: false,
               }),
+              barrierPct30: entry.liveSignal.under9.barrierPct30,
+              wins10m: entry.under9.wins,
             },
           ];
 
@@ -786,7 +1144,7 @@ export default function OverUnderPage() {
               if (c.res.reasonCode !== "NO_TRIGGERS_10M") {
                 audit.push({
                   symbol: entry.symbol,
-                  marketName: isSi ? entry.marketNameSi : entry.marketName,
+                  marketName: marketLabel,
                   botId: c.botId,
                   outcome: "SKIPPED",
                   reason: isSi ? c.res.reasonSi : c.res.reasonEn,
@@ -794,69 +1152,108 @@ export default function OverUnderPage() {
               }
               continue;
             }
-            const txKey = `${entry.symbol}:${c.botId}`;
-            if (openSymbolsRef.current.has(txKey)) {
-              audit.push({
-                symbol: entry.symbol,
-                marketName: isSi ? entry.marketNameSi : entry.marketName,
-                botId: c.botId,
-                outcome: "BLOCKED",
-                reason: isSi
-                  ? "දැනටමත් විවෘත trade එකක් ඇත"
-                  : "Contract already open for this market/bot",
-              });
-              continue;
-            }
+
             if (!allowPurchase) {
               audit.push({
                 symbol: entry.symbol,
-                marketName: isSi ? entry.marketNameSi : entry.marketName,
+                marketName: marketLabel,
                 botId: c.botId,
-                outcome: "BLOCKED",
+                outcome: "ARMED",
                 reason: isSi
                   ? `සුදුසුයි (Auto-Trade OFF): ${c.res.reasonSi}`
-                  : `Eligible (Auto-Trade OFF): ${c.res.reasonEn}`,
+                  : `Would arm (Auto-Trade OFF): ${c.res.reasonEn}`,
               });
               continue;
             }
-            if (toBuy.length >= autoMaxTradesPerCycle) {
+
+            if (autoRequireLiveTrigger) {
+              // Seed buffer with the last 2 digits so even the very first live tick can complete AAB/BAA
+              const seed = entry.liveSignal.recentDigits.slice(-2);
+              digitBuffersRef.current.set(entry.symbol, [...seed]);
+              armed.push({
+                symbol: entry.symbol,
+                marketName: marketLabel,
+                botId: c.botId,
+                wins10m: c.wins10m,
+                barrierPct30: c.barrierPct30,
+                pipSize,
+                state: "WATCHING",
+              });
               audit.push({
                 symbol: entry.symbol,
-                marketName: isSi ? entry.marketNameSi : entry.marketName,
+                marketName: marketLabel,
                 botId: c.botId,
-                outcome: "BLOCKED",
-                reason: `Max trades/cycle (${autoMaxTradesPerCycle}) reached`,
+                outcome: "ARMED",
+                reason: isSi
+                  ? `${c.res.reasonSi} · ${autoWatchWindowSec}s live XML watch`
+                  : `${c.res.reasonEn} · armed for ${autoWatchWindowSec}s live XML`,
               });
-              continue;
+            } else {
+              // Immediate buy mode (Wait XML Trigger explicitly turned OFF)
+              if (cyclePurchasesCountRef.current >= autoMaxTradesPerCycle) {
+                audit.push({
+                  symbol: entry.symbol,
+                  marketName: marketLabel,
+                  botId: c.botId,
+                  outcome: "BLOCKED",
+                  reason: `Max markets/cycle (${autoMaxTradesPerCycle}) reached`,
+                });
+                continue;
+              }
+              if (openSymbolsRef.current.has(entry.symbol)) {
+                audit.push({
+                  symbol: entry.symbol,
+                  marketName: marketLabel,
+                  botId: c.botId,
+                  outcome: "BLOCKED",
+                  reason: isSi
+                    ? "මෙම market එකේ trade එකක් දැනටමත් ක්‍රියාත්මකයි"
+                    : "Contract already active on this market",
+                });
+                continue;
+              }
+              openSymbolsRef.current.add(entry.symbol);
+              cyclePurchasesCountRef.current += 1;
+              immediateBuys.push({
+                symbol: entry.symbol,
+                marketName: marketLabel,
+                botId: c.botId,
+              });
+              audit.push({
+                symbol: entry.symbol,
+                marketName: marketLabel,
+                botId: c.botId,
+                outcome: "PURCHASED",
+                reason: isSi ? c.res.reasonSi : c.res.reasonEn,
+              });
             }
-            toBuy.push({
-              symbol: entry.symbol,
-              marketName: isSi ? entry.marketNameSi : entry.marketName,
-              botId: c.botId,
-              reason: isSi ? c.res.reasonSi : c.res.reasonEn,
-            });
-            audit.push({
-              symbol: entry.symbol,
-              marketName: isSi ? entry.marketNameSi : entry.marketName,
-              botId: c.botId,
-              outcome: "PURCHASED",
-              reason: isSi ? c.res.reasonSi : c.res.reasonEn,
-            });
           }
         }
 
         setCycleAuditLog(audit);
+        setCyclePurchasesCount(cyclePurchasesCountRef.current);
 
-        // Execute qualifying Demo contracts sequentially with safe spacing
-        const safeStake = Math.max(0.35, Number(stakeUsd) || 0.35);
-        for (const item of toBuy) {
-          void executeTrackedTrade(
-            item.symbol,
-            item.marketName,
-            item.botId,
-            safeStake
+        if (allowPurchase && autoRequireLiveTrigger && armed.length > 0) {
+          const expiresAt = Date.now() + autoWatchWindowSec * 1000;
+          armedExpiresAtRef.current = expiresAt;
+          armedCandidatesRef.current = armed;
+          setArmedCandidates(armed);
+          setArmedRemainingSec(autoWatchWindowSec);
+          startTickWatcher(
+            armed.map((a) => a.symbol),
+            activeCycleId
           );
-          await new Promise((r) => setTimeout(r, 1200));
+        } else if (allowPurchase && immediateBuys.length > 0) {
+          const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
+          for (const item of immediateBuys) {
+            void executeTrackedTrade(
+              item.symbol,
+              item.marketName,
+              item.botId,
+              safeStake,
+              activeCycleId
+            );
+          }
         }
       } finally {
         setLoadingLast10m(false);
@@ -871,16 +1268,36 @@ export default function OverUnderPage() {
       autoEnforceBarrierFilter,
       autoRequireLiveTrigger,
       autoMaxTradesPerCycle,
-      stakeUsd,
+      autoWatchWindowSec,
       isSi,
+      stopTickWatcher,
+      startTickWatcher,
       executeTrackedTrade,
     ]
   );
 
-  // 5-minute countdown scheduler when Auto-Trade is ON
+  // 1-second tick for both the 5-minute cycle countdown and the 1-minute armed watch window
   useEffect(() => {
-    if (!autoEnabled) return;
+    if (!autoEnabled) {
+      stopTickWatcher();
+      armedExpiresAtRef.current = 0;
+      setArmedRemainingSec(0);
+      return;
+    }
     const timer = setInterval(() => {
+      const now = Date.now();
+      if (armedExpiresAtRef.current > 0) {
+        const rem = Math.max(
+          0,
+          Math.ceil((armedExpiresAtRef.current - now) / 1000)
+        );
+        setArmedRemainingSec(rem);
+        if (rem <= 0) {
+          armedExpiresAtRef.current = 0;
+          stopTickWatcher();
+        }
+      }
+
       setNextAutoScanSec((prev) => {
         if (prev <= 1) {
           void run5MinAutoCycle(true);
@@ -890,7 +1307,7 @@ export default function OverUnderPage() {
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [autoEnabled, run5MinAutoCycle]);
+  }, [autoEnabled, run5MinAutoCycle, stopTickWatcher]);
 
   const rankedLast10m = useMemo(() => {
     const mapped = last10mEntries.map((e) => {
@@ -1221,8 +1638,8 @@ export default function OverUnderPage() {
                 </h2>
                 <p className="mt-0.5 text-[11px] text-slate-400">
                   {isSi
-                    ? "සෑම විනාඩි 5කට වරක් අවසන් මි.10 100% win + අවසන් 30t barrier <10% ඇති සියලු markets Demo ගිණුමෙන් auto-buy කරයි."
-                    : "Every 5 min: scans all 19 markets (last 10m 100% win + last 30t barrier <10%) and auto-buys on Demo (VRTC) only."}
+                    ? "සෑම විනාඩි 5කට වරක් අවසන් මි.10 100% win markets තෝරා, ඊළඟ විනාඩි 1 තුළ live XML trigger ආපු ගමන් 5t Demo buy කරයි (WIN වූ market එක එම 5m cycle එක අවසන් වන තුරු lock වේ)."
+                    : "Every 5 min: selects 100% win markets (last 10m), watches live ticks for 1 min, buys 5t immediately on XML trigger, and locks any market after a WIN until the next cycle."}
                 </p>
               </div>
 
@@ -1277,7 +1694,7 @@ export default function OverUnderPage() {
                 </label>
 
                 <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
-                  <span className="text-slate-500">Max/Cycle</span>
+                  <span className="text-slate-500">Max Mkts</span>
                   <input
                     type="number"
                     min={1}
@@ -1285,10 +1702,27 @@ export default function OverUnderPage() {
                     value={autoMaxTradesPerCycle}
                     onChange={(e) =>
                       setAutoMaxTradesPerCycle(
-                        Math.max(1, Math.min(19, Number(e.target.value) || 5))
+                        Math.max(1, Math.min(19, Number(e.target.value) || 10))
                       )
                     }
                     className="w-10 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                  <span className="text-slate-500">Watch (s)</span>
+                  <input
+                    type="number"
+                    min={15}
+                    max={240}
+                    step={15}
+                    value={autoWatchWindowSec}
+                    onChange={(e) =>
+                      setAutoWatchWindowSec(
+                        Math.max(15, Math.min(240, Number(e.target.value) || 60))
+                      )
+                    }
+                    className="w-11 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
                   />
                 </label>
 
@@ -1321,7 +1755,7 @@ export default function OverUnderPage() {
                     }
                     className="rounded border-slate-600 bg-[#0b101b] text-emerald-500"
                   />
-                  <span>Wait XML Trigger</span>
+                  <span>Live XML Watch</span>
                 </label>
               </div>
 
@@ -1353,6 +1787,10 @@ export default function OverUnderPage() {
                     if (next) {
                       setNextAutoScanSec(AUTO_SCAN_INTERVAL_SEC);
                       void run5MinAutoCycle(true);
+                    } else {
+                      stopTickWatcher();
+                      armedExpiresAtRef.current = 0;
+                      setArmedRemainingSec(0);
                     }
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
@@ -1375,6 +1813,91 @@ export default function OverUnderPage() {
                 </button>
               </div>
             </div>
+
+            {/* Live 1-Min Armed Watch Window Strip */}
+            {armedCandidates.length > 0 && (
+              <div className="rounded-lg border border-cyan-500/25 bg-cyan-950/15 p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        armedRemainingSec > 0
+                          ? "bg-cyan-400 animate-pulse"
+                          : "bg-slate-500"
+                      }`}
+                    />
+                    <span className="font-semibold text-cyan-200">
+                      {armedRemainingSec > 0
+                        ? isSi
+                          ? `Live XML Watch සක්‍රීයයි · Markets ${armedCandidates.length}ක් නිරීක්ෂණය වේ`
+                          : `Live XML Watch Active · ${armedCandidates.length} armed candidate(s)`
+                        : isSi
+                          ? "Watch කාලය අවසන් — ඊළඟ 5-min scan එක එනතුරු රැඳී සිටී"
+                          : "Watch window ended — waiting for next 5-min scan"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tabular-nums">
+                    {armedRemainingSec > 0 && (
+                      <span className="rounded border border-cyan-500/40 bg-cyan-500/15 px-1.5 py-0.5 font-bold text-cyan-300">
+                        Watch: {Math.floor(armedRemainingSec / 60)}:
+                        {String(armedRemainingSec % 60).padStart(2, "0")}
+                      </span>
+                    )}
+                    <span className="rounded border border-white/[0.08] bg-[#070a12] px-1.5 py-0.5 text-slate-300">
+                      Bought: {cyclePurchasesCount}/{autoMaxTradesPerCycle}
+                    </span>
+                    <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
+                      Won &amp; Locked:{" "}
+                      {new Set(
+                        armedCandidates
+                          .filter((c) => c.state === "WON_LOCKED")
+                          .map((c) => c.symbol)
+                      ).size}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {armedCandidates.map((c) => {
+                    const chipStyle =
+                      c.state === "WON_LOCKED"
+                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                        : c.state === "BUYING" || c.state === "OPEN"
+                          ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                          : c.state === "LOSS"
+                            ? "border-rose-500/35 bg-rose-500/10 text-rose-300"
+                            : armedRemainingSec > 0
+                              ? "border-cyan-500/30 bg-[#070a12] text-cyan-200"
+                              : "border-white/[0.06] bg-[#070a12] text-slate-500";
+                    const statusLabel =
+                      c.state === "WON_LOCKED"
+                        ? "WIN · LOCKED"
+                        : c.state === "BUYING"
+                          ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · BUYING`
+                          : c.state === "OPEN"
+                            ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · OPEN`
+                            : c.state === "LOSS"
+                              ? "LOSS"
+                              : armedRemainingSec > 0
+                                ? "WATCHING"
+                                : "IDLE";
+                    return (
+                      <span
+                        key={`${c.symbol}:${c.botId}`}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10px] ${chipStyle}`}
+                      >
+                        <span className="font-bold text-white">{c.symbol}</span>
+                        <span className="opacity-80">
+                          {c.botId === "OVER_0" ? "O0" : "U9"}
+                        </span>
+                        <span className="opacity-50">·</span>
+                        <span className="font-semibold">{statusLabel}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Live Transactions & 5-Min Cycle Audit Log */}
             {(liveTxs.length > 0 || cycleAuditLog.length > 0) && (
@@ -1491,9 +2014,11 @@ export default function OverUnderPage() {
                           className={`shrink-0 rounded px-1.5 py-0.5 font-semibold ${
                             a.outcome === "PURCHASED"
                               ? "bg-emerald-500/20 text-emerald-300"
-                              : a.outcome === "BLOCKED"
-                                ? "bg-amber-500/20 text-amber-300"
-                                : "bg-white/[0.05] text-slate-500"
+                              : a.outcome === "ARMED"
+                                ? "bg-cyan-500/20 text-cyan-300"
+                                : a.outcome === "BLOCKED"
+                                  ? "bg-amber-500/20 text-amber-300"
+                                  : "bg-white/[0.05] text-slate-500"
                           }`}
                         >
                           {a.outcome}
