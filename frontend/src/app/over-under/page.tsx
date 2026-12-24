@@ -460,6 +460,7 @@ export default function OverUnderPage() {
   );
   const [autoEnforceBarrierFilter, setAutoEnforceBarrierFilter] = useState(true);
   const [autoRequireLiveTrigger, setAutoRequireLiveTrigger] = useState(true);
+  const [autoRestartAfterWin, setAutoRestartAfterWin] = useState(true);
   const [nextAutoScanSec, setNextAutoScanSec] = useState(
     AUTO_SCAN_INTERVAL_SEC
   );
@@ -490,6 +491,7 @@ export default function OverUnderPage() {
   const stakeUsdRef = useRef(stakeUsd);
   const autoMaxTradesPerCycleRef = useRef(autoMaxTradesPerCycle);
   const autoEnforceBarrierFilterRef = useRef(autoEnforceBarrierFilter);
+  const autoRestartAfterWinRef = useRef(autoRestartAfterWin);
   const isSiRef = useRef(isSi);
 
   useEffect(() => {
@@ -499,6 +501,10 @@ export default function OverUnderPage() {
   useEffect(() => {
     autoEnforceBarrierFilterRef.current = autoEnforceBarrierFilter;
   }, [autoEnforceBarrierFilter]);
+
+  useEffect(() => {
+    autoRestartAfterWinRef.current = autoRestartAfterWin;
+  }, [autoRestartAfterWin]);
 
   useEffect(() => {
     autoMaxTradesPerCycleRef.current = autoMaxTradesPerCycle;
@@ -1601,6 +1607,21 @@ export default function OverUnderPage() {
         }
       }
 
+      // If watch window has ended, all trades settled, and at least 1 market WON in this cycle,
+      // automatically restart the next scan immediately instead of waiting for the full 5 min.
+      if (
+        autoRestartAfterWinRef.current &&
+        !cycleRunningRef.current &&
+        armedExpiresAtRef.current === 0 &&
+        armedCandidatesRef.current.length > 0 &&
+        openSymbolsRef.current.size === 0 &&
+        cycleWonSymbolsRef.current.size > 0
+      ) {
+        void run5MinAutoCycle(true);
+        setNextAutoScanSec(AUTO_SCAN_INTERVAL_SEC);
+        return;
+      }
+
       setNextAutoScanSec((prev) => {
         if (prev <= 1) {
           void run5MinAutoCycle(true);
@@ -2059,6 +2080,25 @@ export default function OverUnderPage() {
                     className="rounded border-slate-600 bg-[#0b101b] text-emerald-500"
                   />
                   <span>Live XML Watch</span>
+                </label>
+
+                <label
+                  title={
+                    isSi
+                      ? "Watch කාලය අවසන් වී market එකක් WIN වුණොත්, 5-min timer එක ඉවර වෙනකම් නොඉඳ ඊළඟ scan එක auto-start කරයි."
+                      : "When watch window finishes and at least one market wins, immediately restart the next scan cycle."
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-300"
+                >
+                  <input
+                    type="checkbox"
+                    checked={autoRestartAfterWin}
+                    onChange={(e) =>
+                      setAutoRestartAfterWin(e.target.checked)
+                    }
+                    className="rounded border-slate-600 bg-[#0b101b] text-amber-500"
+                  />
+                  <span>Auto-Restart (Win)</span>
                 </label>
               </div>
 
