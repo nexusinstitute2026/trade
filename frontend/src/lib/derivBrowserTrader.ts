@@ -214,11 +214,13 @@ export async function executeAndTrackDerivContract(
     let currency = params.currency || "USD";
     let isVirtual = params.isVirtual ?? true;
     let balanceAfter: number | undefined;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
 
     const finish = (u: TrackedContractUpdate) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (pollTimer) clearInterval(pollTimer);
       try {
         ws.close();
       } catch {
@@ -238,7 +240,7 @@ export async function executeAndTrackDerivContract(
           ? "Contract opened; live settlement timed out."
           : "Deriv trade execution timed out.",
       });
-    }, 35_000);
+    }, 45_000);
 
     const sendBuy = () => {
       const parameters: Record<string, unknown> = {
@@ -291,7 +293,8 @@ export async function executeAndTrackDerivContract(
           };
           proposal_open_contract?: {
             contract_id?: number;
-            is_sold?: number;
+            is_sold?: number | boolean;
+            is_expired?: number | boolean;
             status?: string;
             profit?: number;
             buy_price?: number;
@@ -351,13 +354,36 @@ export async function executeAndTrackDerivContract(
               subscribe: 1,
             })
           );
+          if (!pollTimer) {
+            pollTimer = setInterval(() => {
+              if (settled || ws.readyState !== WebSocket.OPEN || !contractId) return;
+              try {
+                ws.send(
+                  JSON.stringify({
+                    proposal_open_contract: 1,
+                    contract_id: contractId,
+                  })
+                );
+              } catch {
+                // ignore transient send errors
+              }
+            }, 4_000);
+          }
           return;
         }
 
         if (msg.msg_type === "proposal_open_contract" && msg.proposal_open_contract) {
           const poc = msg.proposal_open_contract;
           const profit = Number(poc.profit ?? 0);
-          if (poc.is_sold === 1 || poc.status === "won" || poc.status === "lost") {
+          const isClosed =
+            poc.is_sold === 1 ||
+            poc.is_sold === true ||
+            poc.is_expired === 1 ||
+            poc.is_expired === true ||
+            poc.status === "won" ||
+            poc.status === "lost" ||
+            poc.status === "sold";
+          if (isClosed) {
             const won = poc.status === "won" || profit > 0;
             finish({
               status: won ? "WIN" : "LOSS",

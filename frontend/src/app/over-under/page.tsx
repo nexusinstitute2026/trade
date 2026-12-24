@@ -401,7 +401,7 @@ export default function OverUnderPage() {
   const [autoMinTriggers, setAutoMinTriggers] = useState(1);
   const [autoMaxTradesPerCycle, setAutoMaxTradesPerCycle] = useState(5);
   const [autoEnforceBarrierFilter, setAutoEnforceBarrierFilter] = useState(true);
-  const [autoRequireLiveTrigger, setAutoRequireLiveTrigger] = useState(false);
+  const [autoRequireLiveTrigger, setAutoRequireLiveTrigger] = useState(true);
   const [nextAutoScanSec, setNextAutoScanSec] = useState(
     AUTO_SCAN_INTERVAL_SEC
   );
