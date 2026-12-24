@@ -293,12 +293,14 @@ export async function executeAndTrackDerivContract(
           };
           proposal_open_contract?: {
             contract_id?: number;
-            is_sold?: number | boolean;
-            is_expired?: number | boolean;
+            is_sold?: number | boolean | string;
+            is_expired?: number | boolean | string;
             status?: string;
-            profit?: number;
-            buy_price?: number;
-            payout?: number;
+            profit?: number | string;
+            buy_price?: number | string;
+            sell_price?: number | string;
+            payout?: number | string;
+            date_settlement?: number;
             entry_spot?: number;
             exit_tick?: number;
             current_spot?: number;
@@ -374,29 +376,57 @@ export async function executeAndTrackDerivContract(
 
         if (msg.msg_type === "proposal_open_contract" && msg.proposal_open_contract) {
           const poc = msg.proposal_open_contract;
-          const profit = Number(poc.profit ?? 0);
+          const normStatus = String(poc.status ?? "").toLowerCase();
+          const parsedBuy =
+            poc.buy_price !== undefined ? Number(poc.buy_price) : buyPrice;
+          const parsedSell =
+            poc.sell_price !== undefined ? Number(poc.sell_price) : undefined;
+          const parsedPayout =
+            poc.payout !== undefined ? Number(poc.payout) : payout;
+          const profit =
+            poc.profit !== undefined
+              ? Number(poc.profit)
+              : parsedSell !== undefined && Number.isFinite(parsedSell)
+                ? Number((parsedSell - parsedBuy).toFixed(2))
+                : 0;
+
           const isClosed =
             poc.is_sold === 1 ||
             poc.is_sold === true ||
+            String(poc.is_sold) === "1" ||
             poc.is_expired === 1 ||
             poc.is_expired === true ||
-            poc.status === "won" ||
-            poc.status === "lost" ||
-            poc.status === "sold";
+            String(poc.is_expired) === "1" ||
+            normStatus === "won" ||
+            normStatus === "lost" ||
+            normStatus === "sold" ||
+            (parsedSell !== undefined &&
+              Number.isFinite(parsedSell) &&
+              Boolean(poc.date_settlement));
+
           if (isClosed) {
-            const won = poc.status === "won" || profit > 0;
+            const won = normStatus === "won" || profit > 0;
             finish({
               status: won ? "WIN" : "LOSS",
               contractId: poc.contract_id ?? contractId,
-              buyPrice: Number(poc.buy_price ?? buyPrice),
-              payout: Number(poc.payout ?? payout),
-              profit: Number(profit.toFixed(2)),
+              buyPrice: Number.isFinite(parsedBuy) ? parsedBuy : buyPrice,
+              payout: Number.isFinite(parsedPayout) ? parsedPayout : payout,
+              profit: Number.isFinite(profit) ? Number(profit.toFixed(2)) : 0,
               entrySpot: poc.entry_spot,
               exitSpot: poc.exit_tick,
               currentSpot: poc.current_spot,
               balanceAfter:
                 balanceAfter !== undefined
-                  ? Number((balanceAfter + (won ? poc.payout ?? payout : 0)).toFixed(2))
+                  ? Number(
+                      (
+                        balanceAfter +
+                        (won
+                          ? Number.isFinite(parsedPayout)
+                            ? parsedPayout
+                            : payout
+                          : 0)
+                      ).toFixed(2)
+                    )
                   : undefined,
               isVirtual,
               currency,
@@ -408,7 +438,7 @@ export async function executeAndTrackDerivContract(
               contractId: poc.contract_id ?? contractId,
               buyPrice,
               payout,
-              profit: Number(profit.toFixed(2)),
+              profit: Number.isFinite(profit) ? Number(profit.toFixed(2)) : 0,
               entrySpot: poc.entry_spot,
               currentSpot: poc.current_spot,
               isVirtual,
@@ -427,6 +457,123 @@ export async function executeAndTrackDerivContract(
         contractId,
         error: "Deriv WebSocket connection failed.",
       });
+    };
+  });
+}
+
+export interface DerivSettledOutcome {
+  contractId: number;
+  buyPrice: number;
+  sellPrice: number;
+  payout: number;
+  profit: number;
+  won: boolean;
+}
+
+/**
+ * Queries Deriv's official `profit_table` endpoint to reconcile any contracts
+ * whose live `proposal_open_contract` stream timed out or dropped.
+ */
+export async function fetchDerivProfitTable(params: {
+  otpWsUrl?: string;
+  token?: string;
+  appId: string;
+  limit?: number;
+}): Promise<DerivSettledOutcome[]> {
+  const { otpWsUrl, token, appId, limit = 80 } = params;
+  const wsUrl = otpWsUrl
+    ? otpWsUrl
+    : `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`;
+
+  return new Promise<DerivSettledOutcome[]>((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    let done = false;
+    const finish = (err: Error | null, rows?: DerivSettledOutcome[]) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try {
+        ws.close();
+      } catch {
+        // ignore
+      }
+      if (err) reject(err);
+      else resolve(rows ?? []);
+    };
+
+    const timer = setTimeout(() => {
+      finish(new Error("Deriv profit_table request timed out."));
+    }, 15_000);
+
+    const sendReq = () => {
+      ws.send(
+        JSON.stringify({
+          profit_table: 1,
+          limit: Math.min(200, Math.max(10, limit)),
+          sort: "DESC",
+        })
+      );
+    };
+
+    ws.onopen = () => {
+      if (otpWsUrl) {
+        sendReq();
+      } else if (token?.trim()) {
+        ws.send(JSON.stringify({ authorize: token.trim() }));
+      } else {
+        finish(new Error("Missing Deriv OAuth / API token."));
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data)) as {
+          msg_type?: string;
+          error?: { message?: string };
+          profit_table?: {
+            transactions?: Array<{
+              contract_id?: number;
+              buy_price?: number | string;
+              sell_price?: number | string;
+              payout?: number | string;
+            }>;
+          };
+        };
+        if (msg.error) {
+          finish(new Error(msg.error.message || "Deriv profit_table error"));
+          return;
+        }
+        if (msg.msg_type === "authorize") {
+          sendReq();
+          return;
+        }
+        if (msg.msg_type === "profit_table") {
+          const txs = msg.profit_table?.transactions ?? [];
+          const out: DerivSettledOutcome[] = [];
+          for (const t of txs) {
+            if (!t.contract_id) continue;
+            const buyPrice = Number(t.buy_price ?? 0);
+            const sellPrice = Number(t.sell_price ?? 0);
+            const payout = Number(t.payout ?? 0);
+            const profit = Number((sellPrice - buyPrice).toFixed(2));
+            out.push({
+              contractId: Number(t.contract_id),
+              buyPrice,
+              sellPrice,
+              payout,
+              profit,
+              won: profit > 0 || sellPrice > buyPrice,
+            });
+          }
+          finish(null, out);
+        }
+      } catch {
+        // ignore parse errors on intermediate frames
+      }
+    };
+
+    ws.onerror = () => {
+      finish(new Error("Deriv WebSocket connection failed."));
     };
   });
 }

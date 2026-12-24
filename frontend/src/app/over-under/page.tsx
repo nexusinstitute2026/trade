@@ -58,6 +58,7 @@ import {
 import {
   executeAndTrackDerivContract,
   executeBrowserDerivTrade,
+  fetchDerivProfitTable,
   type BrowserTradeResult,
 } from "@/lib/derivBrowserTrader";
 
@@ -74,6 +75,7 @@ interface LiveTxRecord {
   profit?: number;
   entrySpot?: number;
   exitSpot?: number;
+  cycleId?: number;
   status: "BUYING" | "OPEN" | "WIN" | "LOSS" | "ERROR";
   error?: string;
 }
@@ -427,6 +429,9 @@ export default function OverUnderPage() {
   const [cycleRunning, setCycleRunning] = useState(false);
   const [cycleAuditLog, setCycleAuditLog] = useState<CycleAuditEntry[]>([]);
   const [liveTxs, setLiveTxs] = useState<LiveTxRecord[]>([]);
+  const [syncingResults, setSyncingResults] = useState(false);
+  const liveTxsRef = useRef<LiveTxRecord[]>([]);
+  const syncingResultsRef = useRef(false);
   const [armedCandidates, setArmedCandidates] = useState<ArmedCandidate[]>([]);
   const [armedRemainingSec, setArmedRemainingSec] = useState(0);
   const [cyclePurchasesCount, setCyclePurchasesCount] = useState(0);
@@ -460,6 +465,125 @@ export default function OverUnderPage() {
   useEffect(() => {
     armedCandidatesRef.current = armedCandidates;
   }, [armedCandidates]);
+
+  useEffect(() => {
+    liveTxsRef.current = liveTxs;
+  }, [liveTxs]);
+
+  const syncOpenContractsFromDeriv = useCallback(async () => {
+    if (syncingResultsRef.current) return;
+    const hasOpenWithId = liveTxsRef.current.some(
+      (t) => t.status === "OPEN" && typeof t.contractId === "number"
+    );
+    if (!hasOpenWithId) return;
+
+    const activeAcc = oauthSession?.accounts.find(
+      (a) => a.accountId === oauthSession.selectedAccountId
+    );
+    const hasOAuth = Boolean(oauthSession && activeAcc);
+    const hasManualToken = Boolean(autoTrade.derivToken.trim());
+    if (!hasOAuth && !hasManualToken) return;
+
+    syncingResultsRef.current = true;
+    setSyncingResults(true);
+    try {
+      let otpWsUrl: string | undefined;
+      if (hasOAuth && oauthSession!.authMode === "pkce") {
+        otpWsUrl = await createDerivOtpWsUrl(
+          oauthSession!.accessToken,
+          activeAcc!.accountId
+        );
+      }
+      const tokenToUse =
+        hasOAuth && oauthSession!.authMode === "legacy"
+          ? activeAcc!.legacyToken || oauthSession!.accessToken
+          : autoTrade.derivToken;
+
+      const rows = await fetchDerivProfitTable({
+        otpWsUrl,
+        token: otpWsUrl ? undefined : tokenToUse,
+        appId: settings.derivAppId,
+        limit: 100,
+      });
+      const byId = new Map(rows.map((r) => [r.contractId, r]));
+      const newlyWonSymbols: Array<{ symbol: string; marketName: string; botId: OverUnderBotId }> = [];
+
+      setLiveTxs((prev) =>
+        prev.map((tx) => {
+          if (tx.status !== "OPEN" || !tx.contractId) return tx;
+          const settled = byId.get(tx.contractId);
+          if (!settled) return tx;
+
+          const isCurrentCycle =
+            tx.cycleId === undefined || tx.cycleId === cycleIdRef.current;
+          if (isCurrentCycle) {
+            openSymbolsRef.current.delete(tx.symbol);
+            if (settled.won) {
+              newlyWonSymbols.push({
+                symbol: tx.symbol,
+                marketName: tx.marketName,
+                botId: tx.botId,
+              });
+            }
+          }
+
+          return {
+            ...tx,
+            status: settled.won ? "WIN" : "LOSS",
+            buyPrice: settled.buyPrice,
+            payout: settled.payout,
+            profit: settled.profit,
+            error: undefined,
+          };
+        })
+      );
+
+      if (newlyWonSymbols.length > 0) {
+        const wonSet = new Set(newlyWonSymbols.map((w) => w.symbol));
+        for (const sym of wonSet) {
+          cycleWonSymbolsRef.current.add(sym);
+        }
+        setArmedCandidates((prev) =>
+          prev.map((c) =>
+            wonSet.has(c.symbol) ? { ...c, state: "WON_LOCKED" } : c
+          )
+        );
+        setCycleAuditLog((prev) =>
+          [
+            ...newlyWonSymbols.map((w) => ({
+              symbol: w.symbol,
+              marketName: w.marketName,
+              botId: w.botId,
+              outcome: "BLOCKED" as const,
+              reason: isSiRef.current
+                ? "WIN (profit_table sync)! 5-min cycle අවසන් වන තුරු lock."
+                : "WON (synced)! Market locked until next 5-min scan.",
+            })),
+            ...prev,
+          ].slice(0, 60)
+        );
+      }
+    } catch {
+      // ignore transient sync errors; next interval will retry
+    } finally {
+      syncingResultsRef.current = false;
+      setSyncingResults(false);
+    }
+  }, [oauthSession, autoTrade.derivToken, settings.derivAppId]);
+
+  // Auto-reconcile any OPEN contracts against Deriv's official profit_table every 15s
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (
+        liveTxsRef.current.some(
+          (t) => t.status === "OPEN" && typeof t.contractId === "number"
+        )
+      ) {
+        void syncOpenContractsFromDeriv();
+      }
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [syncOpenContractsFromDeriv]);
 
   const stopTickWatcher = useCallback(() => {
     if (liveTickWsRef.current) {
@@ -728,6 +852,7 @@ export default function OverUnderPage() {
             marketName,
             botId,
             stakeUsd: tradeStake,
+            cycleId,
             status: "BUYING" as const,
           },
           ...prev,
@@ -837,6 +962,11 @@ export default function OverUnderPage() {
                   : c
               )
             );
+            if (u.error?.includes("timed out")) {
+              setTimeout(() => {
+                void syncOpenContractsFromDeriv();
+              }, 2000);
+            }
           } else if (u.status === "WIN") {
             openSymbolsRef.current.delete(symbol);
             if (isCurrentCycle) {
@@ -897,7 +1027,14 @@ export default function OverUnderPage() {
         },
       });
     },
-    [oauthSession, autoTrade.derivToken, autoTrade.maxStakeUsd, settings.derivAppId, isSi]
+    [
+      oauthSession,
+      autoTrade.derivToken,
+      autoTrade.maxStakeUsd,
+      settings.derivAppId,
+      isSi,
+      syncOpenContractsFromDeriv,
+    ]
   );
 
   const startTickWatcher = useCallback(
@@ -1890,6 +2027,7 @@ export default function OverUnderPage() {
                         <span className="opacity-80">
                           {c.botId === "OVER_0" ? "O0" : "U9"}
                         </span>
+                        <span className="opacity-60">{c.wins10m}W/0L</span>
                         <span className="opacity-50">·</span>
                         <span className="font-semibold">{statusLabel}</span>
                       </span>
@@ -1907,15 +2045,32 @@ export default function OverUnderPage() {
                     <span className="font-semibold text-slate-200">
                       {isSi ? "සජීවී ගනුදෙනු (Live Transactions)" : "Live Transactions Feed"}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                      W:{liveTxs.filter((t) => t.status === "WIN").length} · L:
-                      {liveTxs.filter((t) => t.status === "LOSS").length} · Open:
-                      {
-                        liveTxs.filter(
-                          (t) => t.status === "OPEN" || t.status === "BUYING"
-                        ).length
-                      }
-                    </span>
+                    <div className="flex items-center gap-2 font-mono text-[10px] text-slate-400 tabular-nums">
+                      <span>
+                        W:{liveTxs.filter((t) => t.status === "WIN").length} · L:
+                        {liveTxs.filter((t) => t.status === "LOSS").length} · Open:
+                        {
+                          liveTxs.filter(
+                            (t) => t.status === "OPEN" || t.status === "BUYING"
+                          ).length
+                        }
+                      </span>
+                      {liveTxs.some(
+                        (t) => t.status === "OPEN" && typeof t.contractId === "number"
+                      ) && (
+                        <button
+                          type="button"
+                          disabled={syncingResults}
+                          onClick={() => void syncOpenContractsFromDeriv()}
+                          className="inline-flex items-center gap-1 rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-50"
+                        >
+                          <RefreshCw
+                            className={`h-2.5 w-2.5 ${syncingResults ? "animate-spin" : ""}`}
+                          />
+                          <span>{isSi ? "Sync Wins" : "Sync Results"}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   {liveTxs.length === 0 ? (
                     <div className="py-4 text-center text-[11px] text-slate-500">
