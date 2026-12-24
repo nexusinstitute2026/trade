@@ -1,7 +1,40 @@
 let audioCtx: AudioContext | null = null;
+let userHasInteracted = false;
+let unlockListenersAttached = false;
+
+function ensureUnlockListeners(): void {
+  if (typeof window === "undefined" || unlockListenersAttached) return;
+  unlockListenersAttached = true;
+
+  const unlock = () => {
+    userHasInteracted = true;
+    try {
+      if (audioCtx && audioCtx.state === "suspended") {
+        void audioCtx.resume().catch(() => {
+          // ignore
+        });
+      }
+    } catch {
+      // ignore
+    }
+    window.removeEventListener("pointerdown", unlock);
+    window.removeEventListener("keydown", unlock);
+  };
+
+  window.addEventListener("pointerdown", unlock, { passive: true, once: true });
+  window.addEventListener("keydown", unlock, { passive: true, once: true });
+}
+
+if (typeof window !== "undefined") {
+  ensureUnlockListeners();
+}
 
 export function playSignalChime(): void {
   if (typeof window === "undefined") return;
+  ensureUnlockListeners();
+  // Avoid Chrome autoplay warnings before the first user gesture
+  if (!userHasInteracted) return;
+
   try {
     const Ctx =
       window.AudioContext ||
@@ -12,7 +45,10 @@ export function playSignalChime(): void {
       audioCtx = new Ctx();
     }
     if (audioCtx.state === "suspended") {
-      void audioCtx.resume();
+      void audioCtx.resume().catch(() => {
+        // ignore
+      });
+      return;
     }
 
     const now = audioCtx.currentTime;
