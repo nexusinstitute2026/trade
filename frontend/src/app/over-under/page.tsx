@@ -20,6 +20,7 @@ import {
   Bot,
   CheckCircle2,
   Clock,
+  FileBarChart2,
   Hash,
   History,
   Lock,
@@ -38,6 +39,10 @@ import { ControlBar } from "@/components/ControlBar";
 import { DerivAuthWidget } from "@/components/DerivAuthWidget";
 import { SettingsModal } from "@/components/SettingsModal";
 import { BotManager } from "@/components/BotManager";
+import {
+  OverUnderReportModal,
+  type OverUnderTxReportItem,
+} from "@/components/OverUnderReportModal";
 import { useScannerEngine } from "@/hooks/useScannerEngine";
 import { getTranslations } from "@/lib/i18n";
 import {
@@ -62,22 +67,18 @@ import {
   type BrowserTradeResult,
 } from "@/lib/derivBrowserTrader";
 
-interface LiveTxRecord {
-  id: string;
-  time: string;
-  symbol: string;
-  marketName: string;
-  botId: OverUnderBotId;
-  stakeUsd: number;
-  contractId?: number;
-  buyPrice?: number;
-  payout?: number;
-  profit?: number;
-  entrySpot?: number;
-  exitSpot?: number;
-  cycleId?: number;
-  status: "BUYING" | "OPEN" | "WIN" | "LOSS" | "ERROR";
-  error?: string;
+type LiveTxRecord = OverUnderTxReportItem;
+
+const REPORT_STORAGE_KEY = "profithub_ou_trade_report_v1";
+const REPORT_MAX_RECORDS = 500;
+
+interface TradeEntryMeta {
+  pattern?: "AAB" | "BAA" | "MANUAL" | "DIRECT";
+  triple?: string;
+  barrierPct30AtEntry?: number;
+  wins10mAtEntry?: number;
+  reason?: string;
+  pipSize?: number;
 }
 
 interface CycleAuditEntry {
@@ -467,6 +468,8 @@ export default function OverUnderPage() {
   const [cycleRunning, setCycleRunning] = useState(false);
   const [cycleAuditLog, setCycleAuditLog] = useState<CycleAuditEntry[]>([]);
   const [liveTxs, setLiveTxs] = useState<LiveTxRecord[]>([]);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportHydrated, setReportHydrated] = useState(false);
   const [syncingResults, setSyncingResults] = useState(false);
   const liveTxsRef = useRef<LiveTxRecord[]>([]);
   const syncingResultsRef = useRef(false);
@@ -521,6 +524,35 @@ export default function OverUnderPage() {
   useEffect(() => {
     liveTxsRef.current = liveTxs;
   }, [liveTxs]);
+
+  // Persist trade report history in localStorage (client-only hydrate to avoid mismatch)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(REPORT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as LiveTxRecord[];
+        if (Array.isArray(parsed)) {
+          setLiveTxs(parsed.slice(0, REPORT_MAX_RECORDS));
+        }
+      }
+    } catch {
+      // ignore storage parse error
+    } finally {
+      setReportHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!reportHydrated) return;
+    try {
+      localStorage.setItem(
+        REPORT_STORAGE_KEY,
+        JSON.stringify(liveTxs.slice(0, REPORT_MAX_RECORDS))
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }, [liveTxs, reportHydrated]);
 
   useEffect(() => {
     const initial = loadActiveLossBans();
@@ -931,7 +963,8 @@ export default function OverUnderPage() {
       marketName: string,
       botId: OverUnderBotId,
       tradeStake: number,
-      cycleId?: number
+      cycleId?: number,
+      meta?: TradeEntryMeta
     ) => {
       const activeAcc = oauthSession?.accounts.find(
         (a) => a.accountId === oauthSession.selectedAccountId
@@ -972,6 +1005,11 @@ export default function OverUnderPage() {
       }
 
       const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const pipSize =
+        meta?.pipSize ??
+        digitPipMapRef.current.get(symbol) ??
+        OVER_UNDER_MARKET_MAP[symbol]?.defaultPipSize ??
+        2;
       openSymbolsRef.current.add(symbol);
 
       setLiveTxs((prev) =>
@@ -979,15 +1017,22 @@ export default function OverUnderPage() {
           {
             id: txId,
             time: new Date().toLocaleTimeString(),
+            timestamp: Date.now(),
             symbol,
             marketName,
             botId,
             stakeUsd: tradeStake,
+            pipSize,
+            pattern: meta?.pattern,
+            triple: meta?.triple,
+            barrierPct30AtEntry: meta?.barrierPct30AtEntry,
+            wins10mAtEntry: meta?.wins10mAtEntry,
+            reason: meta?.reason,
             cycleId,
             status: "BUYING" as const,
           },
           ...prev,
-        ].slice(0, 60)
+        ].slice(0, REPORT_MAX_RECORDS)
       );
 
       let otpWsUrl: string | undefined;
@@ -1050,21 +1095,31 @@ export default function OverUnderPage() {
         isVirtual: hasOAuth ? activeAcc!.isVirtual : undefined,
         onUpdate: (u) => {
           setLiveTxs((prev) =>
-            prev.map((t) =>
-              t.id === txId
-                ? {
-                    ...t,
-                    status: u.status,
-                    contractId: u.contractId ?? t.contractId,
-                    buyPrice: u.buyPrice ?? t.buyPrice,
-                    payout: u.payout ?? t.payout,
-                    profit: u.profit ?? t.profit,
-                    entrySpot: u.entrySpot ?? t.entrySpot,
-                    exitSpot: u.exitSpot ?? t.exitSpot,
-                    error: u.error ?? t.error,
-                  }
-                : t
-            )
+            prev.map((t) => {
+              if (t.id !== txId) return t;
+              const nextEntrySpot = u.entrySpot ?? t.entrySpot;
+              const nextExitSpot = u.exitSpot ?? t.exitSpot;
+              const effPip = t.pipSize ?? pipSize;
+              return {
+                ...t,
+                status: u.status,
+                contractId: u.contractId ?? t.contractId,
+                buyPrice: u.buyPrice ?? t.buyPrice,
+                payout: u.payout ?? t.payout,
+                profit: u.profit ?? t.profit,
+                entrySpot: nextEntrySpot,
+                exitSpot: nextExitSpot,
+                entryDigit:
+                  typeof nextEntrySpot === "number"
+                    ? extractLastDigit(nextEntrySpot, effPip)
+                    : t.entryDigit,
+                exitDigit:
+                  typeof nextExitSpot === "number"
+                    ? extractLastDigit(nextExitSpot, effPip)
+                    : t.exitDigit,
+                error: u.error ?? t.error,
+              };
+            })
           );
           if (u.balanceAfter !== undefined && hasOAuth && activeAcc) {
             setOauthSession((prev) => {
@@ -1279,18 +1334,30 @@ export default function OverUnderPage() {
 
               // Kick off the buy FIRST before any React state updates for zero added latency
               const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
+              const triple = `${d1}${d2}${d3}`;
+              const barrierDigit = cand.botId === "OVER_0" ? 0 : 9;
+              const barrierPctNum = Number(((counts[barrierDigit] / len) * 100).toFixed(1));
+              const barrierPctNow = barrierPctNum.toFixed(1);
+              const entryReason = isSiRef.current
+                ? `Live XML ${matched} [${triple}] · 30t d=${barrierDigit}:${barrierPctNow}% · 10m ${cand.wins10m}W/0L`
+                : `Live XML ${matched} [${triple}] · 30t d=${barrierDigit}:${barrierPctNow}% · 10m ${cand.wins10m}W/0L`;
               void executeTrackedTrade(
                 symbol,
                 cand.marketName,
                 cand.botId,
                 safeStake,
-                activeCycleId
+                activeCycleId,
+                {
+                  pattern: matched,
+                  triple,
+                  barrierPct30AtEntry: barrierPctNum,
+                  wins10mAtEntry: cand.wins10m,
+                  reason: entryReason,
+                  pipSize,
+                }
               );
 
               setCyclePurchasesCount(cyclePurchasesCountRef.current);
-              const triple = `${d1}${d2}${d3}`;
-              const barrierDigit = cand.botId === "OVER_0" ? 0 : 9;
-              const barrierPctNow = ((counts[barrierDigit] / len) * 100).toFixed(1);
               setArmedCandidates((prev) =>
                 prev.map((c) =>
                   c.symbol === symbol && c.botId === cand.botId
@@ -1560,7 +1627,11 @@ export default function OverUnderPage() {
               item.marketName,
               item.botId,
               safeStake,
-              activeCycleId
+              activeCycleId,
+              {
+                pattern: "DIRECT",
+                reason: "Direct buy (Live XML Watch OFF)",
+              }
             );
           }
         }
@@ -2112,6 +2183,18 @@ export default function OverUnderPage() {
 
                 <button
                   type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
+                >
+                  <FileBarChart2 className="h-3.5 w-3.5" />
+                  <span>
+                    {isSi ? "Full Report" : "Full Report"}
+                    {liveTxs.length > 0 ? ` (${liveTxs.length})` : ""}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   disabled={cycleRunning}
                   onClick={() => void run5MinAutoCycle(autoEnabled)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#070a12] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/40 disabled:opacity-50"
@@ -2324,7 +2407,7 @@ export default function OverUnderPage() {
                     </div>
                   ) : (
                     <div className="max-h-48 overflow-y-auto space-y-1.5">
-                      {liveTxs.map((tx) => (
+                      {liveTxs.slice(0, 40).map((tx) => (
                         <div
                           key={tx.id}
                           className="rounded border border-white/[0.05] bg-[#0b101b] px-2.5 py-1.5 text-[11px] tabular-nums"
@@ -3064,7 +3147,14 @@ export default function OverUnderPage() {
                                       ? activeSignal.marketNameSi
                                       : activeSignal.marketName,
                                     selectedBotId,
-                                    Math.max(0.35, Number(stakeUsd) || 0.35)
+                                    Math.max(0.35, Number(stakeUsd) || 0.35),
+                                    undefined,
+                                    {
+                                      pattern: "MANUAL",
+                                      reason: isSi
+                                        ? "Manual trade click"
+                                        : "Manual trade click",
+                                    }
                                   );
                                 } else {
                                   void handleExecuteTrade();
@@ -3136,6 +3226,21 @@ export default function OverUnderPage() {
         onSaveAutoTrade={saveAutoTrade}
         onClose={() => setSettingsOpen(false)}
         onSave={saveSettings}
+      />
+
+      <OverUnderReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        records={liveTxs}
+        onClearReport={() => {
+          setLiveTxs([]);
+          try {
+            localStorage.removeItem(REPORT_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        }}
+        isSi={isSi}
       />
     </div>
   );
