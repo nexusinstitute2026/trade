@@ -125,7 +125,7 @@ export async function startDerivOAuthLogin(params: {
   authUrl.searchParams.set("client_id", clientId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("scope", "read trade");
+  authUrl.searchParams.set("scope", "trade");
   authUrl.searchParams.set("code_challenge_method", "S256");
   authUrl.searchParams.set("code_challenge", codeChallenge);
   authUrl.searchParams.set("state", state);
