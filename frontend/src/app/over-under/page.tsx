@@ -476,6 +476,10 @@ export default function OverUnderPage() {
   const [armedCandidates, setArmedCandidates] = useState<ArmedCandidate[]>([]);
   const [armedRemainingSec, setArmedRemainingSec] = useState(0);
   const [cyclePurchasesCount, setCyclePurchasesCount] = useState(0);
+  const [watchTickCount, setWatchTickCount] = useState(0);
+  const [watchBlocked30tCount, setWatchBlocked30tCount] = useState(0);
+  const watchTickCountRef = useRef(0);
+  const watchBlocked30tCountRef = useRef(0);
   const [lossBans, setLossBans] = useState<Record<string, number>>({});
   const [banClockMs, setBanClockMs] = useState(() => Date.now());
   const lossBansRef = useRef<Record<string, number>>({});
@@ -1273,6 +1277,7 @@ export default function OverUnderPage() {
             if (typeof msg.tick.quote !== "number") return;
 
             const symbol = msg.tick.symbol;
+            watchTickCountRef.current += 1;
             const pipSize =
               msg.tick.pip_size ??
               digitPipMapRef.current.get(symbol) ??
@@ -1325,7 +1330,26 @@ export default function OverUnderPage() {
               // Zero-delay O(1) 30-tick <10% barrier check at the exact purchase moment
               if (autoEnforceBarrierFilterRef.current) {
                 const barrierDigit = cand.botId === "OVER_0" ? 0 : 9;
-                if (counts[barrierDigit] * 10 >= len) continue;
+                if (counts[barrierDigit] * 10 >= len) {
+                  watchBlocked30tCountRef.current += 1;
+                  const pctNow = ((counts[barrierDigit] / len) * 100).toFixed(1);
+                  const tripleNow = `${d1}${d2}${d3}`;
+                  setCycleAuditLog((prev) =>
+                    [
+                      {
+                        symbol,
+                        marketName: cand.marketName,
+                        botId: cand.botId,
+                        outcome: "SKIPPED" as const,
+                        reason: isSiRef.current
+                          ? `XML ${matched} [${tripleNow}] skip — 30t d=${barrierDigit}: ${pctNow}% (≥10%)`
+                          : `XML ${matched} [${tripleNow}] skipped — 30t d=${barrierDigit}: ${pctNow}% (≥10%)`,
+                      },
+                      ...prev,
+                    ].slice(0, 60)
+                  );
+                  continue;
+                }
               }
 
               // Synchronous reservation prevents duplicate buys & enforces max/cycle even when 10+ markets trigger simultaneously
@@ -1424,6 +1448,10 @@ export default function OverUnderPage() {
       openSymbolsRef.current.clear();
       cyclePurchasesCountRef.current = 0;
       setCyclePurchasesCount(0);
+      watchTickCountRef.current = 0;
+      watchBlocked30tCountRef.current = 0;
+      setWatchTickCount(0);
+      setWatchBlocked30tCount(0);
       armedExpiresAtRef.current = 0;
       setArmedRemainingSec(0);
       setArmedCandidates([]);
@@ -1666,6 +1694,8 @@ export default function OverUnderPage() {
     }
     const timer = setInterval(() => {
       const now = Date.now();
+      setWatchTickCount(watchTickCountRef.current);
+      setWatchBlocked30tCount(watchBlocked30tCountRef.current);
       if (armedExpiresAtRef.current > 0) {
         const rem = Math.max(
           0,
@@ -2305,6 +2335,14 @@ export default function OverUnderPage() {
                     <span className="rounded border border-white/[0.08] bg-[#070a12] px-1.5 py-0.5 text-slate-300">
                       Bought: {cyclePurchasesCount}/{autoMaxTradesPerCycle}
                     </span>
+                    <span className="rounded border border-white/[0.08] bg-[#070a12] px-1.5 py-0.5 text-slate-400">
+                      Ticks: {watchTickCount}
+                    </span>
+                    {watchBlocked30tCount > 0 && (
+                      <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-300">
+                        30t Skip: {watchBlocked30tCount}
+                      </span>
+                    )}
                     <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
                       Won &amp; Locked:{" "}
                       {new Set(
