@@ -484,15 +484,21 @@ export default function OverUnderPage() {
   const armedCandidatesRef = useRef<ArmedCandidate[]>([]);
   const armedExpiresAtRef = useRef(0);
   const digitBuffersRef = useRef<Map<string, number[]>>(new Map());
+  const digitCounts30Ref = useRef<Map<string, number[]>>(new Map());
   const digitPipMapRef = useRef<Map<string, number>>(new Map());
   const liveTickWsRef = useRef<WebSocket | null>(null);
   const stakeUsdRef = useRef(stakeUsd);
   const autoMaxTradesPerCycleRef = useRef(autoMaxTradesPerCycle);
+  const autoEnforceBarrierFilterRef = useRef(autoEnforceBarrierFilter);
   const isSiRef = useRef(isSi);
 
   useEffect(() => {
     stakeUsdRef.current = stakeUsd;
   }, [stakeUsd]);
+
+  useEffect(() => {
+    autoEnforceBarrierFilterRef.current = autoEnforceBarrierFilter;
+  }, [autoEnforceBarrierFilter]);
 
   useEffect(() => {
     autoMaxTradesPerCycleRef.current = autoMaxTradesPerCycle;
@@ -1214,12 +1220,25 @@ export default function OverUnderPage() {
             digitPipMapRef.current.set(symbol, pipSize);
 
             const digit = extractLastDigit(msg.tick.quote, pipSize);
-            const buf = digitBuffersRef.current.get(symbol) ?? [];
+            let buf = digitBuffersRef.current.get(symbol);
+            let counts = digitCounts30Ref.current.get(symbol);
+            if (!buf) {
+              buf = [];
+              digitBuffersRef.current.set(symbol, buf);
+            }
+            if (!counts) {
+              counts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+              digitCounts30Ref.current.set(symbol, counts);
+            }
             buf.push(digit);
-            if (buf.length > 3) buf.splice(0, buf.length - 3);
-            digitBuffersRef.current.set(symbol, buf);
+            counts[digit]++;
+            if (buf.length > 30) {
+              const removed = buf.shift()!;
+              counts[removed]--;
+            }
 
-            if (buf.length < 3) return;
+            const len = buf.length;
+            if (len < 3) return;
             // Skip if market is in a 20-min loss ban, already WON this 5-min cycle, or has an open/buying contract
             const banUntil = lossBansRef.current[symbol];
             if (banUntil && banUntil > Date.now()) return;
@@ -1229,7 +1248,9 @@ export default function OverUnderPage() {
               return;
             }
 
-            const [d1, d2, d3] = buf;
+            const d1 = buf[len - 3];
+            const d2 = buf[len - 2];
+            const d3 = buf[len - 1];
             const matchingForSymbol = armedCandidatesRef.current.filter(
               (c) => c.symbol === symbol && c.state !== "WON_LOCKED"
             );
@@ -1240,12 +1261,30 @@ export default function OverUnderPage() {
                   : matchesUnder9Triple(d1, d2, d3);
               if (!matched) continue;
 
+              // Zero-delay O(1) 30-tick <10% barrier check at the exact purchase moment
+              if (autoEnforceBarrierFilterRef.current) {
+                const barrierDigit = cand.botId === "OVER_0" ? 0 : 9;
+                if (counts[barrierDigit] * 10 >= len) continue;
+              }
+
               // Synchronous reservation prevents duplicate buys & enforces max/cycle even when 10+ markets trigger simultaneously
               openSymbolsRef.current.add(symbol);
               cyclePurchasesCountRef.current += 1;
-              setCyclePurchasesCount(cyclePurchasesCountRef.current);
 
+              // Kick off the buy FIRST before any React state updates for zero added latency
+              const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
+              void executeTrackedTrade(
+                symbol,
+                cand.marketName,
+                cand.botId,
+                safeStake,
+                activeCycleId
+              );
+
+              setCyclePurchasesCount(cyclePurchasesCountRef.current);
               const triple = `${d1}${d2}${d3}`;
+              const barrierDigit = cand.botId === "OVER_0" ? 0 : 9;
+              const barrierPctNow = ((counts[barrierDigit] / len) * 100).toFixed(1);
               setArmedCandidates((prev) =>
                 prev.map((c) =>
                   c.symbol === symbol && c.botId === cand.botId
@@ -1267,20 +1306,11 @@ export default function OverUnderPage() {
                     botId: cand.botId,
                     outcome: "PURCHASED" as const,
                     reason: isSiRef.current
-                      ? `Live XML ${matched} [${triple}] → 5t Demo buy`
-                      : `Live XML ${matched} [${triple}] fired → buying 5t`,
+                      ? `Live XML ${matched} [${triple}] · 30t d=${barrierDigit}:${barrierPctNow}% → 5t buy`
+                      : `Live XML ${matched} [${triple}] · 30t d=${barrierDigit}:${barrierPctNow}% → buying 5t`,
                   },
                   ...prev,
                 ].slice(0, 60)
-              );
-
-              const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
-              void executeTrackedTrade(
-                symbol,
-                cand.marketName,
-                cand.botId,
-                safeStake,
-                activeCycleId
               );
               break;
             }
@@ -1325,6 +1355,7 @@ export default function OverUnderPage() {
       setArmedRemainingSec(0);
       setArmedCandidates([]);
       digitBuffersRef.current.clear();
+      digitCounts30Ref.current.clear();
 
       try {
         const res = await fetchOverUnderLast10MinRanking({
@@ -1364,7 +1395,8 @@ export default function OverUnderPage() {
                 barrierPct30: entry.liveSignal.over0.barrierPct30,
                 minTriggers10m: autoMinTriggers,
                 maxBarrierPct30Exclusive: 10,
-                enforceBarrierFilter: autoEnforceBarrierFilter,
+                // In Live XML Watch mode, 30t <10% is checked at the exact purchase tick (O(1), zero delay)
+                enforceBarrierFilter: autoRequireLiveTrigger ? false : autoEnforceBarrierFilter,
                 triggerState: entry.liveSignal.over0.triggerState,
                 // When arming for live watch window, do NOT require trigger at scan instant
                 requireLiveTrigger: false,
@@ -1381,7 +1413,7 @@ export default function OverUnderPage() {
                 barrierPct30: entry.liveSignal.under9.barrierPct30,
                 minTriggers10m: autoMinTriggers,
                 maxBarrierPct30Exclusive: 10,
-                enforceBarrierFilter: autoEnforceBarrierFilter,
+                enforceBarrierFilter: autoRequireLiveTrigger ? false : autoEnforceBarrierFilter,
                 triggerState: entry.liveSignal.under9.triggerState,
                 requireLiveTrigger: false,
               }),
@@ -1433,9 +1465,14 @@ export default function OverUnderPage() {
             }
 
             if (autoRequireLiveTrigger) {
-              // Seed buffer with the last 2 digits so even the very first live tick can complete AAB/BAA
-              const seed = entry.liveSignal.recentDigits.slice(-2);
-              digitBuffersRef.current.set(entry.symbol, [...seed]);
+              // Seed rolling 30-tick buffer + O(1) digit counts so purchase-time 30t <10% check is instant
+              const seed30 = entry.liveSignal.recentDigits.slice(-30);
+              const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+              for (const d of seed30) {
+                if (d >= 0 && d <= 9) counts[d]++;
+              }
+              digitBuffersRef.current.set(entry.symbol, [...seed30]);
+              digitCounts30Ref.current.set(entry.symbol, counts);
               armed.push({
                 symbol: entry.symbol,
                 marketName: marketLabel,
