@@ -1,6 +1,7 @@
 import {
   analyzeOverUnderMarketsFromSnapshots,
   backtestOverUnderDigits,
+  evaluateAutoTradeEligibility,
   evaluateOver0Checks,
   evaluateUnder9Checks,
   MarketStore,
@@ -143,5 +144,73 @@ describe("OverUnderAnalyzer (over 0.xml & under 9 .xml)", () => {
     expect(results[0].over0.barrierPct50).toBe(0);
     expect(results[0].over0.suitability).toBe("FAVORABLE");
     expect(results[0].recommendedBot).toBe("OVER_0");
+  });
+
+  test("evaluateAutoTradeEligibility enforces 100% win in 10m AND barrier < 10% in last 30t", () => {
+    const perfect10m = {
+      symbol: "1HZ100V",
+      botId: "OVER_0" as const,
+      durationTicks: 5,
+      samplesAnalyzed: 600,
+      totalTriggers: 4,
+      wins: 4,
+      losses: 0,
+      winRatePct: 100,
+      baselinePct: 90,
+      edgePct: 10,
+      recentTriggers: [],
+    };
+
+    // 2/30 = 6.7% (< 10%) => ELIGIBLE
+    const pass = evaluateAutoTradeEligibility({
+      symbol: "1HZ100V",
+      botId: "OVER_0",
+      backtest10m: perfect10m,
+      barrierPct30: 6.7,
+    });
+    expect(pass.eligible).toBe(true);
+    expect(pass.reasonCode).toBe("ELIGIBLE");
+
+    // 3/30 = 10.0% (>= 10%) => BLOCKED
+    const highBarrier = evaluateAutoTradeEligibility({
+      symbol: "1HZ100V",
+      botId: "OVER_0",
+      backtest10m: perfect10m,
+      barrierPct30: 10.0,
+    });
+    expect(highBarrier.eligible).toBe(false);
+    expect(highBarrier.reasonCode).toBe("BARRIER_TOO_HIGH_30T");
+
+    // Not 100% win => BLOCKED
+    const lossRes = evaluateAutoTradeEligibility({
+      symbol: "1HZ100V",
+      botId: "OVER_0",
+      backtest10m: { ...perfect10m, wins: 3, losses: 1, winRatePct: 75 },
+      barrierPct30: 3.3,
+    });
+    expect(lossRes.eligible).toBe(false);
+    expect(lossRes.reasonCode).toBe("NOT_100_PCT_WIN_10M");
+
+    // 0 triggers => BLOCKED
+    const zeroRes = evaluateAutoTradeEligibility({
+      symbol: "1HZ100V",
+      botId: "OVER_0",
+      backtest10m: { ...perfect10m, totalTriggers: 0, wins: 0, winRatePct: 0 },
+      barrierPct30: 0,
+    });
+    expect(zeroRes.eligible).toBe(false);
+    expect(zeroRes.reasonCode).toBe("NO_TRIGGERS_10M");
+
+    // Optional live XML trigger mode
+    const waiting = evaluateAutoTradeEligibility({
+      symbol: "1HZ100V",
+      botId: "OVER_0",
+      backtest10m: perfect10m,
+      barrierPct30: 3.3,
+      triggerState: "WATCH",
+      requireLiveTrigger: true,
+    });
+    expect(waiting.eligible).toBe(false);
+    expect(waiting.reasonCode).toBe("WAITING_FOR_XML_TRIGGER");
   });
 });

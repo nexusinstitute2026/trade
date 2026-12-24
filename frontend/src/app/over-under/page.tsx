@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  evaluateAutoTradeEligibility,
   OVER_UNDER_MARKET_MAP,
+  type AutoTradeEligibilityResult,
   type OverUnderBotEval,
   type OverUnderBotId,
   type OverUnderMarketGroup,
@@ -18,6 +20,8 @@ import {
   Hash,
   History,
   Lock,
+  Pause,
+  Play,
   RefreshCw,
   Search,
   Settings,
@@ -28,6 +32,7 @@ import {
   Zap,
 } from "lucide-react";
 import { ControlBar } from "@/components/ControlBar";
+import { DerivAuthWidget } from "@/components/DerivAuthWidget";
 import { SettingsModal } from "@/components/SettingsModal";
 import { BotManager } from "@/components/BotManager";
 import { useScannerEngine } from "@/hooks/useScannerEngine";
@@ -39,9 +44,46 @@ import {
   type OverUnderLast10mEntry,
 } from "@/lib/overUnderHistoryClient";
 import {
+  clearDerivOAuthSession,
+  createDerivOtpWsUrl,
+  handleDerivOAuthCallback,
+  loadDerivOAuthSession,
+  saveDerivOAuthSession,
+  startDerivOAuthLogin,
+  type DerivOAuthSession,
+} from "@/lib/derivOAuth";
+import {
+  executeAndTrackDerivContract,
   executeBrowserDerivTrade,
   type BrowserTradeResult,
 } from "@/lib/derivBrowserTrader";
+
+interface LiveTxRecord {
+  id: string;
+  time: string;
+  symbol: string;
+  marketName: string;
+  botId: OverUnderBotId;
+  stakeUsd: number;
+  contractId?: number;
+  buyPrice?: number;
+  payout?: number;
+  profit?: number;
+  entrySpot?: number;
+  exitSpot?: number;
+  status: "BUYING" | "OPEN" | "WIN" | "LOSS" | "ERROR";
+  error?: string;
+}
+
+interface CycleAuditEntry {
+  symbol: string;
+  marketName: string;
+  botId: OverUnderBotId;
+  outcome: "PURCHASED" | "SKIPPED" | "BLOCKED";
+  reason: string;
+}
+
+const AUTO_SCAN_INTERVAL_SEC = 5 * 60;
 
 type BotFilter = "ALL" | "OVER_0" | "UNDER_9" | "TRIGGER_READY";
 type WindowKey = "w30" | "w50" | "w100";
@@ -348,6 +390,81 @@ export default function OverUnderPage() {
   const [botManagerOpen, setBotManagerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  // Deriv OAuth session & live auto-trader state
+  const [oauthSession, setOauthSession] = useState<DerivOAuthSession | null>(
+    null
+  );
+  const [oauthLoading, setOauthLoading] = useState(false);
+  const [oauthError, setOauthError] = useState<string | null>(null);
+
+  const [autoEnabled, setAutoEnabled] = useState(false);
+  const [autoMinTriggers, setAutoMinTriggers] = useState(1);
+  const [autoMaxTradesPerCycle, setAutoMaxTradesPerCycle] = useState(5);
+  const [autoRequireLiveTrigger, setAutoRequireLiveTrigger] = useState(false);
+  const [nextAutoScanSec, setNextAutoScanSec] = useState(
+    AUTO_SCAN_INTERVAL_SEC
+  );
+  const [cycleRunning, setCycleRunning] = useState(false);
+  const [cycleAuditLog, setCycleAuditLog] = useState<CycleAuditEntry[]>([]);
+  const [liveTxs, setLiveTxs] = useState<LiveTxRecord[]>([]);
+  const openSymbolsRef = useRef<Set<string>>(new Set());
+  const cycleRunningRef = useRef(false);
+
+  // Load saved OAuth session & handle ?code=... / legacy callback on mount
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      const existing = loadDerivOAuthSession();
+      if (existing && active) {
+        setOauthSession(existing);
+      }
+      setOauthLoading(true);
+      try {
+        const res = await handleDerivOAuthCallback();
+        if (!active) return;
+        if (res.error) setOauthError(res.error);
+        if (res.session) {
+          setOauthSession(res.session);
+          setOauthError(null);
+        }
+      } finally {
+        if (active) setOauthLoading(false);
+      }
+    };
+    void init();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDerivLogin = async () => {
+    setOauthError(null);
+    setOauthLoading(true);
+    try {
+      await startDerivOAuthLogin({ clientId: settings.derivAppId || "" });
+    } catch (err) {
+      setOauthLoading(false);
+      setOauthError(
+        err instanceof Error ? err.message : "Failed to start Deriv login."
+      );
+    }
+  };
+
+  const handleDerivLogout = () => {
+    clearDerivOAuthSession();
+    setOauthSession(null);
+    setAutoEnabled(false);
+  };
+
+  const handleSelectOAuthAccount = (accountId: string) => {
+    setOauthSession((prev) => {
+      if (!prev) return null;
+      const next = { ...prev, selectedAccountId: accountId };
+      saveDerivOAuthSession(next);
+      return next;
+    });
+  };
+
   // Merge live WebSocket signals (16 shared markets) with scanned signals (adds 1HZ90V, RDBEAR, RDBULL)
   const allSignals: OverUnderMarketSignal[] = useMemo(() => {
     const map = new Map<string, OverUnderMarketSignal>();
@@ -476,6 +593,300 @@ export default function OverUnderPage() {
   useEffect(() => {
     void runLast10mScan();
   }, [runLast10mScan]);
+
+  const executeTrackedTrade = useCallback(
+    async (
+      symbol: string,
+      marketName: string,
+      botId: OverUnderBotId,
+      tradeStake: number
+    ) => {
+      const activeAcc = oauthSession?.accounts.find(
+        (a) => a.accountId === oauthSession.selectedAccountId
+      );
+      const hasOAuth = Boolean(oauthSession && activeAcc);
+      const hasManualToken = Boolean(autoTrade.derivToken.trim());
+      if (!hasOAuth && !hasManualToken) {
+        setOauthError(
+          isSi
+            ? "පළමුව Deriv වෙතින් Login වන්න හෝ Settings හි Token එක් කරන්න."
+            : "Please Login with Deriv first or add a token in Settings."
+        );
+        return;
+      }
+      if (hasOAuth && !activeAcc!.isVirtual) {
+        setOauthError(
+          isSi
+            ? "Demo-Only ආරක්ෂක අගුල ON — Auto-Trade ක්‍රියාත්මක වන්නේ Demo (VRTC) ගිණුමේ පමණි."
+            : "Demo-Only Lock is ON — Auto-Trade runs strictly on Demo (VRTC) accounts."
+        );
+        return;
+      }
+
+      const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const txKey = `${symbol}:${botId}`;
+      openSymbolsRef.current.add(txKey);
+
+      setLiveTxs((prev) =>
+        [
+          {
+            id: txId,
+            time: new Date().toLocaleTimeString(),
+            symbol,
+            marketName,
+            botId,
+            stakeUsd: tradeStake,
+            status: "BUYING" as const,
+          },
+          ...prev,
+        ].slice(0, 40)
+      );
+
+      let otpWsUrl: string | undefined;
+      if (hasOAuth && oauthSession!.authMode === "pkce") {
+        try {
+          otpWsUrl = await createDerivOtpWsUrl(
+            oauthSession!.accessToken,
+            activeAcc!.accountId
+          );
+        } catch (err) {
+          openSymbolsRef.current.delete(txKey);
+          const msg =
+            err instanceof Error ? err.message : "Failed to get Deriv OTP URL";
+          setLiveTxs((prev) =>
+            prev.map((t) =>
+              t.id === txId ? { ...t, status: "ERROR", error: msg } : t
+            )
+          );
+          return;
+        }
+      }
+
+      const tokenToUse =
+        hasOAuth && oauthSession!.authMode === "legacy"
+          ? activeAcc!.legacyToken || oauthSession!.accessToken
+          : autoTrade.derivToken;
+
+      await executeAndTrackDerivContract({
+        otpWsUrl,
+        token: otpWsUrl ? undefined : tokenToUse,
+        appId: settings.derivAppId,
+        symbol,
+        contractType: botId === "OVER_0" ? "DIGITOVER" : "DIGITUNDER",
+        predictionDigit: botId === "OVER_0" ? 0 : 9,
+        durationTicks: 5,
+        stakeUsd: tradeStake,
+        maxStakeUsd: autoTrade.maxStakeUsd,
+        demoOnly: true,
+        currency: activeAcc?.currency || "USD",
+        isVirtual: hasOAuth ? activeAcc!.isVirtual : undefined,
+        onUpdate: (u) => {
+          setLiveTxs((prev) =>
+            prev.map((t) =>
+              t.id === txId
+                ? {
+                    ...t,
+                    status: u.status,
+                    contractId: u.contractId ?? t.contractId,
+                    buyPrice: u.buyPrice ?? t.buyPrice,
+                    payout: u.payout ?? t.payout,
+                    profit: u.profit ?? t.profit,
+                    entrySpot: u.entrySpot ?? t.entrySpot,
+                    exitSpot: u.exitSpot ?? t.exitSpot,
+                    error: u.error ?? t.error,
+                  }
+                : t
+            )
+          );
+          if (u.balanceAfter !== undefined && hasOAuth && activeAcc) {
+            setOauthSession((prev) => {
+              if (!prev) return null;
+              const next: DerivOAuthSession = {
+                ...prev,
+                accounts: prev.accounts.map((a) =>
+                  a.accountId === activeAcc.accountId
+                    ? { ...a, balance: u.balanceAfter! }
+                    : a
+                ),
+              };
+              saveDerivOAuthSession(next);
+              return next;
+            });
+          }
+          if (u.status === "WIN" || u.status === "LOSS" || u.status === "ERROR") {
+            openSymbolsRef.current.delete(txKey);
+          }
+        },
+      });
+    },
+    [oauthSession, autoTrade.derivToken, autoTrade.maxStakeUsd, settings.derivAppId, isSi]
+  );
+
+  const run5MinAutoCycle = useCallback(
+    async (allowPurchase: boolean) => {
+      if (cycleRunningRef.current) return;
+      cycleRunningRef.current = true;
+      setCycleRunning(true);
+      setLoadingLast10m(true);
+      try {
+        const res = await fetchOverUnderLast10MinRanking({
+          appId: settings.derivAppId,
+          windowSeconds: 600,
+          durationTicks: 5,
+        });
+        setLast10mEntries(res.entries);
+        setLast10mScannedAt(res.scannedAt);
+
+        const audit: CycleAuditEntry[] = [];
+        const toBuy: Array<{
+          symbol: string;
+          marketName: string;
+          botId: OverUnderBotId;
+          reason: string;
+        }> = [];
+
+        for (const entry of res.entries) {
+          const checks: Array<{
+            botId: OverUnderBotId;
+            res: AutoTradeEligibilityResult;
+          }> = [
+            {
+              botId: "OVER_0",
+              res: evaluateAutoTradeEligibility({
+                symbol: entry.symbol,
+                botId: "OVER_0",
+                backtest10m: entry.over0,
+                barrierPct30: entry.liveSignal.over0.barrierPct30,
+                minTriggers10m: autoMinTriggers,
+                maxBarrierPct30Exclusive: 10,
+                triggerState: entry.liveSignal.over0.triggerState,
+                requireLiveTrigger: autoRequireLiveTrigger,
+              }),
+            },
+            {
+              botId: "UNDER_9",
+              res: evaluateAutoTradeEligibility({
+                symbol: entry.symbol,
+                botId: "UNDER_9",
+                backtest10m: entry.under9,
+                barrierPct30: entry.liveSignal.under9.barrierPct30,
+                minTriggers10m: autoMinTriggers,
+                maxBarrierPct30Exclusive: 10,
+                triggerState: entry.liveSignal.under9.triggerState,
+                requireLiveTrigger: autoRequireLiveTrigger,
+              }),
+            },
+          ];
+
+          for (const c of checks) {
+            if (!c.res.eligible) {
+              if (c.res.reasonCode !== "NO_TRIGGERS_10M") {
+                audit.push({
+                  symbol: entry.symbol,
+                  marketName: isSi ? entry.marketNameSi : entry.marketName,
+                  botId: c.botId,
+                  outcome: "SKIPPED",
+                  reason: isSi ? c.res.reasonSi : c.res.reasonEn,
+                });
+              }
+              continue;
+            }
+            const txKey = `${entry.symbol}:${c.botId}`;
+            if (openSymbolsRef.current.has(txKey)) {
+              audit.push({
+                symbol: entry.symbol,
+                marketName: isSi ? entry.marketNameSi : entry.marketName,
+                botId: c.botId,
+                outcome: "BLOCKED",
+                reason: isSi
+                  ? "දැනටමත් විවෘත trade එකක් ඇත"
+                  : "Contract already open for this market/bot",
+              });
+              continue;
+            }
+            if (!allowPurchase) {
+              audit.push({
+                symbol: entry.symbol,
+                marketName: isSi ? entry.marketNameSi : entry.marketName,
+                botId: c.botId,
+                outcome: "BLOCKED",
+                reason: isSi
+                  ? `සුදුසුයි (Auto-Trade OFF): ${c.res.reasonSi}`
+                  : `Eligible (Auto-Trade OFF): ${c.res.reasonEn}`,
+              });
+              continue;
+            }
+            if (toBuy.length >= autoMaxTradesPerCycle) {
+              audit.push({
+                symbol: entry.symbol,
+                marketName: isSi ? entry.marketNameSi : entry.marketName,
+                botId: c.botId,
+                outcome: "BLOCKED",
+                reason: `Max trades/cycle (${autoMaxTradesPerCycle}) reached`,
+              });
+              continue;
+            }
+            toBuy.push({
+              symbol: entry.symbol,
+              marketName: isSi ? entry.marketNameSi : entry.marketName,
+              botId: c.botId,
+              reason: isSi ? c.res.reasonSi : c.res.reasonEn,
+            });
+            audit.push({
+              symbol: entry.symbol,
+              marketName: isSi ? entry.marketNameSi : entry.marketName,
+              botId: c.botId,
+              outcome: "PURCHASED",
+              reason: isSi ? c.res.reasonSi : c.res.reasonEn,
+            });
+          }
+        }
+
+        setCycleAuditLog(audit);
+
+        // Execute qualifying Demo contracts sequentially with safe spacing
+        const safeStake = Math.max(0.35, Number(stakeUsd) || 0.35);
+        for (const item of toBuy) {
+          void executeTrackedTrade(
+            item.symbol,
+            item.marketName,
+            item.botId,
+            safeStake
+          );
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+      } finally {
+        setLoadingLast10m(false);
+        setCycleRunning(false);
+        cycleRunningRef.current = false;
+        setNextAutoScanSec(AUTO_SCAN_INTERVAL_SEC);
+      }
+    },
+    [
+      settings.derivAppId,
+      autoMinTriggers,
+      autoRequireLiveTrigger,
+      autoMaxTradesPerCycle,
+      stakeUsd,
+      isSi,
+      executeTrackedTrade,
+    ]
+  );
+
+  // 5-minute countdown scheduler when Auto-Trade is ON
+  useEffect(() => {
+    if (!autoEnabled) return;
+    const timer = setInterval(() => {
+      setNextAutoScanSec((prev) => {
+        if (prev <= 1) {
+          void run5MinAutoCycle(true);
+          return AUTO_SCAN_INTERVAL_SEC;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [autoEnabled, run5MinAutoCycle]);
 
   const rankedLast10m = useMemo(() => {
     const mapped = last10mEntries.map((e) => {
@@ -793,6 +1204,275 @@ export default function OverUnderPage() {
                 ? "Over 0 සහ Under 9 සඳහා අහඹු පදනම් ජයග්‍රාහී අනුපාතය 90.0% වේ. 1 loss එකක් පියවා ගැනීමට දළ වශයෙන් ජයග්‍රහණ ~10-11ක් අවශ්‍ය විය හැක."
                 : "Over 0 and Under 9 both carry a 90.0% random baseline hit rate. Low payout means 1 loss typically requires ~10–11 wins to recover. Always test on Demo first."}
             </div>
+          </div>
+
+          {/* Deriv OAuth Account Bar & 5-Min Demo Auto-Trader */}
+          <div className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
+                  {isSi
+                    ? "Deriv Login සහ 5-Min Demo Auto-Trader"
+                    : "Deriv Account & 5-Min Demo Auto-Trader"}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  {isSi
+                    ? "සෑම විනාඩි 5කට වරක් අවසන් මි.10 100% win + අවසන් 30t barrier <10% ඇති සියලු markets Demo ගිණුමෙන් auto-buy කරයි."
+                    : "Every 5 min: scans all 19 markets (last 10m 100% win + last 30t barrier <10%) and auto-buys on Demo (VRTC) only."}
+                </p>
+              </div>
+
+              <DerivAuthWidget
+                session={oauthSession}
+                demoOnly={true}
+                isSi={isSi}
+                loading={oauthLoading}
+                onLogin={() => void handleDerivLogin()}
+                onLogout={handleDerivLogout}
+                onSelectAccount={handleSelectOAuthAccount}
+              />
+            </div>
+
+            {oauthError && (
+              <div className="flex items-center gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>{oauthError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.06] pt-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                  <span className="text-slate-500">Stake $</span>
+                  <input
+                    type="number"
+                    min={0.35}
+                    step={0.1}
+                    value={stakeUsd}
+                    onChange={(e) =>
+                      setStakeUsd(Math.max(0.35, Number(e.target.value) || 0.35))
+                    }
+                    className="w-14 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                  <span className="text-slate-500">Min Trig (10m)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={autoMinTriggers}
+                    onChange={(e) =>
+                      setAutoMinTriggers(
+                        Math.max(1, Math.min(10, Number(e.target.value) || 1))
+                      )
+                    }
+                    className="w-10 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                  <span className="text-slate-500">Max/Cycle</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={19}
+                    value={autoMaxTradesPerCycle}
+                    onChange={(e) =>
+                      setAutoMaxTradesPerCycle(
+                        Math.max(1, Math.min(19, Number(e.target.value) || 5))
+                      )
+                    }
+                    className="w-10 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                  />
+                </label>
+
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={autoRequireLiveTrigger}
+                    onChange={(e) =>
+                      setAutoRequireLiveTrigger(e.target.checked)
+                    }
+                    className="rounded border-slate-600 bg-[#0b101b] text-emerald-500"
+                  />
+                  <span>Wait XML Trigger</span>
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {autoEnabled && (
+                  <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 font-mono text-[11px] font-semibold text-cyan-300 tabular-nums">
+                    Next: {Math.floor(nextAutoScanSec / 60)}:
+                    {String(nextAutoScanSec % 60).padStart(2, "0")}
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  disabled={cycleRunning}
+                  onClick={() => void run5MinAutoCycle(autoEnabled)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#070a12] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/40 disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${cycleRunning ? "animate-spin" : ""}`}
+                  />
+                  <span>{isSi ? "දැන් Scan කරන්න" : "Run Cycle Now"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !autoEnabled;
+                    setAutoEnabled(next);
+                    if (next) {
+                      setNextAutoScanSec(AUTO_SCAN_INTERVAL_SEC);
+                      void run5MinAutoCycle(true);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    autoEnabled
+                      ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                      : "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                  }`}
+                >
+                  {autoEnabled ? (
+                    <>
+                      <Pause className="h-3.5 w-3.5" />
+                      <span>Auto-Trade: ON</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-3.5 w-3.5" />
+                      <span>Auto-Trade: OFF</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Live Transactions & 5-Min Cycle Audit Log */}
+            {(liveTxs.length > 0 || cycleAuditLog.length > 0) && (
+              <div className="grid grid-cols-1 gap-3 border-t border-white/[0.06] pt-3 lg:grid-cols-12">
+                <div className="lg:col-span-7 rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                  <div className="mb-2 flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-200">
+                      {isSi ? "සජීවී ගනුදෙනු (Live Transactions)" : "Live Transactions Feed"}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                      W:{liveTxs.filter((t) => t.status === "WIN").length} · L:
+                      {liveTxs.filter((t) => t.status === "LOSS").length} · Open:
+                      {
+                        liveTxs.filter(
+                          (t) => t.status === "OPEN" || t.status === "BUYING"
+                        ).length
+                      }
+                    </span>
+                  </div>
+                  {liveTxs.length === 0 ? (
+                    <div className="py-4 text-center text-[11px] text-slate-500">
+                      {isSi
+                        ? "තවම auto-trade කිසිවක් සිදු වී නැත."
+                        : "No live Demo transactions yet."}
+                    </div>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto space-y-1.5">
+                      {liveTxs.map((tx) => (
+                        <div
+                          key={tx.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.05] bg-[#0b101b] px-2.5 py-1.5 text-[11px] tabular-nums"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-mono text-[10px] text-slate-500">
+                              {tx.time}
+                            </span>
+                            <span className="font-semibold text-white">
+                              {tx.symbol}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                tx.botId === "OVER_0"
+                                  ? "bg-cyan-500/15 text-cyan-300"
+                                  : "bg-indigo-500/15 text-indigo-300"
+                              }`}
+                            >
+                              {tx.botId === "OVER_0" ? "OVR 0" : "UND 9"}
+                            </span>
+                            <span className="text-slate-400">
+                              ${tx.stakeUsd.toFixed(2)}
+                            </span>
+                            {tx.contractId && (
+                              <span className="font-mono text-[10px] text-slate-500">
+                                #{tx.contractId}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {typeof tx.profit === "number" &&
+                              (tx.status === "WIN" || tx.status === "LOSS") && (
+                                <span
+                                  className={`font-mono font-bold ${
+                                    tx.profit >= 0
+                                      ? "text-emerald-400"
+                                      : "text-rose-400"
+                                  }`}
+                                >
+                                  {tx.profit >= 0 ? "+" : ""}$
+                                  {tx.profit.toFixed(2)}
+                                </span>
+                              )}
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                tx.status === "WIN"
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                                  : tx.status === "LOSS" || tx.status === "ERROR"
+                                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                                    : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                              }`}
+                            >
+                              {tx.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="lg:col-span-5 rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                  <div className="mb-2 text-[11px] font-semibold text-slate-200">
+                    {isSi ? "අවසන් Cycle තීරණ (Audit Log)" : "Latest 5-Min Cycle Decisions"}
+                  </div>
+                  <div className="max-h-48 overflow-y-auto space-y-1">
+                    {cycleAuditLog.slice(0, 20).map((a, idx) => (
+                      <div
+                        key={`${a.symbol}-${a.botId}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded bg-[#0b101b] px-2 py-1 text-[10px]"
+                      >
+                        <div className="min-w-0 truncate text-slate-300">
+                          <span className="font-mono font-semibold text-white">
+                            {a.symbol}
+                          </span>{" "}
+                          ({a.botId === "OVER_0" ? "O0" : "U9"}) · {a.reason}
+                        </div>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 font-semibold ${
+                            a.outcome === "PURCHASED"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : a.outcome === "BLOCKED"
+                                ? "bg-amber-500/20 text-amber-300"
+                                : "bg-white/[0.05] text-slate-500"
+                          }`}
+                        >
+                          {a.outcome}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Last 10 Minutes Most-Wins Market Card */}
@@ -1415,13 +2095,26 @@ export default function OverUnderPage() {
                             />
                           </label>
 
-                          {autoTrade.derivToken.trim() ? (
+                          {oauthSession || autoTrade.derivToken.trim() ? (
                             <button
                               type="button"
                               disabled={
                                 executingTrade || sessionStatus !== "ACTIVE"
                               }
-                              onClick={() => void handleExecuteTrade()}
+                              onClick={() => {
+                                if (oauthSession && activeSignal) {
+                                  void executeTrackedTrade(
+                                    activeSignal.symbol,
+                                    isSi
+                                      ? activeSignal.marketNameSi
+                                      : activeSignal.marketName,
+                                    selectedBotId,
+                                    Math.max(0.35, Number(stakeUsd) || 0.35)
+                                  );
+                                } else {
+                                  void handleExecuteTrade();
+                                }
+                              }}
                               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-40"
                             >
                               {sessionStatus !== "ACTIVE" && (
@@ -1436,12 +2129,12 @@ export default function OverUnderPage() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setSettingsOpen(true)}
-                              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+                              onClick={() => void handleDerivLogin()}
+                              className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-400"
                             >
                               {isSi
-                                ? "Deriv Token එක් කරන්න"
-                                : "Add Deriv Token"}
+                                ? "Deriv Login"
+                                : "Login with Deriv"}
                             </button>
                           )}
                         </div>

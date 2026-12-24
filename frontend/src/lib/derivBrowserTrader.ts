@@ -122,6 +122,287 @@ async function tryResolveDerivOtpWs(
   }
 }
 
+export interface TrackedContractUpdate {
+  status: "BUYING" | "OPEN" | "WIN" | "LOSS" | "ERROR";
+  contractId?: number;
+  buyPrice?: number;
+  payout?: number;
+  profit?: number;
+  entrySpot?: number;
+  exitSpot?: number;
+  currentSpot?: number;
+  longcode?: string;
+  balanceAfter?: number;
+  isVirtual?: boolean;
+  currency?: string;
+  error?: string;
+}
+
+export interface ExecuteAndTrackParams {
+  /** Pre-authorized OTP WebSocket URL (from OAuth PKCE createDerivOtpWsUrl) */
+  otpWsUrl?: string;
+  /** Legacy / PAT token (used if otpWsUrl is not provided) */
+  token?: string;
+  appId?: string;
+  symbol: string;
+  contractType: "DIGITOVER" | "DIGITUNDER" | "CALL" | "PUT";
+  stakeUsd: number;
+  maxStakeUsd: number;
+  demoOnly: boolean;
+  predictionDigit?: number;
+  durationTicks: number;
+  currency?: string;
+  isVirtual?: boolean;
+  onUpdate: (update: TrackedContractUpdate) => void;
+}
+
+/**
+ * Buy a Deriv contract and subscribe to `proposal_open_contract` for live
+ * `BUYING -> OPEN -> WIN / LOSS` status & profit updates in the UI.
+ */
+export async function executeAndTrackDerivContract(
+  params: ExecuteAndTrackParams
+): Promise<TrackedContractUpdate> {
+  const {
+    otpWsUrl,
+    token,
+    appId = "1089",
+    symbol,
+    contractType,
+    stakeUsd,
+    maxStakeUsd,
+    demoOnly,
+    predictionDigit,
+    durationTicks,
+    onUpdate,
+  } = params;
+
+  if (stakeUsd <= 0) {
+    const err = { status: "ERROR" as const, error: "Stake must be > $0." };
+    onUpdate(err);
+    return err;
+  }
+  if (stakeUsd > maxStakeUsd) {
+    const err = {
+      status: "ERROR" as const,
+      error: `Stake $${stakeUsd.toFixed(2)} exceeds Max Stake Limit ($${maxStakeUsd.toFixed(2)}).`,
+    };
+    onUpdate(err);
+    return err;
+  }
+  if (demoOnly && params.isVirtual === false) {
+    const err = {
+      status: "ERROR" as const,
+      error: "Demo-Only safety lock is ON — Real accounts are blocked.",
+    };
+    onUpdate(err);
+    return err;
+  }
+
+  const wsUrl = otpWsUrl
+    ? otpWsUrl
+    : `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`;
+
+  onUpdate({ status: "BUYING" });
+
+  return new Promise<TrackedContractUpdate>((resolve) => {
+    const ws = new WebSocket(wsUrl);
+    let settled = false;
+    let contractId: number | undefined;
+    let buyPrice = stakeUsd;
+    let payout = 0;
+    let currency = params.currency || "USD";
+    let isVirtual = params.isVirtual ?? true;
+    let balanceAfter: number | undefined;
+
+    const finish = (u: TrackedContractUpdate) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        ws.close();
+      } catch {
+        // ignore
+      }
+      onUpdate(u);
+      resolve(u);
+    };
+
+    const timer = setTimeout(() => {
+      finish({
+        status: contractId ? "OPEN" : "ERROR",
+        contractId,
+        buyPrice,
+        payout,
+        error: contractId
+          ? "Contract opened; live settlement timed out."
+          : "Deriv trade execution timed out.",
+      });
+    }, 35_000);
+
+    const sendBuy = () => {
+      const parameters: Record<string, unknown> = {
+        amount: Number(stakeUsd.toFixed(2)),
+        basis: "stake",
+        contract_type: contractType,
+        currency,
+        symbol,
+        duration: durationTicks,
+        duration_unit: "t",
+      };
+      if (
+        typeof predictionDigit === "number" &&
+        (contractType === "DIGITOVER" || contractType === "DIGITUNDER")
+      ) {
+        parameters.barrier = String(predictionDigit);
+      }
+      ws.send(JSON.stringify({ buy: 1, price: Number(stakeUsd.toFixed(2)), parameters }));
+    };
+
+    ws.onopen = () => {
+      if (otpWsUrl) {
+        sendBuy();
+      } else if (token?.trim()) {
+        ws.send(JSON.stringify({ authorize: token.trim() }));
+      } else {
+        finish({ status: "ERROR", error: "Missing Deriv OAuth / API token." });
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data)) as {
+          msg_type?: string;
+          error?: { message?: string };
+          authorize?: {
+            currency?: string;
+            is_virtual?: number;
+            loginid?: string;
+            balance?: number;
+          };
+          buy?: {
+            contract_id?: number;
+            buy_price?: number;
+            payout?: number;
+            longcode?: string;
+            balance_after?: number;
+          };
+          proposal_open_contract?: {
+            contract_id?: number;
+            is_sold?: number;
+            status?: string;
+            profit?: number;
+            buy_price?: number;
+            payout?: number;
+            entry_spot?: number;
+            exit_tick?: number;
+            current_spot?: number;
+            longcode?: string;
+          };
+        };
+
+        if (msg.error) {
+          finish({
+            status: "ERROR",
+            contractId,
+            error: msg.error.message || "Deriv API error",
+          });
+          return;
+        }
+
+        if (msg.msg_type === "authorize" && msg.authorize) {
+          isVirtual =
+            msg.authorize.is_virtual === 1 ||
+            Boolean(msg.authorize.loginid?.startsWith("VRTC"));
+          currency = msg.authorize.currency || currency;
+          if (demoOnly && !isVirtual) {
+            finish({
+              status: "ERROR",
+              error:
+                "Demo-Only safety lock is ON — real-money Deriv accounts are blocked.",
+            });
+            return;
+          }
+          sendBuy();
+          return;
+        }
+
+        if (msg.msg_type === "buy" && msg.buy?.contract_id) {
+          contractId = msg.buy.contract_id;
+          buyPrice = Number(msg.buy.buy_price ?? stakeUsd);
+          payout = Number(msg.buy.payout ?? 0);
+          balanceAfter = msg.buy.balance_after;
+          onUpdate({
+            status: "OPEN",
+            contractId,
+            buyPrice,
+            payout,
+            balanceAfter,
+            isVirtual,
+            currency,
+            longcode: msg.buy.longcode,
+          });
+          ws.send(
+            JSON.stringify({
+              proposal_open_contract: 1,
+              contract_id: contractId,
+              subscribe: 1,
+            })
+          );
+          return;
+        }
+
+        if (msg.msg_type === "proposal_open_contract" && msg.proposal_open_contract) {
+          const poc = msg.proposal_open_contract;
+          const profit = Number(poc.profit ?? 0);
+          if (poc.is_sold === 1 || poc.status === "won" || poc.status === "lost") {
+            const won = poc.status === "won" || profit > 0;
+            finish({
+              status: won ? "WIN" : "LOSS",
+              contractId: poc.contract_id ?? contractId,
+              buyPrice: Number(poc.buy_price ?? buyPrice),
+              payout: Number(poc.payout ?? payout),
+              profit: Number(profit.toFixed(2)),
+              entrySpot: poc.entry_spot,
+              exitSpot: poc.exit_tick,
+              currentSpot: poc.current_spot,
+              balanceAfter:
+                balanceAfter !== undefined
+                  ? Number((balanceAfter + (won ? poc.payout ?? payout : 0)).toFixed(2))
+                  : undefined,
+              isVirtual,
+              currency,
+              longcode: poc.longcode,
+            });
+          } else {
+            onUpdate({
+              status: "OPEN",
+              contractId: poc.contract_id ?? contractId,
+              buyPrice,
+              payout,
+              profit: Number(profit.toFixed(2)),
+              entrySpot: poc.entry_spot,
+              currentSpot: poc.current_spot,
+              isVirtual,
+              currency,
+            });
+          }
+        }
+      } catch {
+        // ignore parse error on intermediate frames
+      }
+    };
+
+    ws.onerror = () => {
+      finish({
+        status: "ERROR",
+        contractId,
+        error: "Deriv WebSocket connection failed.",
+      });
+    };
+  });
+}
+
 export async function executeBrowserDerivTrade(
   req: BrowserTradeRequest
 ): Promise<BrowserTradeResult> {

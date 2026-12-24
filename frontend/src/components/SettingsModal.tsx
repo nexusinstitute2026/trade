@@ -535,8 +535,8 @@ export function SettingsModal({
             <label className="block">
               <span className="text-slate-300">
                 {config.language === "si"
-                  ? "Deriv App ID (WebSocket 520 දෝෂ එන්නේ නම් developers.deriv.com වෙතින් ඔබේම App ID එකක් සාදා දමන්න)"
-                  : "Deriv App ID (Default 1089; register your own free App ID at developers.deriv.com if you see WS 520 errors)"}
+                  ? "Deriv App ID / OAuth Client ID (developers.deriv.com වෙතින් Redirect URL: https://gksmartlms.web.app/over-under/ ලෙස register කරන්න)"
+                  : "Deriv App ID / OAuth Client ID (register Redirect URL: https://gksmartlms.web.app/over-under/ at developers.deriv.com)"}
               </span>
               <input
                 type="text"

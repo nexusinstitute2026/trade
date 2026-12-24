@@ -465,6 +465,125 @@ function buildBotEval(params: {
   };
 }
 
+export interface AutoTradeEligibilityInput {
+  symbol: string;
+  botId: OverUnderBotId;
+  /** Last 10-minute backtest result for this bot */
+  backtest10m: OverUnderBacktestResult;
+  /** Barrier digit frequency (%) in the exact last 30 ticks (0 for OVER_0, 9 for UNDER_9) */
+  barrierPct30: number;
+  /** Minimum triggers required in last 10 min (default 1) */
+  minTriggers10m?: number;
+  /** Barrier frequency must be strictly less than this % (default 10) */
+  maxBarrierPct30Exclusive?: number;
+  /** Trigger state from live [d1, d2, d3] */
+  triggerState?: OverUnderTriggerState;
+  /** Optional rule: require exact XML trigger right now before buying */
+  requireLiveTrigger?: boolean;
+}
+
+export interface AutoTradeEligibilityResult {
+  symbol: string;
+  botId: OverUnderBotId;
+  eligible: boolean;
+  reasonCode:
+    | "ELIGIBLE"
+    | "NO_TRIGGERS_10M"
+    | "TOO_FEW_TRIGGERS_10M"
+    | "NOT_100_PCT_WIN_10M"
+    | "BARRIER_TOO_HIGH_30T"
+    | "WAITING_FOR_XML_TRIGGER";
+  reasonEn: string;
+  reasonSi: string;
+}
+
+/**
+ * Evaluate whether a market + bot pair satisfies the strict Demo Auto-Trade gates:
+ * 1) Last 10 minutes: totalTriggers >= minTriggers10m AND losses === 0 (100% win rate)
+ * 2) Last 30 ticks: barrier digit (0 for Over 0, 9 for Under 9) frequency strictly < 10%
+ * 3) Optionally: live exact XML trigger active right now
+ */
+export function evaluateAutoTradeEligibility(
+  input: AutoTradeEligibilityInput
+): AutoTradeEligibilityResult {
+  const {
+    symbol,
+    botId,
+    backtest10m,
+    barrierPct30,
+    minTriggers10m = 1,
+    maxBarrierPct30Exclusive = 10,
+    triggerState,
+    requireLiveTrigger = false,
+  } = input;
+  const barrierDigit = botId === "OVER_0" ? 0 : 9;
+  const safeMin = Math.max(1, Math.round(minTriggers10m));
+
+  if (backtest10m.totalTriggers === 0) {
+    return {
+      symbol,
+      botId,
+      eligible: false,
+      reasonCode: "NO_TRIGGERS_10M",
+      reasonEn: "0 triggers in last 10m",
+      reasonSi: "අවසන් මි.10 තුළ trigger නැත",
+    };
+  }
+
+  if (backtest10m.totalTriggers < safeMin) {
+    return {
+      symbol,
+      botId,
+      eligible: false,
+      reasonCode: "TOO_FEW_TRIGGERS_10M",
+      reasonEn: `${backtest10m.totalTriggers} trigger(s) < min ${safeMin} in 10m`,
+      reasonSi: `Triggers ${backtest10m.totalTriggers} < අවම ${safeMin}`,
+    };
+  }
+
+  if (backtest10m.losses > 0 || backtest10m.winRatePct < 100) {
+    return {
+      symbol,
+      botId,
+      eligible: false,
+      reasonCode: "NOT_100_PCT_WIN_10M",
+      reasonEn: `${backtest10m.winRatePct}% (${backtest10m.wins}W/${backtest10m.losses}L) in 10m — not 100%`,
+      reasonSi: `${backtest10m.winRatePct}% (${backtest10m.wins}W/${backtest10m.losses}L) — 100% නොවේ`,
+    };
+  }
+
+  if (barrierPct30 >= maxBarrierPct30Exclusive) {
+    return {
+      symbol,
+      botId,
+      eligible: false,
+      reasonCode: "BARRIER_TOO_HIGH_30T",
+      reasonEn: `d=${barrierDigit} is ${barrierPct30.toFixed(1)}% in 30t (>= ${maxBarrierPct30Exclusive}%)`,
+      reasonSi: `30t හි d=${barrierDigit} = ${barrierPct30.toFixed(1)}% (≥ ${maxBarrierPct30Exclusive}%)`,
+    };
+  }
+
+  if (requireLiveTrigger && triggerState !== "TRIGGER_READY") {
+    return {
+      symbol,
+      botId,
+      eligible: false,
+      reasonCode: "WAITING_FOR_XML_TRIGGER",
+      reasonEn: `Passed 10m/30t gates — waiting for live XML trigger`,
+      reasonSi: `10m/30t සම්පූර්ණයි — live trigger එනතුරු`,
+    };
+  }
+
+  return {
+    symbol,
+    botId,
+    eligible: true,
+    reasonCode: "ELIGIBLE",
+    reasonEn: `100% (${backtest10m.wins}W/0L) in 10m · d=${barrierDigit} is ${barrierPct30.toFixed(1)}% in 30t`,
+    reasonSi: `100% (${backtest10m.wins}W/0L) · 30t හි d=${barrierDigit} = ${barrierPct30.toFixed(1)}%`,
+  };
+}
+
 export function analyzeOverUnderMarketsFromSnapshots(
   snapshots: readonly MarketSnapshot[]
 ): OverUnderMarketSignal[] {
