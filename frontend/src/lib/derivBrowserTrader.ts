@@ -301,9 +301,13 @@ export async function executeAndTrackDerivContract(
             sell_price?: number | string;
             payout?: number | string;
             date_settlement?: number;
-            entry_spot?: number;
-            exit_tick?: number;
-            current_spot?: number;
+            entry_spot?: number | string;
+            entry_tick?: number | string;
+            entry_tick_display_value?: string;
+            exit_tick?: number | string;
+            exit_spot?: number | string;
+            exit_tick_display_value?: string;
+            current_spot?: number | string;
             longcode?: string;
           };
         };
@@ -404,6 +408,24 @@ export async function executeAndTrackDerivContract(
               Number.isFinite(parsedSell) &&
               Boolean(poc.date_settlement));
 
+          const toNum = (v: unknown): number | undefined => {
+            if (typeof v === "number" && Number.isFinite(v)) return v;
+            if (typeof v === "string" && v.trim() !== "") {
+              const n = Number(v);
+              if (Number.isFinite(n)) return n;
+            }
+            return undefined;
+          };
+          const parsedEntrySpot =
+            toNum(poc.entry_spot) ??
+            toNum(poc.entry_tick) ??
+            toNum(poc.entry_tick_display_value);
+          const parsedExitSpot =
+            toNum(poc.exit_tick) ??
+            toNum(poc.exit_spot) ??
+            toNum(poc.exit_tick_display_value);
+          const parsedCurrentSpot = toNum(poc.current_spot);
+
           if (isClosed) {
             const won = normStatus === "won" || profit > 0;
             finish({
@@ -412,9 +434,9 @@ export async function executeAndTrackDerivContract(
               buyPrice: Number.isFinite(parsedBuy) ? parsedBuy : buyPrice,
               payout: Number.isFinite(parsedPayout) ? parsedPayout : payout,
               profit: Number.isFinite(profit) ? Number(profit.toFixed(2)) : 0,
-              entrySpot: poc.entry_spot,
-              exitSpot: poc.exit_tick,
-              currentSpot: poc.current_spot,
+              entrySpot: parsedEntrySpot,
+              exitSpot: parsedExitSpot ?? parsedCurrentSpot,
+              currentSpot: parsedCurrentSpot,
               balanceAfter:
                 balanceAfter !== undefined
                   ? Number(
@@ -439,8 +461,9 @@ export async function executeAndTrackDerivContract(
               buyPrice,
               payout,
               profit: Number.isFinite(profit) ? Number(profit.toFixed(2)) : 0,
-              entrySpot: poc.entry_spot,
-              currentSpot: poc.current_spot,
+              entrySpot: parsedEntrySpot,
+              exitSpot: parsedExitSpot,
+              currentSpot: parsedCurrentSpot,
               isVirtual,
               currency,
             });

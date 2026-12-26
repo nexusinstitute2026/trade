@@ -79,6 +79,7 @@ interface TradeEntryMeta {
   wins10mAtEntry?: number;
   reason?: string;
   pipSize?: number;
+  triggerSpot?: number;
 }
 
 interface CycleAuditEntry {
@@ -103,8 +104,14 @@ interface ArmedCandidate {
 
 const AUTO_SCAN_INTERVAL_SEC = 5 * 60;
 const DEFAULT_WATCH_WINDOW_SEC = 60;
-const LOSS_BAN_DURATION_MS = 20 * 60 * 1000;
 const LOSS_BAN_STORAGE_KEY = "profithub_ou_loss_bans_v1";
+const LOSS_BAN_DURATION_KEY = "profithub_ou_loss_ban_minutes_v1";
+const UNBAN_FOREVER_EXP = 8_640_000_000_000_000;
+
+function formatBanExpiry(exp: number, nowMs: number): string {
+  if (exp >= UNBAN_FOREVER_EXP - 1) return "UNTIL UNBAN";
+  return formatRemainingMs(exp - nowMs);
+}
 
 function loadActiveLossBans(): Record<string, number> {
   if (typeof window === "undefined") return {};
@@ -481,8 +488,13 @@ export default function OverUnderPage() {
   const watchTickCountRef = useRef(0);
   const watchBlocked30tCountRef = useRef(0);
   const [lossBans, setLossBans] = useState<Record<string, number>>({});
+  const [lossBanMinutes, setLossBanMinutes] = useState<number>(20);
   const [banClockMs, setBanClockMs] = useState(() => Date.now());
   const lossBansRef = useRef<Record<string, number>>({});
+  const lossBanMinutesRef = useRef<number>(20);
+  const pendingExitTrackersRef = useRef<
+    Map<string, { txId: string; ticksLeft: number; pipSize: number }>
+  >(new Map());
 
   const openSymbolsRef = useRef<Set<string>>(new Set());
   const cycleWonSymbolsRef = useRef<Set<string>>(new Set());
@@ -562,7 +574,28 @@ export default function OverUnderPage() {
     const initial = loadActiveLossBans();
     lossBansRef.current = initial;
     setLossBans(initial);
+    try {
+      const savedMin = Number(localStorage.getItem(LOSS_BAN_DURATION_KEY));
+      if (
+        Number.isFinite(savedMin) &&
+        (savedMin === -1 || savedMin >= 1)
+      ) {
+        lossBanMinutesRef.current = savedMin;
+        setLossBanMinutes(savedMin);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
+
+  useEffect(() => {
+    lossBanMinutesRef.current = lossBanMinutes;
+    try {
+      localStorage.setItem(LOSS_BAN_DURATION_KEY, String(lossBanMinutes));
+    } catch {
+      // ignore storage errors
+    }
+  }, [lossBanMinutes]);
 
   useEffect(() => {
     lossBansRef.current = lossBans;
@@ -594,7 +627,11 @@ export default function OverUnderPage() {
 
   const banMarketOnLoss = useCallback(
     (symbol: string, marketName: string, botId: OverUnderBotId, source?: string) => {
-      const expiresAt = Date.now() + LOSS_BAN_DURATION_MS;
+      const mins = lossBanMinutesRef.current;
+      const isForever = mins === -1;
+      const expiresAt = isForever
+        ? UNBAN_FOREVER_EXP
+        : Date.now() + Math.max(1, mins) * 60_000;
       const next = { ...lossBansRef.current, [symbol]: expiresAt };
       lossBansRef.current = next;
       saveLossBans(next);
@@ -603,6 +640,12 @@ export default function OverUnderPage() {
       setArmedCandidates((prev) =>
         prev.map((c) => (c.symbol === symbol ? { ...c, state: "BANNED" } : c))
       );
+      const durLabelSi = isForever
+        ? "ඔබ Unban කරන තුරු"
+        : `විනාඩි ${mins}ක්`;
+      const durLabelEn = isForever
+        ? "until you unban"
+        : `for ${mins} min`;
       setCycleAuditLog((prev) =>
         [
           {
@@ -611,8 +654,8 @@ export default function OverUnderPage() {
             botId,
             outcome: "BLOCKED" as const,
             reason: isSiRef.current
-              ? `LOSS${source ? ` (${source})` : ""}! ${symbol} විනාඩි 20ක් බෑන් කර ඇත.`
-              : `LOSS${source ? ` (${source})` : ""}! ${symbol} banned for 20 min.`,
+              ? `LOSS${source ? ` (${source})` : ""}! ${symbol} ${durLabelSi} බෑන් කර ඇත.`
+              : `LOSS${source ? ` (${source})` : ""}! ${symbol} banned ${durLabelEn}.`,
           },
           ...prev,
         ].slice(0, 60)
@@ -1016,6 +1059,15 @@ export default function OverUnderPage() {
         2;
       openSymbolsRef.current.add(symbol);
 
+      // Register fallback 5-tick exit tracker from live tick stream in case Deriv omits exit_tick
+      if (typeof meta?.triggerSpot === "number" && Number.isFinite(meta.triggerSpot)) {
+        pendingExitTrackersRef.current.set(symbol, {
+          txId,
+          ticksLeft: 5,
+          pipSize,
+        });
+      }
+
       setLiveTxs((prev) =>
         [
           {
@@ -1027,6 +1079,14 @@ export default function OverUnderPage() {
             botId,
             stakeUsd: tradeStake,
             pipSize,
+            entrySpot:
+              typeof meta?.triggerSpot === "number" && Number.isFinite(meta.triggerSpot)
+                ? meta.triggerSpot
+                : undefined,
+            entryDigit:
+              typeof meta?.triggerSpot === "number" && Number.isFinite(meta.triggerSpot)
+                ? extractLastDigit(meta.triggerSpot, pipSize)
+                : undefined,
             pattern: meta?.pattern,
             triple: meta?.triple,
             barrierPct30AtEntry: meta?.barrierPct30AtEntry,
@@ -1286,6 +1346,30 @@ export default function OverUnderPage() {
             digitPipMapRef.current.set(symbol, pipSize);
 
             const digit = extractLastDigit(msg.tick.quote, pipSize);
+
+            // Live 5-tick exit spot fallback for any in-flight trade on this symbol
+            const pendingExit = pendingExitTrackersRef.current.get(symbol);
+            if (pendingExit) {
+              pendingExit.ticksLeft -= 1;
+              if (pendingExit.ticksLeft <= 0) {
+                pendingExitTrackersRef.current.delete(symbol);
+                const fallbackQuote = msg.tick.quote;
+                const fallbackDigit = digit;
+                const targetTxId = pendingExit.txId;
+                setLiveTxs((prev) =>
+                  prev.map((t) =>
+                    t.id === targetTxId && typeof t.exitSpot !== "number"
+                      ? {
+                          ...t,
+                          exitSpot: fallbackQuote,
+                          exitDigit: fallbackDigit,
+                        }
+                      : t
+                  )
+                );
+              }
+            }
+
             let buf = digitBuffersRef.current.get(symbol);
             let counts = digitCounts30Ref.current.get(symbol);
             if (!buf) {
@@ -1342,8 +1426,8 @@ export default function OverUnderPage() {
                         botId: cand.botId,
                         outcome: "SKIPPED" as const,
                         reason: isSiRef.current
-                          ? `XML ${matched} [${tripleNow}] skip — 30t d=${barrierDigit}: ${pctNow}% (≥10%)`
-                          : `XML ${matched} [${tripleNow}] skipped — 30t d=${barrierDigit}: ${pctNow}% (≥10%)`,
+                          ? `[Buy වෙලේදී] 30t <10% blocked ${matched} [${tripleNow}] · d=${barrierDigit}: ${pctNow}% (≥10%)`
+                          : `[At Buy] 30t <10% blocked ${matched} [${tripleNow}] · d=${barrierDigit}: ${pctNow}% (≥10%)`,
                       },
                       ...prev,
                     ].slice(0, 60)
@@ -1378,6 +1462,7 @@ export default function OverUnderPage() {
                   wins10mAtEntry: cand.wins10m,
                   reason: entryReason,
                   pipSize,
+                  triggerSpot: msg.tick.quote,
                 }
               );
 
@@ -1539,15 +1624,15 @@ export default function OverUnderPage() {
 
             const banUntil = lossBansRef.current[entry.symbol];
             if (banUntil && banUntil > Date.now()) {
-              const remStr = formatRemainingMs(banUntil - Date.now());
+              const remStr = formatBanExpiry(banUntil, Date.now());
               audit.push({
                 symbol: entry.symbol,
                 marketName: marketLabel,
                 botId: c.botId,
                 outcome: "BLOCKED",
                 reason: isSi
-                  ? `LOSS BAN · තව ${remStr} ක් බෑන්`
-                  : `20m Loss Ban · ${remStr} remaining`,
+                  ? `LOSS BAN · ${remStr}`
+                  : `Loss Ban · ${remStr}`,
               });
               continue;
             }
@@ -2151,6 +2236,24 @@ export default function OverUnderPage() {
                   />
                 </label>
 
+                <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                  <span className="text-slate-500">Loss Ban</span>
+                  <select
+                    value={lossBanMinutes}
+                    onChange={(e) => setLossBanMinutes(Number(e.target.value))}
+                    className="bg-transparent font-semibold text-white focus:outline-none"
+                  >
+                    <option className="bg-[#0b101b]" value={5}>5m</option>
+                    <option className="bg-[#0b101b]" value={10}>10m</option>
+                    <option className="bg-[#0b101b]" value={20}>20m</option>
+                    <option className="bg-[#0b101b]" value={30}>30m</option>
+                    <option className="bg-[#0b101b]" value={60}>60m</option>
+                    <option className="bg-[#0b101b]" value={-1}>
+                      {isSi ? "Until Unban" : "Until Unban"}
+                    </option>
+                  </select>
+                </label>
+
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-300">
                   <input
                     type="checkbox"
@@ -2270,12 +2373,12 @@ export default function OverUnderPage() {
               </div>
             </div>
 
-            {/* Active 20-Min Loss Bans */}
+            {/* Active Loss Bans */}
             {Object.entries(lossBans).some(([, exp]) => exp > banClockMs) && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-950/20 px-3 py-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-rose-300">
-                    {isSi ? "20m Loss Bans:" : "20m Loss Bans:"}
+                    {isSi ? "Loss Bans:" : "Loss Bans:"}
                   </span>
                   {Object.entries(lossBans)
                     .filter(([, exp]) => exp > banClockMs)
@@ -2285,7 +2388,34 @@ export default function OverUnderPage() {
                         className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-200 tabular-nums"
                       >
                         <span className="text-white">{sym}</span>
-                        <span>{formatRemainingMs(exp - banClockMs)}</span>
+                        <span>{formatBanExpiry(exp, banClockMs)}</span>
+                        <button
+                          type="button"
+                          title={`Unban ${sym}`}
+                          onClick={() => {
+                            const next = { ...lossBansRef.current };
+                            delete next[sym];
+                            lossBansRef.current = next;
+                            saveLossBans(next);
+                            setLossBans(next);
+                            setArmedCandidates((prev) =>
+                              prev.map((c) =>
+                                c.symbol === sym && c.state === "BANNED"
+                                  ? {
+                                      ...c,
+                                      state:
+                                        armedRemainingSec > 0
+                                          ? "WATCHING"
+                                          : "LOSS",
+                                    }
+                                  : c
+                              )
+                            );
+                          }}
+                          className="ml-0.5 rounded px-1 text-rose-300 transition hover:bg-rose-500/30 hover:text-white"
+                        >
+                          ×
+                        </button>
                       </span>
                     ))}
                 </div>
@@ -2298,7 +2428,7 @@ export default function OverUnderPage() {
                   }}
                   className="rounded border border-rose-500/30 px-2 py-0.5 text-[10px] font-medium text-rose-300 transition hover:bg-rose-500/15"
                 >
-                  {isSi ? "Clear Bans" : "Clear Bans"}
+                  {isSi ? "Unban All" : "Unban All"}
                 </button>
               </div>
             )}
@@ -2373,7 +2503,7 @@ export default function OverUnderPage() {
                       c.state === "WON_LOCKED"
                         ? "WIN · LOCKED"
                         : c.state === "BANNED"
-                          ? `BANNED ${banExp && banExp > banClockMs ? formatRemainingMs(banExp - banClockMs) : "20m"}`
+                          ? `BANNED ${banExp && banExp > banClockMs ? formatBanExpiry(banExp, banClockMs) : "LOCK"}`
                           : c.state === "BUYING"
                             ? `${c.lastPattern ?? "XML"} ${c.lastTriple ?? ""} · BUYING`
                             : c.state === "OPEN"
@@ -3192,6 +3322,7 @@ export default function OverUnderPage() {
                                       reason: isSi
                                         ? "Manual trade click"
                                         : "Manual trade click",
+                                      triggerSpot: activeSignal.lastPrice,
                                     }
                                   );
                                 } else {
