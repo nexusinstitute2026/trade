@@ -47,7 +47,7 @@ async function sha256Base64Url(input: string): Promise<string> {
 
 export function getDefaultDerivRedirectUri(): string {
   if (typeof window === "undefined") {
-    return "https://gksmartlms.web.app/over-under/";
+    return "https://trading-with-lk.web.app/over-under/";
   }
   const path = window.location.pathname.endsWith("/")
     ? window.location.pathname

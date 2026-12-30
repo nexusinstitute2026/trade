@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "gksmartlms"
-  }
+    "default": "trading-with-lk"
+  },
+  "targets": {},
+  "etags": {}
 }

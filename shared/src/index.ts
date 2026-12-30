@@ -13,4 +13,7 @@ export * from "./backtester";
 export * from "./CrashPumpPredictor";
 export * from "./RiseFallAnalyzer";
 export * from "./OverUnderAnalyzer";
+export * from "./RuleAnalyzer";
+export * from "./RuleTrainer";
+export * from "./csvRulePreset";
 export * from "./paperStats";

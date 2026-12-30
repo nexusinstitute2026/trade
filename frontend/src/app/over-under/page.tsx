@@ -3,16 +3,28 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  discoverRulesFromTicks,
+  enrichTrainingInsightsWithGroq,
   evaluateAutoTradeEligibility,
+  evaluateRuleOnTicks,
   extractLastDigit,
   matchesOver0Triple,
   matchesUnder9Triple,
   OVER_UNDER_MARKET_MAP,
+  OVER_UNDER_MARKETS,
+  trainModelFromEvidence,
   type AutoTradeEligibilityResult,
+  type DiscoveredRuleCandidate,
   type OverUnderBotEval,
   type OverUnderBotId,
+  type OverUnderContractName,
   type OverUnderMarketGroup,
   type OverUnderMarketSignal,
+  type RuleEvaluationResult,
+  type SavedTradingRule,
+  type TradeFeedbackRecord,
+  type TrainingModelState,
+  type TrainingRunLog,
 } from "@profithub/shared";
 import {
   Activity,
@@ -30,11 +42,13 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  Sparkles,
   TrendingUp,
   Trophy,
   XCircle,
   Zap,
 } from "lucide-react";
+import { AiRuleAnalyzerPanel } from "@/components/AiRuleAnalyzerPanel";
 import { ControlBar } from "@/components/ControlBar";
 import { DerivAuthWidget } from "@/components/DerivAuthWidget";
 import { SettingsModal } from "@/components/SettingsModal";
@@ -46,8 +60,22 @@ import {
 import { useScannerEngine } from "@/hooks/useScannerEngine";
 import { getTranslations } from "@/lib/i18n";
 import {
+  deleteRuleFromRtdb,
+  loadSavedRulesFromRtdb,
+  loadTradeFeedbackFromRtdb,
+  loadTrainingRunsFromRtdb,
+  loadTrainingStateFromRtdb,
+  saveRulesBatchToRtdb,
+  saveRuleToRtdb,
+  saveTradeFeedbackBatchToRtdb,
+  saveTrainingRunToRtdb,
+  saveTrainingStateToRtdb,
+  toggleRuleActiveInRtdb,
+} from "@/lib/rtdbRulesClient";
+import {
   fetchOverUnderDeepBacktest,
   fetchOverUnderLast10MinRanking,
+  fetchTicksHistoryForTraining,
   type OverUnderDeepBacktest,
   type OverUnderLast10mEntry,
 } from "@/lib/overUnderHistoryClient";
@@ -73,13 +101,125 @@ const REPORT_STORAGE_KEY = "profithub_ou_trade_report_v1";
 const REPORT_MAX_RECORDS = 500;
 
 interface TradeEntryMeta {
-  pattern?: "AAB" | "BAA" | "MANUAL" | "DIRECT";
+  pattern?: "AAB" | "BAA" | "MANUAL" | "DIRECT" | "CUSTOM_RULE";
   triple?: string;
   barrierPct30AtEntry?: number;
   wins10mAtEntry?: number;
   reason?: string;
   pipSize?: number;
   triggerSpot?: number;
+  contractType?: "DIGITOVER" | "DIGITUNDER";
+  barrier?: number;
+  durationTicks?: number;
+  contractName?: OverUnderContractName;
+  ruleId?: string;
+  ruleText?: string;
+}
+
+interface CustomRuleTickBuffer {
+  digits: number[];
+  epochs: number[];
+  pipSize: number;
+  lastPrice: number;
+}
+
+async function fetch1000TicksForCustomRuleMarket(
+  symbol: string,
+  appId: string
+): Promise<CustomRuleTickBuffer> {
+  const endpoints = [
+    "wss://api.derivws.com/trading/v1/options/ws/public",
+    `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId || "1089")}`,
+  ];
+  let lastErr: Error | null = null;
+  for (const url of endpoints) {
+    try {
+      return await new Promise<CustomRuleTickBuffer>((resolve, reject) => {
+        const ws = new WebSocket(url);
+        const timer = setTimeout(() => {
+          try {
+            ws.close();
+          } catch {
+            // ignore
+          }
+          reject(new Error(`ticks_history timeout for ${symbol}`));
+        }, 12_000);
+
+        ws.onopen = () => {
+          ws.send(
+            JSON.stringify({
+              ticks_history: symbol,
+              adjust_start_time: 1,
+              count: 1000,
+              end: "latest",
+              style: "ticks",
+            })
+          );
+        };
+
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              error?: { message?: string };
+              pip_size?: number;
+              history?: { prices?: number[]; times?: number[] };
+            };
+            if (msg.error) {
+              clearTimeout(timer);
+              ws.close();
+              reject(new Error(msg.error.message || "Deriv ticks_history error"));
+              return;
+            }
+            if (msg.history?.prices && msg.history?.times) {
+              clearTimeout(timer);
+              ws.close();
+              const pipSize =
+                msg.pip_size ??
+                OVER_UNDER_MARKET_MAP[symbol]?.defaultPipSize ??
+                2;
+              const prices = msg.history.prices;
+              const times = msg.history.times;
+              const len = Math.min(prices.length, times.length);
+              const digits: number[] = [];
+              const epochs: number[] = [];
+              let lastPrice = 0;
+              for (let i = 0; i < len; i++) {
+                const quote = prices[i];
+                const epoch = times[i];
+                if (!Number.isFinite(quote) || !Number.isFinite(epoch)) continue;
+                lastPrice = quote;
+                digits.push(extractLastDigit(quote, pipSize));
+                epochs.push(epoch);
+              }
+              resolve({
+                digits: digits.slice(-1000),
+                epochs: epochs.slice(-1000),
+                pipSize,
+                lastPrice,
+              });
+            }
+          } catch (err) {
+            clearTimeout(timer);
+            ws.close();
+            reject(err instanceof Error ? err : new Error("Invalid Deriv history"));
+          }
+        };
+
+        ws.onerror = () => {
+          clearTimeout(timer);
+          try {
+            ws.close();
+          } catch {
+            // ignore
+          }
+          reject(new Error(`WebSocket failed for ${symbol}`));
+        };
+      });
+    } catch (err) {
+      lastErr = err instanceof Error ? err : new Error(String(err));
+    }
+  }
+  throw lastErr ?? new Error(`Failed to fetch 1,000 ticks for ${symbol}`);
 }
 
 interface CycleAuditEntry {
@@ -495,6 +635,51 @@ export default function OverUnderPage() {
   const pendingExitTrackersRef = useRef<
     Map<string, { txId: string; ticksLeft: number; pipSize: number }>
   >(new Map());
+
+  // Inbuilt AI Rules & RTDB State + 1,000-Tick Custom Rule Engine
+  const [savedRules, setSavedRules] = useState<SavedTradingRule[]>([]);
+  const [rtdbLoading, setRtdbLoading] = useState(false);
+  const [rtdbConnected, setRtdbConnected] = useState(false);
+  const [rtdbError, setRtdbError] = useState<string | null>(null);
+
+  // Auto-Trainer & Rule Discovery State (persisted to Firebase RTDB)
+  const [trainingState, setTrainingState] = useState<TrainingModelState | null>(null);
+  const [trainingRuns, setTrainingRuns] = useState<TrainingRunLog[]>([]);
+  const [feedbackItems, setFeedbackItems] = useState<TradeFeedbackRecord[]>([]);
+  const [latestDiscoveries, setLatestDiscoveries] = useState<DiscoveredRuleCandidate[]>([]);
+  const [trainingRunning, setTrainingRunning] = useState(false);
+  const [trainingProgress, setTrainingProgress] = useState<string | null>(null);
+  const [autoTrainEnabled, setAutoTrainEnabled] = useState(false);
+  const [autoTrainIntervalMin, setAutoTrainIntervalMin] = useState(30);
+  const [autoTrainSaveDiscovered, setAutoTrainSaveDiscovered] = useState(true);
+  const [autoTrainMarketScope, setAutoTrainMarketScope] = useState<string>("ALL");
+  const [autoTrainTickCount, setAutoTrainTickCount] = useState(2000);
+  const [autoTrainDurationTicks, setAutoTrainDurationTicks] = useState(1);
+
+  const trainingRunningRef = useRef(false);
+  const savedRulesRef = useRef<SavedTradingRule[]>([]);
+  const trainingStateRef = useRef<TrainingModelState | null>(null);
+  const feedbackItemsRef = useRef<TradeFeedbackRecord[]>([]);
+  const syncedFeedbackIdsRef = useRef<Set<string>>(new Set());
+  const [customRuleEvals, setCustomRuleEvals] = useState<
+    Record<string, RuleEvaluationResult>
+  >({});
+  const [customBufferCounts, setCustomBufferCounts] = useState<
+    Record<string, number>
+  >({});
+  const [customWsConnected, setCustomWsConnected] = useState(false);
+  const [customAutoExecute, setCustomAutoExecute] = useState(false);
+  const [customRuleDurationTicks, setCustomRuleDurationTicks] = useState(1);
+
+  const customTickBuffersRef = useRef<Map<string, CustomRuleTickBuffer>>(
+    new Map()
+  );
+  const customRuleWsRef = useRef<WebSocket | null>(null);
+  const activeCustomRulesRef = useRef<SavedTradingRule[]>([]);
+  const customAutoExecuteRef = useRef(false);
+  const customRuleDurationRef = useRef(1);
+  const lastCustomRuleTriggerEpochRef = useRef<Map<string, number>>(new Map());
+  const inFlightCustomRuleRef = useRef<Set<string>>(new Set());
 
   const openSymbolsRef = useRef<Set<string>>(new Set());
   const cycleWonSymbolsRef = useRef<Set<string>>(new Set());
@@ -1052,18 +1237,28 @@ export default function OverUnderPage() {
       }
 
       const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const effectiveContractType =
+        meta?.contractType ??
+        (botId === "OVER_0" ? "DIGITOVER" : "DIGITUNDER");
+      const effectiveBarrier =
+        meta?.barrier ?? (botId === "OVER_0" ? 0 : 9);
+      const effectiveDuration = Math.max(1, meta?.durationTicks ?? 5);
       const pipSize =
         meta?.pipSize ??
         digitPipMapRef.current.get(symbol) ??
         OVER_UNDER_MARKET_MAP[symbol]?.defaultPipSize ??
         2;
-      openSymbolsRef.current.add(symbol);
+      if (!meta?.ruleId) {
+        openSymbolsRef.current.add(symbol);
+      } else {
+        inFlightCustomRuleRef.current.add(meta.ruleId);
+      }
 
-      // Register fallback 5-tick exit tracker from live tick stream in case Deriv omits exit_tick
+      // Register fallback N-tick exit tracker from live tick stream in case Deriv omits exit_tick
       if (typeof meta?.triggerSpot === "number" && Number.isFinite(meta.triggerSpot)) {
         pendingExitTrackersRef.current.set(symbol, {
           txId,
-          ticksLeft: 5,
+          ticksLeft: effectiveDuration,
           pipSize,
         });
       }
@@ -1077,6 +1272,12 @@ export default function OverUnderPage() {
             symbol,
             marketName,
             botId,
+            contractType: effectiveContractType,
+            barrier: effectiveBarrier,
+            contractName: meta?.contractName,
+            durationTicks: effectiveDuration,
+            ruleId: meta?.ruleId,
+            ruleText: meta?.ruleText,
             stakeUsd: tradeStake,
             pipSize,
             entrySpot:
@@ -1107,7 +1308,11 @@ export default function OverUnderPage() {
             activeAcc!.accountId
           );
         } catch (err) {
-          openSymbolsRef.current.delete(symbol);
+          if (!meta?.ruleId) {
+            openSymbolsRef.current.delete(symbol);
+          } else {
+            inFlightCustomRuleRef.current.delete(meta.ruleId);
+          }
           if (cycleId !== undefined && cycleId === cycleIdRef.current) {
             cyclePurchasesCountRef.current = Math.max(
               0,
@@ -1149,9 +1354,9 @@ export default function OverUnderPage() {
         token: otpWsUrl ? undefined : tokenToUse,
         appId: settings.derivAppId,
         symbol,
-        contractType: botId === "OVER_0" ? "DIGITOVER" : "DIGITUNDER",
-        predictionDigit: botId === "OVER_0" ? 0 : 9,
-        durationTicks: 5,
+        contractType: effectiveContractType,
+        predictionDigit: effectiveBarrier,
+        durationTicks: effectiveDuration,
         stakeUsd: tradeStake,
         maxStakeUsd: autoTrade.maxStakeUsd,
         demoOnly: true,
@@ -1204,7 +1409,7 @@ export default function OverUnderPage() {
           const isCurrentCycle =
             cycleId === undefined || cycleId === cycleIdRef.current;
 
-          if (u.status === "OPEN" && isCurrentCycle) {
+          if (u.status === "OPEN" && isCurrentCycle && !meta?.ruleId) {
             setArmedCandidates((prev) =>
               prev.map((c) =>
                 c.symbol === symbol && c.botId === botId && c.state !== "WON_LOCKED"
@@ -1218,8 +1423,12 @@ export default function OverUnderPage() {
               }, 2000);
             }
           } else if (u.status === "WIN") {
-            openSymbolsRef.current.delete(symbol);
-            if (isCurrentCycle) {
+            if (meta?.ruleId) {
+              inFlightCustomRuleRef.current.delete(meta.ruleId);
+            } else {
+              openSymbolsRef.current.delete(symbol);
+            }
+            if (isCurrentCycle && !meta?.ruleId) {
               // Lock the entire market for the rest of this 5-minute cycle
               cycleWonSymbolsRef.current.add(symbol);
               setArmedCandidates((prev) =>
@@ -1243,12 +1452,20 @@ export default function OverUnderPage() {
               );
             }
           } else if (u.status === "LOSS") {
-            openSymbolsRef.current.delete(symbol);
-            // Ban this market for 20 minutes after any loss
-            banMarketOnLoss(symbol, marketName, botId);
+            if (meta?.ruleId) {
+              inFlightCustomRuleRef.current.delete(meta.ruleId);
+            } else {
+              openSymbolsRef.current.delete(symbol);
+              // Ban this market for 20 minutes after any loss
+              banMarketOnLoss(symbol, marketName, botId);
+            }
           } else if (u.status === "ERROR") {
-            openSymbolsRef.current.delete(symbol);
-            if (isCurrentCycle) {
+            if (meta?.ruleId) {
+              inFlightCustomRuleRef.current.delete(meta.ruleId);
+            } else {
+              openSymbolsRef.current.delete(symbol);
+            }
+            if (isCurrentCycle && !meta?.ruleId) {
               if (cycleId !== undefined) {
                 cyclePurchasesCountRef.current = Math.max(
                   0,
@@ -1818,6 +2035,738 @@ export default function OverUnderPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [autoEnabled, run5MinAutoCycle, stopTickWatcher]);
+
+  // --- Inbuilt AI Rule Analyzer + Firebase RTDB + 1,000-Tick Custom Rule Engine ---
+  const activeCustomRules = useMemo(
+    () => savedRules.filter((r) => r.active && r.valid),
+    [savedRules]
+  );
+
+  const activeCustomMarketKey = useMemo(
+    () =>
+      Array.from(new Set(activeCustomRules.map((r) => r.market)))
+        .sort()
+        .join(","),
+    [activeCustomRules]
+  );
+
+  useEffect(() => {
+    activeCustomRulesRef.current = activeCustomRules;
+  }, [activeCustomRules]);
+
+  useEffect(() => {
+    customAutoExecuteRef.current = customAutoExecute;
+  }, [customAutoExecute]);
+
+  useEffect(() => {
+    customRuleDurationRef.current = customRuleDurationTicks;
+  }, [customRuleDurationTicks]);
+
+  const refreshSavedRules = useCallback(async () => {
+    setRtdbLoading(true);
+    setRtdbError(null);
+    try {
+      const res = await loadSavedRulesFromRtdb(settings.firebaseConfig);
+      setRtdbConnected(res.ok);
+      if (res.ok) {
+        setSavedRules(res.rules);
+      } else {
+        setRtdbError(res.error ?? "Failed to load rules from Firebase RTDB.");
+      }
+    } finally {
+      setRtdbLoading(false);
+    }
+  }, [settings.firebaseConfig]);
+
+  // Auto-load saved rules + AI training state from trading-with-lk RTDB on mount / config change
+  useEffect(() => {
+    void refreshSavedRules();
+  }, [refreshSavedRules]);
+
+  useEffect(() => {
+    savedRulesRef.current = savedRules;
+  }, [savedRules]);
+
+  useEffect(() => {
+    trainingStateRef.current = trainingState;
+  }, [trainingState]);
+
+  useEffect(() => {
+    feedbackItemsRef.current = feedbackItems;
+  }, [feedbackItems]);
+
+  // Restore Auto-Train preferences from localStorage on client mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("profithub_ou_autotrain_cfg_v1");
+      if (!raw) return;
+      const cfg = JSON.parse(raw) as {
+        enabled?: boolean;
+        intervalMin?: number;
+        saveDiscovered?: boolean;
+        marketScope?: string;
+        tickCount?: number;
+        durationTicks?: number;
+      };
+      if (typeof cfg.enabled === "boolean") setAutoTrainEnabled(cfg.enabled);
+      if (typeof cfg.intervalMin === "number" && cfg.intervalMin >= 5) {
+        setAutoTrainIntervalMin(cfg.intervalMin);
+      }
+      if (typeof cfg.saveDiscovered === "boolean") {
+        setAutoTrainSaveDiscovered(cfg.saveDiscovered);
+      }
+      if (typeof cfg.marketScope === "string" && cfg.marketScope.length > 0) {
+        setAutoTrainMarketScope(cfg.marketScope);
+      }
+      if (typeof cfg.tickCount === "number" && cfg.tickCount >= 500) {
+        setAutoTrainTickCount(cfg.tickCount);
+      }
+      if (typeof cfg.durationTicks === "number" && cfg.durationTicks >= 1) {
+        setAutoTrainDurationTicks(cfg.durationTicks);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "profithub_ou_autotrain_cfg_v1",
+        JSON.stringify({
+          enabled: autoTrainEnabled,
+          intervalMin: autoTrainIntervalMin,
+          saveDiscovered: autoTrainSaveDiscovered,
+          marketScope: autoTrainMarketScope,
+          tickCount: autoTrainTickCount,
+          durationTicks: autoTrainDurationTicks,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    autoTrainEnabled,
+    autoTrainIntervalMin,
+    autoTrainSaveDiscovered,
+    autoTrainMarketScope,
+    autoTrainTickCount,
+    autoTrainDurationTicks,
+  ]);
+
+  // Load learned AI model state, training runs, and trade feedback from Firebase RTDB
+  useEffect(() => {
+    let active = true;
+    const loadTraining = async () => {
+      const [stateRes, runsRes, fbRes] = await Promise.all([
+        loadTrainingStateFromRtdb(settings.firebaseConfig),
+        loadTrainingRunsFromRtdb(20, settings.firebaseConfig),
+        loadTradeFeedbackFromRtdb(400, settings.firebaseConfig),
+      ]);
+      if (!active) return;
+      if (stateRes.ok && stateRes.state) setTrainingState(stateRes.state);
+      if (runsRes.ok) setTrainingRuns(runsRes.runs);
+      if (fbRes.ok) {
+        setFeedbackItems(fbRes.items);
+        for (const item of fbRes.items) syncedFeedbackIdsRef.current.add(item.id);
+      }
+    };
+    void loadTraining();
+    return () => {
+      active = false;
+    };
+  }, [settings.firebaseConfig]);
+
+  const syncTradeFeedbackToRtdb = useCallback(async (): Promise<TradeFeedbackRecord[]> => {
+    const newRecords: TradeFeedbackRecord[] = [];
+    for (const tx of liveTxsRef.current) {
+      if (tx.status !== "WIN" && tx.status !== "LOSS") continue;
+      const fbId = String(tx.contractId ?? tx.id).replace(/[.#$/[\]]/g, "_");
+      if (syncedFeedbackIdsRef.current.has(fbId)) continue;
+      const contract: OverUnderContractName =
+        tx.botId === "OVER_0" ? "Over0" : "Under9";
+      const customMatch = tx.ruleId
+        ? savedRulesRef.current.find((r) => r.id === tx.ruleId)
+        : undefined;
+      newRecords.push({
+        id: fbId,
+        symbol: tx.symbol,
+        contract: customMatch?.contract ?? contract,
+        contractType: customMatch?.contractType ?? (tx.botId === "OVER_0" ? "DIGITOVER" : "DIGITUNDER"),
+        barrier: customMatch?.barrier ?? (tx.botId === "OVER_0" ? 0 : 9),
+        won: tx.status === "WIN",
+        profit: Number((tx.profit ?? 0).toFixed(2)),
+        timestamp: tx.timestamp ?? Date.now(),
+        pattern: tx.pattern,
+        ...(tx.ruleId ? { ruleId: tx.ruleId } : {}),
+        ...(tx.ruleText ? { ruleText: tx.ruleText } : {}),
+      });
+    }
+
+    if (newRecords.length > 0) {
+      const saveRes = await saveTradeFeedbackBatchToRtdb(
+        newRecords,
+        settings.firebaseConfig
+      );
+      if (saveRes.ok) {
+        for (const rec of newRecords) {
+          syncedFeedbackIdsRef.current.add(rec.id);
+        }
+        const merged = [...newRecords, ...feedbackItemsRef.current].slice(0, 400);
+        setFeedbackItems(merged);
+        return merged;
+      }
+    }
+    return feedbackItemsRef.current;
+  }, [settings.firebaseConfig]);
+
+  // Automatically push newly settled live WIN/LOSS outcomes to Firebase RTDB for continuous learning
+  const settledLiveCount = useMemo(
+    () => liveTxs.filter((t) => t.status === "WIN" || t.status === "LOSS").length,
+    [liveTxs]
+  );
+
+  useEffect(() => {
+    if (settledLiveCount === 0) return;
+    const t = setTimeout(() => {
+      void syncTradeFeedbackToRtdb();
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [settledLiveCount, syncTradeFeedbackToRtdb]);
+
+  const handleSyncFeedbackNow = useCallback(async () => {
+    setTrainingProgress(
+      isSi
+        ? "Live trade outcomes Firebase RTDB වෙත sync කරමින්..."
+        : "Syncing live trade outcomes to Firebase RTDB..."
+    );
+    const items = await syncTradeFeedbackToRtdb();
+    setTrainingProgress(
+      isSi
+        ? `Live trade outcomes ${items.length}ක් Firebase RTDB සමඟ sync විය.`
+        : `Synced ${items.length} trade outcome(s) with Firebase RTDB.`
+    );
+  }, [syncTradeFeedbackToRtdb, isSi]);
+
+  const runAutoTrainAndDiscover = useCallback(async () => {
+    if (trainingRunningRef.current) return;
+    trainingRunningRef.current = true;
+    setTrainingRunning(true);
+    try {
+      setTrainingProgress(
+        isSi
+          ? "Step 1/4: Live trade outcomes Firebase වෙත sync කරමින්..."
+          : "Step 1/4: Syncing live trade outcomes to Firebase RTDB..."
+      );
+      const syncedFeedback = await syncTradeFeedbackToRtdb();
+      const fbRes = await loadTradeFeedbackFromRtdb(400, settings.firebaseConfig);
+      const allFeedback = fbRes.ok && fbRes.items.length > 0 ? fbRes.items : syncedFeedback;
+      if (fbRes.ok) {
+        setFeedbackItems(fbRes.items);
+        for (const item of fbRes.items) syncedFeedbackIdsRef.current.add(item.id);
+      }
+
+      setTrainingProgress(
+        isSi
+          ? "Step 2/4: Saved rules + live outcomes වලින් model weights train කරමින්..."
+          : "Step 2/4: Training Bayesian clause weights from saved rules & live outcomes..."
+      );
+      const rulesSnapshot = savedRulesRef.current;
+      const baseModel = trainModelFromEvidence({
+        currentState: trainingStateRef.current,
+        savedRules: rulesSnapshot,
+        feedback: allFeedback,
+        ticksAnalyzedAdded: 0,
+      });
+
+      const targetMarkets =
+        autoTrainMarketScope === "ALL"
+          ? OVER_UNDER_MARKETS.map((m) => m.symbol)
+          : [autoTrainMarketScope];
+
+      const existingIds = new Set(rulesSnapshot.map((r) => r.id));
+      const allDiscoveries: DiscoveredRuleCandidate[] = [];
+      let totalTicksFetched = 0;
+      let totalCandidatesTested = 0;
+      let marketsScanned = 0;
+
+      const batchSize = 3;
+      for (let i = 0; i < targetMarkets.length; i += batchSize) {
+        const batch = targetMarkets.slice(i, i + batchSize);
+        setTrainingProgress(
+          isSi
+            ? `Step 3/4: Live Deriv ticks fetch & rule mining (${Math.min(i + batch.length, targetMarkets.length)}/${targetMarkets.length})...`
+            : `Step 3/4: Mining live ticks & validating new rules (${Math.min(i + batch.length, targetMarkets.length)}/${targetMarkets.length})...`
+        );
+        await Promise.all(
+          batch.map(async (sym) => {
+            try {
+              const hist = await fetchTicksHistoryForTraining({
+                symbol: sym,
+                count: autoTrainTickCount,
+                appId: settings.derivAppId,
+              });
+              marketsScanned++;
+              totalTicksFetched += hist.digits.length;
+              const mined = discoverRulesFromTicks({
+                symbol: sym,
+                digits: hist.digits,
+                epochs: hist.epochs,
+                durationTicks: autoTrainDurationTicks,
+                modelState: baseModel,
+                existingRuleIds: existingIds,
+                minTrainTrades: autoTrainTickCount >= 2000 ? 14 : 10,
+                minValTrades: autoTrainTickCount >= 2000 ? 7 : 5,
+                maxResultsPerMarket: 2,
+              });
+              totalCandidatesTested += mined.candidatesTested;
+              allDiscoveries.push(...mined.discoveries);
+            } catch {
+              // Skip individual market timeout cleanly
+            }
+          })
+        );
+      }
+
+      // Rank discoveries globally across all scanned markets
+      allDiscoveries.sort((a, b) => {
+        const aScore = a.modelConfidenceScore + (a.estValPnlUsd > 0 ? 12 : 0);
+        const bScore = b.modelConfidenceScore + (b.estValPnlUsd > 0 ? 12 : 0);
+        if (Math.abs(bScore - aScore) > 0.5) return bScore - aScore;
+        return b.estValPnlUsd - a.estValPnlUsd;
+      });
+      const topDiscoveries = allDiscoveries.slice(0, 20);
+      setLatestDiscoveries(topDiscoveries);
+
+      // Update total ticks + optionally enrich insights via Groq
+      setTrainingProgress(
+        isSi
+          ? "Step 4/4: Model state සහ නව rules Firebase RTDB වෙත save කරමින්..."
+          : "Step 4/4: Saving learned model state & new rules to Firebase RTDB..."
+      );
+      let nextModel: TrainingModelState = {
+        ...baseModel,
+        totalTicksAnalyzed: baseModel.totalTicksAnalyzed + totalTicksFetched,
+      };
+      nextModel = await enrichTrainingInsightsWithGroq(
+        nextModel,
+        settings.aiProviders
+      );
+      await saveTrainingStateToRtdb(nextModel, settings.firebaseConfig);
+      setTrainingState(nextModel);
+
+      // Optionally persist top positive-P&L validated rules straight to Firebase /ou_rules
+      let savedCount = 0;
+      if (autoTrainSaveDiscovered && topDiscoveries.length > 0) {
+        const toPersist = topDiscoveries
+          .filter((d) => d.estValPnlUsd > 0 && d.rule.valid)
+          .slice(0, 10)
+          .map((d) => d.rule);
+        if (toPersist.length > 0) {
+          const saveRes = await saveRulesBatchToRtdb(
+            toPersist,
+            settings.firebaseConfig
+          );
+          if (saveRes.ok) {
+            savedCount = saveRes.count;
+            setSavedRules((prev) => {
+              const map = new Map(prev.map((r) => [r.id, r]));
+              for (const r of toPersist) map.set(r.id, r);
+              return Array.from(map.values()).sort((a, b) => {
+                if (a.active !== b.active) return a.active ? -1 : 1;
+                return b.analysis.score - a.analysis.score;
+              });
+            });
+          }
+        }
+      }
+
+      const best = topDiscoveries[0];
+      const runLog: TrainingRunLog = {
+        id: `run_${Date.now()}`,
+        generation: nextModel.generation,
+        timestamp: new Date().toISOString(),
+        marketsScanned,
+        ticksAnalyzed: totalTicksFetched,
+        feedbackTradesUsed: allFeedback.length,
+        candidatesTested: totalCandidatesTested,
+        discoveredCount: topDiscoveries.length,
+        savedCount,
+        durationTicks: autoTrainDurationTicks,
+        topRuleSummary: best
+          ? `${best.rule.market} ${best.rule.contract} (${best.valWinPct.toFixed(1)}%, ${best.estValPnlUsd >= 0 ? "+" : ""}$${best.estValPnlUsd.toFixed(2)})`
+          : "No validated positive-edge rule this cycle",
+      };
+      await saveTrainingRunToRtdb(runLog, settings.firebaseConfig);
+      setTrainingRuns((prev) => [runLog, ...prev].slice(0, 20));
+
+      setTrainingProgress(
+        isSi
+          ? `Gen #${nextModel.generation} අවසන්! ${marketsScanned} mkts · ${totalTicksFetched.toLocaleString()} ticks · නව rules ${topDiscoveries.length}ක් හමුවුණා (${savedCount} saved to Firebase).`
+          : `Gen #${nextModel.generation} complete! ${marketsScanned} mkts · ${totalTicksFetched.toLocaleString()} ticks · ${topDiscoveries.length} new rule(s) found (${savedCount} saved to Firebase RTDB).`
+      );
+    } finally {
+      trainingRunningRef.current = false;
+      setTrainingRunning(false);
+    }
+  }, [
+    isSi,
+    syncTradeFeedbackToRtdb,
+    settings.firebaseConfig,
+    settings.derivAppId,
+    settings.aiProviders,
+    autoTrainMarketScope,
+    autoTrainTickCount,
+    autoTrainDurationTicks,
+    autoTrainSaveDiscovered,
+  ]);
+
+  // Periodic background Auto-Train scheduler when Auto-Train is enabled
+  useEffect(() => {
+    if (!autoTrainEnabled) return;
+    const ms = Math.max(5, autoTrainIntervalMin) * 60_000;
+    const timer = setInterval(() => {
+      if (!trainingRunningRef.current) {
+        void runAutoTrainAndDiscover();
+      }
+    }, ms);
+    return () => clearInterval(timer);
+  }, [autoTrainEnabled, autoTrainIntervalMin, runAutoTrainAndDiscover]);
+
+  const handleSaveRule = useCallback(
+    async (rule: SavedTradingRule): Promise<boolean> => {
+      const res = await saveRuleToRtdb(rule, settings.firebaseConfig);
+      if (res.ok) {
+        setRtdbConnected(true);
+        setRtdbError(null);
+        setSavedRules((prev) => {
+          const without = prev.filter((r) => r.id !== rule.id);
+          return [rule, ...without];
+        });
+      } else {
+        setRtdbError(res.error ?? "Failed to save rule to Firebase RTDB.");
+      }
+      return res.ok;
+    },
+    [settings.firebaseConfig]
+  );
+
+  const handleSaveRulesBatch = useCallback(
+    async (rules: SavedTradingRule[]): Promise<boolean> => {
+      const res = await saveRulesBatchToRtdb(rules, settings.firebaseConfig);
+      if (res.ok) {
+        setRtdbConnected(true);
+        setRtdbError(null);
+        setSavedRules((prev) => {
+          const map = new Map(prev.map((r) => [r.id, r]));
+          for (const rule of rules) {
+            map.set(rule.id, rule);
+          }
+          return Array.from(map.values()).sort((a, b) => {
+            if (a.active !== b.active) return a.active ? -1 : 1;
+            return b.analysis.score - a.analysis.score;
+          });
+        });
+      } else {
+        setRtdbError(res.error ?? "Failed to save rules batch to RTDB.");
+      }
+      return res.ok;
+    },
+    [settings.firebaseConfig]
+  );
+
+  const handleToggleRuleActive = useCallback(
+    async (ruleId: string, active: boolean) => {
+      const res = await toggleRuleActiveInRtdb(
+        ruleId,
+        active,
+        settings.firebaseConfig
+      );
+      if (res.ok) {
+        setSavedRules((prev) =>
+          prev.map((r) =>
+            r.id === ruleId
+              ? { ...r, active, updatedAt: new Date().toISOString() }
+              : r
+          )
+        );
+      } else {
+        setRtdbError(res.error ?? "Failed to toggle rule active state.");
+      }
+    },
+    [settings.firebaseConfig]
+  );
+
+  const handleDeleteRule = useCallback(
+    async (ruleId: string) => {
+      const res = await deleteRuleFromRtdb(ruleId, settings.firebaseConfig);
+      if (res.ok) {
+        setSavedRules((prev) => prev.filter((r) => r.id !== ruleId));
+      } else {
+        setRtdbError(res.error ?? "Failed to delete rule from RTDB.");
+      }
+    },
+    [settings.firebaseConfig]
+  );
+
+  const evaluateAndMaybeExecuteCustomRules = useCallback(
+    (symbol: string, latestEpoch: number, latestQuote: number, pipSize: number) => {
+      const buf = customTickBuffersRef.current.get(symbol);
+      if (!buf) return;
+      const rulesForMarket = activeCustomRulesRef.current.filter(
+        (r) => r.market === symbol
+      );
+      if (rulesForMarket.length === 0) return;
+
+      const nextEvals: Record<string, RuleEvaluationResult> = {};
+      for (const rule of rulesForMarket) {
+        const res = evaluateRuleOnTicks(rule, buf.digits, buf.epochs);
+        nextEvals[rule.id] = res;
+
+        if (
+          res.matched &&
+          customAutoExecuteRef.current &&
+          !inFlightCustomRuleRef.current.has(rule.id) &&
+          lastCustomRuleTriggerEpochRef.current.get(rule.id) !== latestEpoch
+        ) {
+          lastCustomRuleTriggerEpochRef.current.set(rule.id, latestEpoch);
+          const botIdFallback: OverUnderBotId =
+            rule.contractType === "DIGITOVER" ? "OVER_0" : "UNDER_9";
+          const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
+          void executeTrackedTrade(
+            rule.market,
+            OVER_UNDER_MARKET_MAP[rule.market]?.name ?? rule.market,
+            botIdFallback,
+            safeStake,
+            undefined,
+            {
+              pattern: "CUSTOM_RULE",
+              contractType: rule.contractType,
+              barrier: rule.barrier,
+              durationTicks: customRuleDurationRef.current,
+              contractName: rule.contract,
+              ruleId: rule.id,
+              ruleText: rule.ruleText,
+              pipSize,
+              triggerSpot: latestQuote,
+              reason: `AI Rule Matched (${rule.contract}): ${rule.ruleText}`,
+            }
+          );
+        }
+      }
+      setCustomRuleEvals((prev) => ({ ...prev, ...nextEvals }));
+    },
+    [executeTrackedTrade]
+  );
+
+  // Dedicated 1,000-tick rolling digit + epoch buffer & single multiplexed WS for active custom rules
+  useEffect(() => {
+    if (customRuleWsRef.current) {
+      try {
+        customRuleWsRef.current.onclose = null;
+        customRuleWsRef.current.onerror = null;
+        customRuleWsRef.current.onmessage = null;
+        customRuleWsRef.current.close();
+      } catch {
+        // ignore
+      }
+      customRuleWsRef.current = null;
+    }
+    setCustomWsConnected(false);
+
+    if (!activeCustomMarketKey) {
+      setCustomRuleEvals({});
+      return;
+    }
+
+    const activeMarkets = activeCustomMarketKey.split(",").filter(Boolean);
+    let cancelled = false;
+
+    const initAndSubscribe = async () => {
+      // 1. Batched 1,000-tick backfill for all active-rule markets (5 markets per batch)
+      const batchSize = 5;
+      for (let i = 0; i < activeMarkets.length; i += batchSize) {
+        if (cancelled) return;
+        const batch = activeMarkets.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(async (sym) => {
+            const existing = customTickBuffersRef.current.get(sym);
+            if (!existing || existing.digits.length < 1000) {
+              try {
+                const filled = await fetch1000TicksForCustomRuleMarket(
+                  sym,
+                  settings.derivAppId
+                );
+                if (cancelled) return;
+                customTickBuffersRef.current.set(sym, filled);
+                setCustomBufferCounts((prev) => ({
+                  ...prev,
+                  [sym]: filled.digits.length,
+                }));
+                const lastEp = filled.epochs[filled.epochs.length - 1] ?? 0;
+                evaluateAndMaybeExecuteCustomRules(
+                  sym,
+                  lastEp,
+                  filled.lastPrice,
+                  filled.pipSize
+                );
+              } catch {
+                // fallback to live tick accumulation if history request fails
+              }
+            } else {
+              const lastEp = existing.epochs[existing.epochs.length - 1] ?? 0;
+              setCustomBufferCounts((prev) => ({
+                ...prev,
+                [sym]: existing.digits.length,
+              }));
+              evaluateAndMaybeExecuteCustomRules(
+                sym,
+                lastEp,
+                existing.lastPrice,
+                existing.pipSize
+              );
+            }
+          })
+        );
+      }
+
+      if (cancelled) return;
+
+      // 2. Single multiplexed public WS subscription for all active-rule markets
+      const endpoints = [
+        "wss://api.derivws.com/trading/v1/options/ws/public",
+        `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(
+          settings.derivAppId || "1089"
+        )}`,
+      ];
+
+      const connectMultiplexed = (idx: number) => {
+        if (cancelled) return;
+        const ws = new WebSocket(endpoints[idx]);
+        let opened = false;
+        customRuleWsRef.current = ws;
+
+        ws.onopen = () => {
+          opened = true;
+          if (cancelled) {
+            ws.close();
+            return;
+          }
+          setCustomWsConnected(true);
+          for (const sym of activeMarkets) {
+            try {
+              ws.send(JSON.stringify({ ticks: sym, subscribe: 1 }));
+            } catch {
+              // ignore send error
+            }
+          }
+        };
+
+        ws.onmessage = (ev) => {
+          if (cancelled) return;
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              msg_type?: string;
+              tick?: {
+                symbol?: string;
+                quote?: number;
+                epoch?: number;
+                pip_size?: number;
+              };
+            };
+            if (msg.msg_type !== "tick" || !msg.tick?.symbol) return;
+            if (typeof msg.tick.quote !== "number") return;
+
+            const sym = msg.tick.symbol;
+            const pipSize =
+              msg.tick.pip_size ??
+              customTickBuffersRef.current.get(sym)?.pipSize ??
+              OVER_UNDER_MARKET_MAP[sym]?.defaultPipSize ??
+              2;
+            const digit = extractLastDigit(msg.tick.quote, pipSize);
+            const epoch =
+              typeof msg.tick.epoch === "number"
+                ? msg.tick.epoch
+                : Math.floor(Date.now() / 1000);
+
+            let buf = customTickBuffersRef.current.get(sym);
+            if (!buf) {
+              buf = {
+                digits: [],
+                epochs: [],
+                pipSize,
+                lastPrice: msg.tick.quote,
+              };
+              customTickBuffersRef.current.set(sym, buf);
+            }
+            buf.digits.push(digit);
+            buf.epochs.push(epoch);
+            buf.pipSize = pipSize;
+            buf.lastPrice = msg.tick.quote;
+            if (buf.digits.length > 1000) {
+              buf.digits.shift();
+              buf.epochs.shift();
+            }
+
+            setCustomBufferCounts((prev) =>
+              prev[sym] === buf!.digits.length
+                ? prev
+                : { ...prev, [sym]: buf!.digits.length }
+            );
+
+            evaluateAndMaybeExecuteCustomRules(
+              sym,
+              epoch,
+              msg.tick.quote,
+              pipSize
+            );
+          } catch {
+            // ignore non-tick frame parse errors
+          }
+        };
+
+        ws.onerror = () => {
+          setCustomWsConnected(false);
+          if (!opened && idx + 1 < endpoints.length) {
+            try {
+              ws.close();
+            } catch {
+              // ignore
+            }
+            connectMultiplexed(idx + 1);
+          }
+        };
+
+        ws.onclose = () => {
+          setCustomWsConnected(false);
+        };
+      };
+
+      connectMultiplexed(0);
+    };
+
+    void initAndSubscribe();
+
+    return () => {
+      cancelled = true;
+      if (customRuleWsRef.current) {
+        try {
+          customRuleWsRef.current.onclose = null;
+          customRuleWsRef.current.onerror = null;
+          customRuleWsRef.current.onmessage = null;
+          customRuleWsRef.current.close();
+        } catch {
+          // ignore
+        }
+        customRuleWsRef.current = null;
+      }
+      setCustomWsConnected(false);
+    };
+  }, [
+    activeCustomMarketKey,
+    settings.derivAppId,
+    evaluateAndMaybeExecuteCustomRules,
+  ]);
 
   const rankedLast10m = useMemo(() => {
     const mapped = last10mEntries.map((e) => {
@@ -2590,12 +3539,14 @@ export default function OverUnderPage() {
                               </span>
                               <span
                                 className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  tx.contractType === "DIGITOVER" ||
                                   tx.botId === "OVER_0"
                                     ? "bg-cyan-500/15 text-cyan-300"
                                     : "bg-indigo-500/15 text-indigo-300"
                                 }`}
                               >
-                                {tx.botId === "OVER_0" ? "OVR 0" : "UND 9"}
+                                {tx.contractName ??
+                                  (tx.botId === "OVER_0" ? "OVR 0" : "UND 9")}
                               </span>
                               <span className="text-slate-400">
                                 ${tx.stakeUsd.toFixed(2)}
@@ -2680,6 +3631,234 @@ export default function OverUnderPage() {
               </div>
             )}
           </div>
+
+          {/* Inbuilt AI Rule Analyzer & Firebase Saved Rules */}
+          <AiRuleAnalyzerPanel
+            savedRules={savedRules}
+            rtdbLoading={rtdbLoading}
+            rtdbConnected={rtdbConnected}
+            rtdbError={rtdbError}
+            aiProviders={settings.aiProviders}
+            isSi={isSi}
+            onSaveRule={handleSaveRule}
+            onSaveRulesBatch={handleSaveRulesBatch}
+            onToggleRuleActive={handleToggleRuleActive}
+            onDeleteRule={handleDeleteRule}
+            onRefreshRules={refreshSavedRules}
+            trainingState={trainingState}
+            trainingRuns={trainingRuns}
+            trainingRunning={trainingRunning}
+            trainingProgress={trainingProgress}
+            autoTrainEnabled={autoTrainEnabled}
+            autoTrainIntervalMin={autoTrainIntervalMin}
+            autoTrainSaveDiscovered={autoTrainSaveDiscovered}
+            autoTrainMarketScope={autoTrainMarketScope}
+            autoTrainTickCount={autoTrainTickCount}
+            autoTrainDurationTicks={autoTrainDurationTicks}
+            feedbackCount={feedbackItems.length}
+            latestDiscoveries={latestDiscoveries}
+            onToggleAutoTrain={(enabled) => {
+              setAutoTrainEnabled(enabled);
+              if (enabled && !trainingRunningRef.current) {
+                void runAutoTrainAndDiscover();
+              }
+            }}
+            onChangeAutoTrainIntervalMin={setAutoTrainIntervalMin}
+            onToggleAutoTrainSaveDiscovered={setAutoTrainSaveDiscovered}
+            onChangeAutoTrainMarketScope={setAutoTrainMarketScope}
+            onChangeAutoTrainTickCount={setAutoTrainTickCount}
+            onChangeAutoTrainDurationTicks={setAutoTrainDurationTicks}
+            onRunTrainNow={runAutoTrainAndDiscover}
+            onSyncFeedbackNow={handleSyncFeedbackNow}
+          />
+
+          {/* Active Custom Rules Live 1,000-Tick Evaluator */}
+          {activeCustomRules.length > 0 && (
+            <div className="rounded-xl border border-emerald-500/30 bg-[#0b101b] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-emerald-400" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                        Active Custom Rules Live Monitor ({activeCustomRules.length})
+                      </h2>
+                      <span
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+                          customWsConnected
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                            : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                        }`}
+                      >
+                        {customWsConnected ? "WS LIVE" : "CONNECTING..."}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      {isSi
+                        ? "Active rules සඳහා 1,000-tick rolling digit + epoch buffer මත සජීවීව ඇගයීම සිදු වේ."
+                        : "Evaluating every active rule across a dedicated 1,000-tick rolling buffer per market (UTC clock normalized)."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                    <span className="text-slate-500">Ticks</span>
+                    <select
+                      value={customRuleDurationTicks}
+                      onChange={(e) =>
+                        setCustomRuleDurationTicks(Number(e.target.value))
+                      }
+                      className="bg-transparent font-semibold text-white focus:outline-none"
+                    >
+                      <option className="bg-[#0b101b]" value={1}>1t</option>
+                      <option className="bg-[#0b101b]" value={2}>2t</option>
+                      <option className="bg-[#0b101b]" value={3}>3t</option>
+                      <option className="bg-[#0b101b]" value={5}>5t</option>
+                    </select>
+                  </label>
+
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={customAutoExecute}
+                      onChange={(e) => setCustomAutoExecute(e.target.checked)}
+                      className="rounded border-slate-600 bg-[#0b101b] text-emerald-500"
+                    />
+                    <span>
+                      Auto-Execute on Match (Demo ${stakeUsd.toFixed(2)})
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {activeCustomRules.map((rule) => {
+                  const ev = customRuleEvals[rule.id];
+                  const bufTicks =
+                    ev?.bufferedTicks ?? customBufferCounts[rule.market] ?? 0;
+                  const warmedUp = ev?.warmedUp ?? bufTicks >= rule.requiredTicks;
+                  const matched = ev?.matched ?? false;
+
+                  return (
+                    <div
+                      key={rule.id}
+                      className={`rounded-xl border p-3 space-y-2 transition ${
+                        matched
+                          ? "border-emerald-500/50 bg-emerald-950/20"
+                          : "border-white/[0.08] bg-[#070a12]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs font-bold text-white">
+                            {rule.market}
+                          </span>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                              rule.contractType === "DIGITOVER"
+                                ? "border-cyan-500/35 bg-cyan-500/10 text-cyan-300"
+                                : "border-indigo-500/35 bg-indigo-500/10 text-indigo-300"
+                            }`}
+                          >
+                            {rule.contract} ({customRuleDurationTicks}t)
+                          </span>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                              matched
+                                ? "border-emerald-500/45 bg-emerald-500/20 text-emerald-300 animate-pulse"
+                                : !warmedUp
+                                  ? "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                                  : "border-white/[0.08] bg-[#0b101b] text-slate-400"
+                            }`}
+                          >
+                            {matched
+                              ? "MATCHED"
+                              : !warmedUp
+                                ? `WARMING UP (${bufTicks}/${rule.requiredTicks})`
+                                : `WAITING (${bufTicks}t)`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const buf = customTickBuffersRef.current.get(
+                                rule.market
+                              );
+                              const botFallback: OverUnderBotId =
+                                rule.contractType === "DIGITOVER"
+                                  ? "OVER_0"
+                                  : "UNDER_9";
+                              void executeTrackedTrade(
+                                rule.market,
+                                OVER_UNDER_MARKET_MAP[rule.market]?.name ??
+                                  rule.market,
+                                botFallback,
+                                Math.max(0.35, Number(stakeUsd) || 0.35),
+                                undefined,
+                                {
+                                  pattern: "CUSTOM_RULE",
+                                  contractType: rule.contractType,
+                                  barrier: rule.barrier,
+                                  durationTicks: customRuleDurationTicks,
+                                  contractName: rule.contract,
+                                  ruleId: rule.id,
+                                  ruleText: rule.ruleText,
+                                  pipSize: buf?.pipSize,
+                                  triggerSpot: buf?.lastPrice,
+                                  reason: `Manual Execute (${rule.contract}): ${rule.ruleText}`,
+                                }
+                              );
+                            }}
+                            className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+                          >
+                            Execute
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleToggleRuleActive(rule.id, false)
+                            }
+                            className="rounded border border-white/[0.1] bg-[#0b101b] px-2 py-0.5 text-[10px] text-slate-400 hover:text-white"
+                          >
+                            Deactivate
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="font-mono text-[10px] text-cyan-200/90">
+                        {rule.ruleText}
+                      </div>
+
+                      {ev && ev.clauseResults.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {ev.clauseResults.map((cl, idx) => (
+                            <span
+                              key={`${cl.raw}-${idx}`}
+                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+                                cl.satisfied
+                                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                                  : "border-white/[0.06] bg-[#0b101b] text-slate-400"
+                              }`}
+                            >
+                              {cl.satisfied ? (
+                                <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
+                              ) : (
+                                <XCircle className="h-2.5 w-2.5 shrink-0 text-slate-600" />
+                              )}
+                              <span>{cl.actualDetail}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Last 10 Minutes Most-Wins Market Card */}
           <div className="rounded-xl border border-emerald-500/25 bg-[#0b101b] p-4 space-y-3">

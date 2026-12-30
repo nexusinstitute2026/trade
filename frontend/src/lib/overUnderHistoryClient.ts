@@ -128,6 +128,29 @@ async function fetchTicksHistory(
 }
 
 /**
+ * Fetch up to `count` (max 5,000) recent ticks as compact digits/epochs arrays
+ * for the inbuilt AI auto-training & walk-forward rule discovery engine.
+ */
+export async function fetchTicksHistoryForTraining(params: {
+  symbol: string;
+  count?: number;
+  appId?: string;
+}): Promise<{ digits: number[]; epochs: number[]; pipSize: number }> {
+  const { symbol, count = 2000, appId = "1089" } = params;
+  const result = await fetchTicksHistory(symbol, count, appId);
+  const len = Math.min(result.prices.length, result.times.length);
+  const digits: number[] = [];
+  const epochs: number[] = [];
+  for (let i = 0; i < len; i++) {
+    const p = result.prices[i];
+    if (!Number.isFinite(p)) continue;
+    digits.push(extractLastDigit(p, result.pipSize));
+    epochs.push(result.times[i]);
+  }
+  return { digits, epochs, pipSize: result.pipSize };
+}
+
+/**
  * Fetch up to `count` recent ticks from Deriv WebSocket and run exact
  * `over 0.xml` and `under 9 .xml` historical trigger backtests.
  */

@@ -13,7 +13,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import type { OverUnderBotId } from "@profithub/shared";
+import type { OverUnderBotId, OverUnderContractName } from "@profithub/shared";
 
 export interface OverUnderTxReportItem {
   id: string;
@@ -22,6 +22,12 @@ export interface OverUnderTxReportItem {
   symbol: string;
   marketName: string;
   botId: OverUnderBotId;
+  contractType?: "DIGITOVER" | "DIGITUNDER";
+  barrier?: number;
+  contractName?: OverUnderContractName;
+  durationTicks?: number;
+  ruleId?: string;
+  ruleText?: string;
   stakeUsd: number;
   contractId?: number;
   buyPrice?: number;
@@ -32,7 +38,7 @@ export interface OverUnderTxReportItem {
   entryDigit?: number;
   exitDigit?: number;
   pipSize?: number;
-  pattern?: "AAB" | "BAA" | "MANUAL" | "DIRECT";
+  pattern?: "AAB" | "BAA" | "MANUAL" | "DIRECT" | "CUSTOM_RULE";
   triple?: string;
   barrierPct30AtEntry?: number;
   wins10mAtEntry?: number;
@@ -87,7 +93,7 @@ export function OverUnderReportModal({
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | "WIN" | "LOSS" | "OPEN" | "ERROR"
   >("ALL");
-  const [botFilter, setBotFilter] = useState<"ALL" | OverUnderBotId>("ALL");
+  const [botFilter, setBotFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [marketSort, setMarketSort] = useState<"WINS" | "LOSSES" | "PNL">("WINS");
   const [copied, setCopied] = useState(false);
@@ -223,10 +229,16 @@ export function OverUnderReportModal({
   const byBot = useMemo(() => {
     const map = new Map<string, GroupStats>();
     for (const r of settled) {
-      const key = r.botId;
+      const key = r.contractName ?? r.botId;
+      const defaultLabel =
+        r.contractName
+          ? `${r.contractName} (${r.contractType ?? (r.contractName.startsWith("Over") ? "DIGITOVER" : "DIGITUNDER")})`
+          : key === "OVER_0"
+            ? "OVER 0 (DIGITOVER)"
+            : "UNDER 9 (DIGITUNDER)";
       const cur = map.get(key) ?? {
         key,
-        label: key === "OVER_0" ? "OVER 0 (DIGITOVER)" : "UNDER 9 (DIGITUNDER)",
+        label: defaultLabel,
         trades: 0,
         wins: 0,
         losses: 0,
@@ -259,11 +271,13 @@ export function OverUnderReportModal({
             ? "AAB (e.g. 221 / 889)"
             : key === "BAA"
               ? "BAA (e.g. 122 / 988)"
-              : key === "DIRECT"
-                ? "Direct (No XML Wait)"
-                : key === "MANUAL"
-                  ? "Manual Trade"
-                  : "Unknown / Legacy",
+              : key === "CUSTOM_RULE"
+                ? "Custom AI Rule"
+                : key === "DIRECT"
+                  ? "Direct (No XML Wait)"
+                  : key === "MANUAL"
+                    ? "Manual Trade"
+                    : "Unknown / Legacy",
         trades: 0,
         wins: 0,
         losses: 0,
@@ -295,11 +309,16 @@ export function OverUnderReportModal({
       } else if (statusFilter !== "ALL" && r.status !== statusFilter) {
         return false;
       }
-      if (botFilter !== "ALL" && r.botId !== botFilter) return false;
+      if (botFilter !== "ALL") {
+        const itemContractKey = r.contractName ?? r.botId;
+        if (itemContractKey !== botFilter && r.botId !== botFilter) return false;
+      }
       if (
         q &&
         !r.symbol.toLowerCase().includes(q) &&
         !r.marketName.toLowerCase().includes(q) &&
+        !(r.contractName ?? "").toLowerCase().includes(q) &&
+        !(r.ruleText ?? "").toLowerCase().includes(q) &&
         !(r.reason ?? "").toLowerCase().includes(q) &&
         !(r.triple ?? "").includes(q) &&
         !String(r.contractId ?? "").includes(q)
@@ -317,7 +336,12 @@ export function OverUnderReportModal({
       "Time",
       "Symbol",
       "Market",
-      "Bot",
+      "Bot / Contract",
+      "Contract Type",
+      "Barrier",
+      "Duration Ticks",
+      "Rule ID",
+      "Rule Text",
       "Status",
       "Contract ID",
       "Pattern",
@@ -341,7 +365,12 @@ export function OverUnderReportModal({
           r.time,
           r.symbol,
           r.marketName,
-          r.botId,
+          r.contractName ?? r.botId,
+          r.contractType ?? (r.botId === "OVER_0" ? "DIGITOVER" : "DIGITUNDER"),
+          r.barrier ?? (r.botId === "OVER_0" ? 0 : 9),
+          r.durationTicks ?? 5,
+          r.ruleId ?? "",
+          r.ruleText ?? "",
           r.status,
           r.contractId ?? "",
           r.pattern ?? "",
@@ -736,42 +765,51 @@ export function OverUnderReportModal({
             <div className="lg:col-span-5 space-y-3">
               <div className="rounded-xl border border-white/[0.07] bg-[#0b101b] p-3">
                 <div className="mb-2 text-[11px] font-semibold text-slate-200">
-                  {isSi ? "Bot අනුව (Over 0 vs Under 9)" : "By Bot"}
+                  {isSi ? "Bot / Contract අනුව" : "By Bot / Contract"}
                 </div>
                 {byBot.length === 0 ? (
                   <div className="py-2 text-[11px] text-slate-500">—</div>
                 ) : (
                   <div className="space-y-1.5">
-                    {byBot.map((b) => (
-                      <div
-                        key={b.key}
-                        className="flex items-center justify-between rounded-lg bg-[#070a12] px-2.5 py-1.5 text-[11px] font-mono tabular-nums"
-                      >
-                        <span
-                          className={`font-semibold ${
-                            b.key === "OVER_0"
-                              ? "text-cyan-300"
-                              : "text-indigo-300"
-                          }`}
+                    {byBot.map((b) => {
+                      const isOver =
+                        b.key === "OVER_0" || b.key.startsWith("Over");
+                      const displayTag =
+                        b.key === "OVER_0"
+                          ? "OVER 0"
+                          : b.key === "UNDER_9"
+                            ? "UNDER 9"
+                            : b.key;
+                      return (
+                        <div
+                          key={b.key}
+                          className="flex items-center justify-between rounded-lg bg-[#070a12] px-2.5 py-1.5 text-[11px] font-mono tabular-nums"
                         >
-                          {b.key === "OVER_0" ? "OVER 0" : "UNDER 9"}
-                        </span>
-                        <span>
-                          <span className="text-emerald-400">{b.wins}W</span>{" "}
-                          <span className="text-rose-400">{b.losses}L</span> ·{" "}
-                          {b.winRatePct.toFixed(0)}%
-                        </span>
-                        <span
-                          className={`font-bold ${
-                            b.netProfit >= 0
-                              ? "text-emerald-400"
-                              : "text-rose-400"
-                          }`}
-                        >
-                          {b.netProfit >= 0 ? "+" : ""}${b.netProfit.toFixed(2)}
-                        </span>
-                      </div>
-                    ))}
+                          <span
+                            className={`font-semibold ${
+                              isOver ? "text-cyan-300" : "text-indigo-300"
+                            }`}
+                          >
+                            {displayTag}
+                          </span>
+                          <span>
+                            <span className="text-emerald-400">{b.wins}W</span>{" "}
+                            <span className="text-rose-400">{b.losses}L</span> ·{" "}
+                            {b.winRatePct.toFixed(0)}%
+                          </span>
+                          <span
+                            className={`font-bold ${
+                              b.netProfit >= 0
+                                ? "text-emerald-400"
+                                : "text-rose-400"
+                            }`}
+                          >
+                            {b.netProfit >= 0 ? "+" : ""}$
+                            {b.netProfit.toFixed(2)}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -836,14 +874,20 @@ export function OverUnderReportModal({
                 ))}
                 <select
                   value={botFilter}
-                  onChange={(e) =>
-                    setBotFilter(e.target.value as "ALL" | OverUnderBotId)
-                  }
+                  onChange={(e) => setBotFilter(e.target.value)}
                   className="rounded-md border border-white/[0.08] bg-[#070a12] px-2 py-1 text-[10px] text-slate-200 focus:outline-none"
                 >
-                  <option value="ALL">All Bots</option>
+                  <option value="ALL">All Bots / Contracts</option>
                   <option value="OVER_0">OVER 0</option>
                   <option value="UNDER_9">UNDER 9</option>
+                  <option value="Over0">Over0</option>
+                  <option value="Over1">Over1</option>
+                  <option value="Over2">Over2</option>
+                  <option value="Over3">Over3</option>
+                  <option value="Under6">Under6</option>
+                  <option value="Under7">Under7</option>
+                  <option value="Under8">Under8</option>
+                  <option value="Under9">Under9</option>
                 </select>
               </div>
 
@@ -894,19 +938,26 @@ export function OverUnderReportModal({
                           </div>
                           <span
                             className={`inline-block rounded px-1 py-0.2 text-[9px] font-semibold ${
+                              r.contractType === "DIGITOVER" ||
                               r.botId === "OVER_0"
                                 ? "bg-cyan-500/15 text-cyan-300"
                                 : "bg-indigo-500/15 text-indigo-300"
                             }`}
                           >
-                            {r.botId === "OVER_0" ? "OVR 0" : "UND 9"}
+                            {r.contractName
+                              ? `${r.contractName} (${r.durationTicks ?? 1}t)`
+                              : r.botId === "OVER_0"
+                                ? "OVR 0"
+                                : "UND 9"}
                           </span>
                         </td>
                         <td className="py-2 px-2 max-w-[240px]">
                           <div className="font-mono text-[10px] font-semibold text-amber-300">
                             {r.pattern && r.triple
                               ? `${r.pattern} = ${r.triple}`
-                              : r.pattern ?? "—"}
+                              : r.ruleText
+                                ? r.ruleText
+                                : r.pattern ?? "—"}
                           </div>
                           <div className="truncate text-[10px] text-slate-400">
                             {r.reason ?? r.error ?? "—"}

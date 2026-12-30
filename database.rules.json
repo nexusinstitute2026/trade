@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "ou_rules": {
+      ".read": true,
+      ".write": true,
+      "$ruleId": {
+        ".validate": "newData.hasChildren(['id', 'market', 'contract', 'contractType', 'barrier', 'ruleText', 'active', 'source']) && newData.child('id').isString() && newData.child('market').isString() && newData.child('contract').isString() && (newData.child('contractType').val() == 'DIGITOVER' || newData.child('contractType').val() == 'DIGITUNDER') && newData.child('barrier').isNumber() && newData.child('barrier').val() >= 0 && newData.child('barrier').val() <= 9 && (newData.child('barrier').val() % 1 == 0) && newData.child('ruleText').isString() && newData.child('ruleText').val().length > 0 && newData.child('active').isBoolean() && newData.child('source').isString()"
+      }
+    },
+    "ou_training_state": {
+      ".read": true,
+      ".write": true,
+      ".validate": "newData.hasChildren(['version', 'generation', 'updatedAt']) && newData.child('version').isNumber() && newData.child('generation').isNumber() && newData.child('updatedAt').isString()"
+    },
+    "ou_training_runs": {
+      ".read": true,
+      ".write": true,
+      "$runId": {
+        ".validate": "newData.hasChildren(['id', 'generation', 'timestamp', 'marketsScanned', 'ticksAnalyzed', 'discoveredCount']) && newData.child('id').isString() && newData.child('generation').isNumber() && newData.child('timestamp').isString() && newData.child('marketsScanned').isNumber() && newData.child('ticksAnalyzed').isNumber() && newData.child('discoveredCount').isNumber()"
+      }
+    },
+    "ou_trade_feedback": {
+      ".read": true,
+      ".write": true,
+      "$feedbackId": {
+        ".validate": "newData.hasChildren(['id', 'symbol', 'contract', 'contractType', 'barrier', 'won', 'profit', 'timestamp']) && newData.child('id').isString() && newData.child('symbol').isString() && newData.child('contract').isString() && (newData.child('contractType').val() == 'DIGITOVER' || newData.child('contractType').val() == 'DIGITUNDER') && newData.child('barrier').isNumber() && newData.child('won').isBoolean() && newData.child('profit').isNumber() && newData.child('timestamp').isNumber()"
+      }
+    }
+  }
+}

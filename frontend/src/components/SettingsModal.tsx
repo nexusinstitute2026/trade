@@ -134,7 +134,14 @@ export function SettingsModal({
   };
 
   const updateFirebaseField = (
-    field: "apiKey" | "authDomain" | "projectId" | "appId",
+    field:
+      | "apiKey"
+      | "authDomain"
+      | "databaseURL"
+      | "projectId"
+      | "storageBucket"
+      | "messagingSenderId"
+      | "appId",
     value: string
   ) => {
     setDraft((prev) => ({
@@ -142,7 +149,10 @@ export function SettingsModal({
       firebaseConfig: {
         apiKey: prev.firebaseConfig?.apiKey ?? "",
         authDomain: prev.firebaseConfig?.authDomain ?? "",
+        databaseURL: prev.firebaseConfig?.databaseURL ?? "",
         projectId: prev.firebaseConfig?.projectId ?? "",
+        storageBucket: prev.firebaseConfig?.storageBucket ?? "",
+        messagingSenderId: prev.firebaseConfig?.messagingSenderId ?? "",
         appId: prev.firebaseConfig?.appId ?? "",
         [field]: value,
       },
@@ -535,8 +545,8 @@ export function SettingsModal({
             <label className="block">
               <span className="text-slate-300">
                 {config.language === "si"
-                  ? "Deriv App ID / OAuth Client ID (developers.deriv.com වෙතින් Redirect URL: https://gksmartlms.web.app/over-under/ ලෙස register කරන්න)"
-                  : "Deriv App ID / OAuth Client ID (register Redirect URL: https://gksmartlms.web.app/over-under/ at developers.deriv.com)"}
+                  ? "Deriv App ID / OAuth Client ID (developers.deriv.com වෙතින් Redirect URL: https://trading-with-lk.web.app/over-under/ ලෙස register කරන්න)"
+                  : "Deriv App ID / OAuth Client ID (register Redirect URL: https://trading-with-lk.web.app/over-under/ at developers.deriv.com)"}
               </span>
               <input
                 type="text"
@@ -701,6 +711,15 @@ export function SettingsModal({
               onChange={(e) => updateFirebaseField("appId", e.target.value)}
               placeholder="Firebase appId"
               className="rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white"
+            />
+            <input
+              type="text"
+              value={draft.firebaseConfig?.databaseURL ?? ""}
+              onChange={(e) =>
+                updateFirebaseField("databaseURL", e.target.value)
+              }
+              placeholder="Firebase databaseURL (https://project-default-rtdb.firebaseio.com)"
+              className="rounded-lg border border-slate-700 bg-surface-900 px-3 py-2 text-white sm:col-span-2"
             />
           </div>
         </div>
@@ -912,14 +931,14 @@ export function SettingsModal({
                   <input
                     type="text"
                     readOnly
-                    value="https://gksmartlms.web.app/over-under/"
+                    value="https://trading-with-lk.web.app/over-under/"
                     className="w-full rounded-lg border border-slate-700 bg-surface-900 px-2.5 py-2 font-mono text-[11px] text-cyan-200 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => {
                       void navigator.clipboard?.writeText(
-                        "https://gksmartlms.web.app/over-under/"
+                        "https://trading-with-lk.web.app/over-under/"
                       );
                     }}
                     className="shrink-0 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"

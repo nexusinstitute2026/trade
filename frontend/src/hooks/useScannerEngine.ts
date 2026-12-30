@@ -294,6 +294,27 @@ export function useScannerEngine() {
           (savedBackend.includes("localhost") || savedBackend.includes("127.0.0.1"))
             ? ""
             : savedBackend;
+        let resolvedFb = parsed.firebaseConfig ?? envFb;
+        let migratedFb = false;
+        if (
+          envFb &&
+          (!resolvedFb ||
+            resolvedFb.projectId === "gksmartlms" ||
+            !resolvedFb.projectId ||
+            !resolvedFb.apiKey ||
+            !resolvedFb.appId)
+        ) {
+          resolvedFb = envFb;
+          migratedFb = true;
+        } else if (resolvedFb && !resolvedFb.databaseURL?.trim()) {
+          resolvedFb = {
+            ...resolvedFb,
+            databaseURL:
+              envFb?.databaseURL ||
+              `https://${resolvedFb.projectId}-default-rtdb.firebaseio.com`,
+          };
+          migratedFb = true;
+        }
         nextSettings = {
           backendUrl: safeBackend,
           preferBrowserMode: safeBackend ? (parsed.preferBrowserMode ?? false) : true,
@@ -310,7 +331,7 @@ export function useScannerEngine() {
                     : p
                 )
             : DEFAULT_PROVIDERS,
-          firebaseConfig: parsed.firebaseConfig ?? envFb,
+          firebaseConfig: resolvedFb,
           telegram: parsed.telegram
             ? {
                 ...DEFAULT_TELEGRAM_CONFIG,
@@ -319,6 +340,16 @@ export function useScannerEngine() {
               }
             : DEFAULT_TELEGRAM_CONFIG,
         };
+        if (migratedFb) {
+          try {
+            localStorage.setItem(
+              STORAGE_SETTINGS_KEY,
+              JSON.stringify(nextSettings)
+            );
+          } catch {
+            // ignore
+          }
+        }
       }
     } catch {
       // ignore
