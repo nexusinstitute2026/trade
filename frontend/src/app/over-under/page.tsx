@@ -670,6 +670,21 @@ export default function OverUnderPage() {
   const [customWsConnected, setCustomWsConnected] = useState(false);
   const [customAutoExecute, setCustomAutoExecute] = useState(false);
   const [customRuleDurationTicks, setCustomRuleDurationTicks] = useState(1);
+  const [customRuleStakeUsd, setCustomRuleStakeUsd] = useState(0.35);
+  const [customRuleMaxOpen, setCustomRuleMaxOpen] = useState(5);
+  const [customRuleCooldownSec, setCustomRuleCooldownSec] = useState(10);
+  const [customRuleLossBanMinutes, setCustomRuleLossBanMinutes] = useState(20);
+  const [customRuleBans, setCustomRuleBans] = useState<Record<string, number>>({});
+  const [customRuleAuditLog, setCustomRuleAuditLog] = useState<
+    Array<{
+      ruleId: string;
+      symbol: string;
+      contract: string;
+      outcome: "PURCHASED" | "SKIPPED" | "BLOCKED" | "WIN" | "LOSS";
+      reason: string;
+      time: string;
+    }>
+  >([]);
 
   const customTickBuffersRef = useRef<Map<string, CustomRuleTickBuffer>>(
     new Map()
@@ -678,8 +693,113 @@ export default function OverUnderPage() {
   const activeCustomRulesRef = useRef<SavedTradingRule[]>([]);
   const customAutoExecuteRef = useRef(false);
   const customRuleDurationRef = useRef(1);
+  const customRuleStakeRef = useRef(0.35);
+  const customRuleMaxOpenRef = useRef(5);
+  const customRuleCooldownRef = useRef(10);
+  const customRuleLossBanMinRef = useRef(20);
+  const customRuleBansRef = useRef<Record<string, number>>({});
+  const customRuleLastFireMsRef = useRef<Map<string, number>>(new Map());
   const lastCustomRuleTriggerEpochRef = useRef<Map<string, number>>(new Map());
   const inFlightCustomRuleRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    customRuleStakeRef.current = customRuleStakeUsd;
+  }, [customRuleStakeUsd]);
+
+  useEffect(() => {
+    customRuleMaxOpenRef.current = customRuleMaxOpen;
+  }, [customRuleMaxOpen]);
+
+  useEffect(() => {
+    customRuleCooldownRef.current = customRuleCooldownSec;
+  }, [customRuleCooldownSec]);
+
+  useEffect(() => {
+    customRuleLossBanMinRef.current = customRuleLossBanMinutes;
+    try {
+      localStorage.setItem(
+        "profithub_ou_custom_rule_ban_min_v1",
+        String(customRuleLossBanMinutes)
+      );
+    } catch {
+      // ignore
+    }
+  }, [customRuleLossBanMinutes]);
+
+  useEffect(() => {
+    customRuleBansRef.current = customRuleBans;
+  }, [customRuleBans]);
+
+  useEffect(() => {
+    try {
+      const savedMin = Number(
+        localStorage.getItem("profithub_ou_custom_rule_ban_min_v1")
+      );
+      if (
+        Number.isFinite(savedMin) &&
+        (savedMin === -1 || savedMin === 0 || savedMin >= 1)
+      ) {
+        setCustomRuleLossBanMinutes(savedMin);
+        customRuleLossBanMinRef.current = savedMin;
+      }
+      const raw = localStorage.getItem("profithub_ou_custom_rule_bans_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, number>;
+        const now = Date.now();
+        const active: Record<string, number> = {};
+        for (const [k, exp] of Object.entries(parsed)) {
+          if (typeof exp === "number" && exp > now) active[k] = exp;
+        }
+        setCustomRuleBans(active);
+        customRuleBansRef.current = active;
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const saveCustomRuleBans = (bans: Record<string, number>) => {
+    try {
+      localStorage.setItem(
+        "profithub_ou_custom_rule_bans_v1",
+        JSON.stringify(bans)
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const banCustomRuleOnLoss = useCallback(
+    (ruleId: string, symbol: string, contract: string) => {
+      const mins = customRuleLossBanMinRef.current;
+      if (mins === 0) return;
+      const isForever = mins === -1;
+      const exp = isForever
+        ? UNBAN_FOREVER_EXP
+        : Date.now() + Math.max(1, mins) * 60_000;
+      const next = { ...customRuleBansRef.current, [ruleId]: exp };
+      customRuleBansRef.current = next;
+      saveCustomRuleBans(next);
+      setCustomRuleBans(next);
+      setBanClockMs(Date.now());
+      setCustomRuleAuditLog((prev) =>
+        [
+          {
+            ruleId,
+            symbol,
+            contract,
+            outcome: "BLOCKED" as const,
+            reason: isForever
+              ? "LOSS! Rule banned until you unban."
+              : `LOSS! Rule banned for ${mins}m.`,
+            time: new Date().toLocaleTimeString(),
+          },
+          ...prev,
+        ].slice(0, 60)
+      );
+    },
+    []
+  );
 
   const openSymbolsRef = useRef<Set<string>>(new Set());
   const cycleWonSymbolsRef = useRef<Set<string>>(new Set());
@@ -1425,6 +1545,19 @@ export default function OverUnderPage() {
           } else if (u.status === "WIN") {
             if (meta?.ruleId) {
               inFlightCustomRuleRef.current.delete(meta.ruleId);
+              setCustomRuleAuditLog((prev) =>
+                [
+                  {
+                    ruleId: meta.ruleId!,
+                    symbol,
+                    contract: meta.contractName ?? botId,
+                    outcome: "WIN" as const,
+                    reason: `WIN +$${(u.profit ?? 0).toFixed(2)}`,
+                    time: new Date().toLocaleTimeString(),
+                  },
+                  ...prev,
+                ].slice(0, 60)
+              );
             } else {
               openSymbolsRef.current.delete(symbol);
             }
@@ -1454,9 +1587,27 @@ export default function OverUnderPage() {
           } else if (u.status === "LOSS") {
             if (meta?.ruleId) {
               inFlightCustomRuleRef.current.delete(meta.ruleId);
+              setCustomRuleAuditLog((prev) =>
+                [
+                  {
+                    ruleId: meta.ruleId!,
+                    symbol,
+                    contract: meta.contractName ?? botId,
+                    outcome: "LOSS" as const,
+                    reason: `LOSS $${(u.profit ?? -tradeStake).toFixed(2)}`,
+                    time: new Date().toLocaleTimeString(),
+                  },
+                  ...prev,
+                ].slice(0, 60)
+              );
+              banCustomRuleOnLoss(
+                meta.ruleId,
+                symbol,
+                meta.contractName ?? botId
+              );
             } else {
               openSymbolsRef.current.delete(symbol);
-              // Ban this market for 20 minutes after any loss
+              // Ban this market for configured duration after any loss
               banMarketOnLoss(symbol, marketName, botId);
             }
           } else if (u.status === "ERROR") {
@@ -1494,6 +1645,7 @@ export default function OverUnderPage() {
       isSi,
       syncOpenContractsFromDeriv,
       banMarketOnLoss,
+      banCustomRuleOnLoss,
     ]
   );
 
@@ -2529,10 +2681,80 @@ export default function OverUnderPage() {
           !inFlightCustomRuleRef.current.has(rule.id) &&
           lastCustomRuleTriggerEpochRef.current.get(rule.id) !== latestEpoch
         ) {
+          const nowMs = Date.now();
+          const banUntil = customRuleBansRef.current[rule.id];
+          if (banUntil && banUntil > nowMs) {
+            setCustomRuleAuditLog((prev) =>
+              [
+                {
+                  ruleId: rule.id,
+                  symbol: rule.market,
+                  contract: rule.contract,
+                  outcome: "BLOCKED" as const,
+                  reason: `Loss Ban active (${formatBanExpiry(banUntil, nowMs)})`,
+                  time: new Date().toLocaleTimeString(),
+                },
+                ...prev,
+              ].slice(0, 60)
+            );
+            continue;
+          }
+          if (inFlightCustomRuleRef.current.size >= customRuleMaxOpenRef.current) {
+            setCustomRuleAuditLog((prev) =>
+              [
+                {
+                  ruleId: rule.id,
+                  symbol: rule.market,
+                  contract: rule.contract,
+                  outcome: "BLOCKED" as const,
+                  reason: `Max Open (${customRuleMaxOpenRef.current}) reached`,
+                  time: new Date().toLocaleTimeString(),
+                },
+                ...prev,
+              ].slice(0, 60)
+            );
+            continue;
+          }
+          const lastFire = customRuleLastFireMsRef.current.get(rule.id) ?? 0;
+          const cooldownMs = Math.max(0, customRuleCooldownRef.current) * 1000;
+          if (cooldownMs > 0 && nowMs - lastFire < cooldownMs) {
+            setCustomRuleAuditLog((prev) =>
+              [
+                {
+                  ruleId: rule.id,
+                  symbol: rule.market,
+                  contract: rule.contract,
+                  outcome: "SKIPPED" as const,
+                  reason: `Cooldown (${Math.ceil((cooldownMs - (nowMs - lastFire)) / 1000)}s left)`,
+                  time: new Date().toLocaleTimeString(),
+                },
+                ...prev,
+              ].slice(0, 60)
+            );
+            continue;
+          }
+
           lastCustomRuleTriggerEpochRef.current.set(rule.id, latestEpoch);
+          customRuleLastFireMsRef.current.set(rule.id, nowMs);
           const botIdFallback: OverUnderBotId =
             rule.contractType === "DIGITOVER" ? "OVER_0" : "UNDER_9";
-          const safeStake = Math.max(0.35, Number(stakeUsdRef.current) || 0.35);
+          const safeStake = Math.max(
+            0.35,
+            Number(customRuleStakeRef.current) || 0.35
+          );
+          setCustomRuleAuditLog((prev) =>
+            [
+              {
+                ruleId: rule.id,
+                symbol: rule.market,
+                contract: rule.contract,
+                outcome: "PURCHASED" as const,
+                reason: `${rule.ruleText} → ${customRuleDurationRef.current}t Demo buy`,
+                time: new Date().toLocaleTimeString(),
+              },
+              ...prev,
+            ].slice(0, 60)
+          );
           void executeTrackedTrade(
             rule.market,
             OVER_UNDER_MARKET_MAP[rule.market]?.name ?? rule.market,
@@ -3073,6 +3295,191 @@ export default function OverUnderPage() {
 
         {/* Main Canvas */}
         <main className="flex-1 min-w-0 p-4 lg:p-6 space-y-4">
+          {/* V2 Hero Telemetry Ribbon (4 Equal-Height Cards) */}
+          {(() => {
+            const settledTxs = liveTxs.filter(
+              (tx) => tx.status === "WIN" || tx.status === "LOSS"
+            );
+            const netPnlToday = settledTxs.reduce(
+              (sum, tx) => sum + (tx.profit ?? 0),
+              0
+            );
+            const winToday = settledTxs.filter((tx) => tx.status === "WIN").length;
+            const lossToday = settledTxs.filter((tx) => tx.status === "LOSS").length;
+            return (
+              <section
+                aria-label="Terminal telemetry overview"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+              >
+                {/* Card 1: Session P&L */}
+                <article className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0b101b] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {isSi ? "Session P&L අද" : "Session P&L Today"}
+                    </span>
+                    <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      90.0% Base
+                    </span>
+                  </div>
+                  <div className="flex items-end justify-between gap-3">
+                    <span
+                      className={`font-mono text-2xl font-bold tabular-nums leading-none ${
+                        netPnlToday >= 0 ? "text-emerald-400" : "text-rose-400"
+                      }`}
+                    >
+                      {netPnlToday >= 0 ? "+" : ""}${netPnlToday.toFixed(2)}
+                    </span>
+                    <svg viewBox="0 0 96 28" className="h-7 w-24 shrink-0" aria-hidden="true">
+                      <polyline
+                        fill="none"
+                        stroke={netPnlToday >= 0 ? "#34d399" : "#f43f5e"}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points={
+                          netPnlToday >= 0
+                            ? "2,22 18,18 32,20 48,12 64,14 80,7 94,4"
+                            : "2,6 18,10 32,8 48,16 64,14 80,20 94,24"
+                        }
+                      />
+                    </svg>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <span className="font-mono tabular-nums">
+                      {winToday}W / {lossToday}L · Demo
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReportOpen(true)}
+                      className="font-semibold text-cyan-300 hover:underline"
+                    >
+                      Full Report
+                    </button>
+                  </div>
+                </article>
+
+                {/* Card 2: Live Triggers */}
+                <article className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0b101b] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Live Triggers
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                      {allSignals.length} / 19 mkts
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] py-1.5 text-center">
+                      <span className="block text-[9px] uppercase text-slate-500">OVR 0</span>
+                      <span className="font-mono text-lg font-bold text-cyan-300 tabular-nums">
+                        {over0ReadyCount}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] py-1.5 text-center">
+                      <span className="block text-[9px] uppercase text-slate-500">UND 9</span>
+                      <span className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+                        {under9ReadyCount}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.06] bg-[#070a12] py-1.5 text-center">
+                      <span className="block text-[9px] uppercase text-slate-500">ARMED</span>
+                      <span className="font-mono text-lg font-bold text-amber-300 tabular-nums">
+                        {armedCount}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-slate-500">
+                    {armedRemainingSec > 0
+                      ? `Live Watch: ${armedRemainingSec}s left`
+                      : "Watching live Deriv tick stream"}
+                  </span>
+                </article>
+
+                {/* Card 3: Dual Auto-Trader Status */}
+                <article className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0b101b] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Auto-Traders
+                    </span>
+                    <span className="font-mono text-[10px] text-purple-300 tabular-nums">
+                      AI Rules: {activeCustomRules.length}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#070a12] px-2.5 py-1.5 text-[11px]">
+                      <span className="text-slate-300">XML 5-Min Bot</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                          autoEnabled
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-white/[0.05] text-slate-500"
+                        }`}
+                      >
+                        {autoEnabled ? "ON" : "OFF"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#070a12] px-2.5 py-1.5 text-[11px]">
+                      <span className="text-slate-300">Custom Rule Bot</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                          customAutoExecute
+                            ? "bg-purple-500/25 text-purple-200"
+                            : "bg-white/[0.05] text-slate-500"
+                        }`}
+                      >
+                        {customAutoExecute ? "ON" : "OFF"}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+
+                {/* Card 4: Active XML Bots */}
+                <article className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0b101b] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Active XML Bots
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setBotManagerOpen(true)}
+                      className="text-[10px] font-semibold text-emerald-300 hover:underline"
+                    >
+                      Manage Bots
+                    </button>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#070a12] px-2.5 py-1.5">
+                      <div className="min-w-0">
+                        <div className="font-mono text-[11px] font-semibold text-cyan-300">
+                          over 0.xml
+                        </div>
+                        <div className="font-mono text-[9px] text-slate-500">
+                          AAB(221) · BAA(122) · ≤3
+                        </div>
+                      </div>
+                      <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
+                        OVR 0
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#070a12] px-2.5 py-1.5">
+                      <div className="min-w-0">
+                        <div className="font-mono text-[11px] font-semibold text-emerald-300">
+                          under 9 .xml
+                        </div>
+                        <div className="font-mono text-[9px] text-slate-500">
+                          AAB(889) · BAA(988) · ≥7
+                        </div>
+                      </div>
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                        UND 9
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              </section>
+            );
+          })()}
+
           {/* Statistical Honesty Strip */}
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-950/15 px-3.5 py-2.5 text-[11px] text-amber-200/90">
             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -3672,67 +4079,353 @@ export default function OverUnderPage() {
             onSyncFeedbackNow={handleSyncFeedbackNow}
           />
 
-          {/* Active Custom Rules Live 1,000-Tick Evaluator */}
-          {activeCustomRules.length > 0 && (
-            <div className="rounded-xl border border-emerald-500/30 bg-[#0b101b] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-emerald-400" />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                        Active Custom Rules Live Monitor ({activeCustomRules.length})
-                      </h2>
-                      <span
-                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
-                          customWsConnected
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                            : "border-amber-500/35 bg-amber-500/10 text-amber-300"
-                        }`}
-                      >
-                        {customWsConnected ? "WS LIVE" : "CONNECTING..."}
-                      </span>
+          {/* Dedicated Custom Rule Demo Auto-Trader (Evaluates ONLY each rule's own conditions) */}
+          {(() => {
+            const customRuleTxs = liveTxs.filter(
+              (tx) => tx.pattern === "CUSTOM_RULE" || Boolean(tx.ruleId)
+            );
+            const activeCustomBans = Object.entries(customRuleBans).filter(
+              ([, exp]) => exp > banClockMs
+            );
+            return (
+              <div className="rounded-xl border border-purple-500/30 bg-[#0b101b] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-purple-400" />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-xs font-bold uppercase tracking-wider text-purple-200">
+                          {isSi
+                            ? `Custom Rule Demo Auto-Trader (${activeCustomRules.length})`
+                            : `Custom Rule Demo Auto-Trader (${activeCustomRules.length})`}
+                        </h2>
+                        <span
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+                            activeCustomRules.length === 0
+                              ? "border-white/[0.1] bg-[#070a12] text-slate-400"
+                              : customWsConnected
+                                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                                : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                          }`}
+                        >
+                          {activeCustomRules.length === 0
+                            ? "NO ACTIVE RULES"
+                            : customWsConnected
+                              ? "WS LIVE · 1000t"
+                              : "CONNECTING..."}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        {isSi
+                          ? "අලුතින් add කරපු active rules වලට අදාළ conditions වලට විතරක් (XML 10m/30t filter නැතුව) වෙනම run වේ."
+                          : "Dedicated runner that evaluates & executes each active custom rule strictly on its own conditions (independent from XML 5-Min Auto-Trader)."}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-400">
-                      {isSi
-                        ? "Active rules සඳහා 1,000-tick rolling digit + epoch buffer මත සජීවීව ඇගයීම සිදු වේ."
-                        : "Evaluating every active rule across a dedicated 1,000-tick rolling buffer per market (UTC clock normalized)."}
-                    </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
-                    <span className="text-slate-500">Ticks</span>
-                    <select
-                      value={customRuleDurationTicks}
-                      onChange={(e) =>
-                        setCustomRuleDurationTicks(Number(e.target.value))
-                      }
-                      className="bg-transparent font-semibold text-white focus:outline-none"
+                {/* Custom Rule Parameter Strip (mirroring XML Auto-Trader) */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.06] pt-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                      <span className="text-slate-500">Stake $</span>
+                      <input
+                        type="number"
+                        min={0.35}
+                        step={0.1}
+                        value={customRuleStakeUsd}
+                        onChange={(e) =>
+                          setCustomRuleStakeUsd(
+                            Math.max(0.35, Number(e.target.value) || 0.35)
+                          )
+                        }
+                        className="w-14 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                      />
+                    </label>
+
+                    <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                      <span className="text-slate-500">Ticks</span>
+                      <select
+                        value={customRuleDurationTicks}
+                        onChange={(e) =>
+                          setCustomRuleDurationTicks(Number(e.target.value))
+                        }
+                        className="bg-transparent font-semibold text-white focus:outline-none"
+                      >
+                        <option className="bg-[#0b101b]" value={1}>1t</option>
+                        <option className="bg-[#0b101b]" value={2}>2t</option>
+                        <option className="bg-[#0b101b]" value={3}>3t</option>
+                        <option className="bg-[#0b101b]" value={5}>5t</option>
+                        <option className="bg-[#0b101b]" value={10}>10t</option>
+                      </select>
+                    </label>
+
+                    <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                      <span className="text-slate-500">Max Open</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={customRuleMaxOpen}
+                        onChange={(e) =>
+                          setCustomRuleMaxOpen(
+                            Math.max(1, Math.min(20, Number(e.target.value) || 5))
+                          )
+                        }
+                        className="w-10 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                      />
+                    </label>
+
+                    <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                      <span className="text-slate-500">Cooldown (s)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={300}
+                        value={customRuleCooldownSec}
+                        onChange={(e) =>
+                          setCustomRuleCooldownSec(
+                            Math.max(0, Math.min(300, Number(e.target.value) || 0))
+                          )
+                        }
+                        className="w-11 bg-transparent text-right font-semibold text-white tabular-nums focus:outline-none"
+                      />
+                    </label>
+
+                    <label className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1">
+                      <span className="text-slate-500">Loss Ban</span>
+                      <select
+                        value={customRuleLossBanMinutes}
+                        onChange={(e) =>
+                          setCustomRuleLossBanMinutes(Number(e.target.value))
+                        }
+                        className="bg-transparent font-semibold text-white focus:outline-none"
+                      >
+                        <option className="bg-[#0b101b]" value={0}>Off</option>
+                        <option className="bg-[#0b101b]" value={5}>5m</option>
+                        <option className="bg-[#0b101b]" value={10}>10m</option>
+                        <option className="bg-[#0b101b]" value={20}>20m</option>
+                        <option className="bg-[#0b101b]" value={30}>30m</option>
+                        <option className="bg-[#0b101b]" value={60}>60m</option>
+                        <option className="bg-[#0b101b]" value={-1}>
+                          Until Unban
+                        </option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReportOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
                     >
-                      <option className="bg-[#0b101b]" value={1}>1t</option>
-                      <option className="bg-[#0b101b]" value={2}>2t</option>
-                      <option className="bg-[#0b101b]" value={3}>3t</option>
-                      <option className="bg-[#0b101b]" value={5}>5t</option>
-                    </select>
-                  </label>
+                      <FileBarChart2 className="h-3.5 w-3.5" />
+                      <span>
+                        Full Report{customRuleTxs.length > 0 ? ` (${customRuleTxs.length})` : ""}
+                      </span>
+                    </button>
 
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#070a12] px-2.5 py-1 text-[11px] text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={customAutoExecute}
-                      onChange={(e) => setCustomAutoExecute(e.target.checked)}
-                      className="rounded border-slate-600 bg-[#0b101b] text-emerald-500"
-                    />
-                    <span>
-                      Auto-Execute on Match (Demo ${stakeUsd.toFixed(2)})
-                    </span>
-                  </label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomAutoExecute((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                        customAutoExecute
+                          ? "bg-purple-500 text-slate-950 hover:bg-purple-400"
+                          : "border border-purple-500/40 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25"
+                      }`}
+                    >
+                      {customAutoExecute ? (
+                        <>
+                          <Pause className="h-3.5 w-3.5" />
+                          <span>Rule Auto-Trade: ON</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5" />
+                          <span>Rule Auto-Trade: OFF</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {/* Custom Rule Loss Bans Strip */}
+                {activeCustomBans.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-950/20 px-3 py-2 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-rose-300">
+                        Rule Loss Bans:
+                      </span>
+                      {activeCustomBans.map(([rId, exp]) => {
+                        const rObj = savedRules.find((r) => r.id === rId);
+                        return (
+                          <span
+                            key={rId}
+                            className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-200 tabular-nums"
+                          >
+                            <span className="text-white">
+                              {rObj ? `${rObj.market} ${rObj.contract}` : rId.slice(0, 12)}
+                            </span>
+                            <span>{formatBanExpiry(exp, banClockMs)}</span>
+                            <button
+                              type="button"
+                              title="Unban rule"
+                              onClick={() => {
+                                const next = { ...customRuleBansRef.current };
+                                delete next[rId];
+                                customRuleBansRef.current = next;
+                                saveCustomRuleBans(next);
+                                setCustomRuleBans(next);
+                              }}
+                              className="ml-0.5 rounded px-1 text-rose-300 hover:bg-rose-500/30 hover:text-white"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        customRuleBansRef.current = {};
+                        saveCustomRuleBans({});
+                        setCustomRuleBans({});
+                      }}
+                      className="rounded border border-rose-500/30 px-2 py-0.5 text-[10px] font-medium text-rose-300 hover:bg-rose-500/15"
+                    >
+                      Unban All
+                    </button>
+                  </div>
+                )}
+
+                {/* Side-by-side Custom Rule Live Transactions & Audit Log (mirroring screenshot) */}
+                {(customRuleTxs.length > 0 || customRuleAuditLog.length > 0) && (
+                  <div className="grid grid-cols-1 gap-3 border-t border-white/[0.06] pt-3 lg:grid-cols-12">
+                    <div className="lg:col-span-7 rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                      <div className="mb-2 flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-200">
+                          {isSi
+                            ? "Custom Rule සජීවී ගනුදෙනු"
+                            : "Custom Rule Live Transactions"}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                          W:{customRuleTxs.filter((t) => t.status === "WIN").length} · L:
+                          {customRuleTxs.filter((t) => t.status === "LOSS").length} · Open:
+                          {
+                            customRuleTxs.filter(
+                              (t) => t.status === "OPEN" || t.status === "BUYING"
+                            ).length
+                          }
+                        </span>
+                      </div>
+                      {customRuleTxs.length === 0 ? (
+                        <div className="py-4 text-center text-[11px] text-slate-500">
+                          No custom rule trades yet.
+                        </div>
+                      ) : (
+                        <div className="max-h-48 overflow-y-auto space-y-1.5">
+                          {customRuleTxs.slice(0, 40).map((tx) => (
+                            <div
+                              key={tx.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded border border-white/[0.05] bg-[#0b101b] px-2.5 py-1.5 text-[11px] tabular-nums"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono text-[10px] text-slate-500">
+                                  {tx.time}
+                                </span>
+                                <span className="font-semibold text-white">
+                                  {tx.symbol}
+                                </span>
+                                <span className="rounded bg-purple-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-purple-200">
+                                  {tx.contractName ?? tx.botId}
+                                </span>
+                                <span className="text-slate-400">
+                                  ${tx.stakeUsd.toFixed(2)}
+                                </span>
+                                {tx.contractId && (
+                                  <span className="font-mono text-[10px] text-slate-500">
+                                    #{tx.contractId}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {typeof tx.profit === "number" &&
+                                  (tx.status === "WIN" || tx.status === "LOSS") && (
+                                    <span
+                                      className={`font-mono font-bold ${
+                                        tx.profit >= 0
+                                          ? "text-emerald-400"
+                                          : "text-rose-400"
+                                      }`}
+                                    >
+                                      {tx.profit >= 0 ? "+" : ""}$
+                                      {tx.profit.toFixed(2)}
+                                    </span>
+                                  )}
+                                <span
+                                  className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                    tx.status === "WIN"
+                                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                                      : tx.status === "LOSS" || tx.status === "ERROR"
+                                        ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                                        : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                                  }`}
+                                >
+                                  {tx.status}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-5 rounded-lg border border-white/[0.06] bg-[#070a12] p-3">
+                      <div className="mb-2 text-[11px] font-semibold text-slate-200">
+                        {isSi ? "Custom Rule Audit Log" : "Custom Rule Trigger Log"}
+                      </div>
+                      <div className="max-h-48 overflow-y-auto space-y-1">
+                        {customRuleAuditLog.slice(0, 25).map((a, idx) => (
+                          <div
+                            key={`${a.ruleId}-${idx}`}
+                            className="flex items-center justify-between gap-2 rounded bg-[#0b101b] px-2 py-1 text-[10px]"
+                          >
+                            <div className="min-w-0 truncate text-slate-300">
+                              <span className="font-mono font-semibold text-white">
+                                {a.symbol}
+                              </span>{" "}
+                              ({a.contract}) · {a.reason}
+                            </div>
+                            <span
+                              className={`shrink-0 rounded px-1.5 py-0.5 font-semibold ${
+                                a.outcome === "PURCHASED" || a.outcome === "WIN"
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : a.outcome === "LOSS"
+                                    ? "bg-rose-500/20 text-rose-300"
+                                    : a.outcome === "BLOCKED"
+                                      ? "bg-amber-500/20 text-amber-300"
+                                      : "bg-white/[0.05] text-slate-500"
+                              }`}
+                            >
+                              {a.outcome}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeCustomRules.length === 0 ? (
+                  <div className="rounded-lg border border-white/[0.06] bg-[#070a12] py-5 text-center text-xs text-slate-500">
+                    {isSi
+                      ? "ඉහත AI Rule Analyzer එකෙන් rule එකක් Activate කරන්න — මෙතනින් එයට අදාළ conditions මත විතරක් live run වේ."
+                      : "Activate any rule from the AI Rule Analyzer / Saved Library above to monitor and auto-trade it strictly on its own conditions."}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {activeCustomRules.map((rule) => {
                   const ev = customRuleEvals[rule.id];
                   const bufTicks =
@@ -3856,8 +4549,53 @@ export default function OverUnderPage() {
                     </div>
                   );
                 })}
+                  </div>
+                )}
               </div>
-            </div>
+            );
+          })()}
+
+          {/* V2 Digit Regime Map (100t) for Selected Market */}
+          {activeSignal && (
+            <section className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-emerald-400" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-white">
+                    Digit Regime Map (100t)
+                  </h2>
+                </div>
+                <span className="font-mono text-[11px] text-slate-400">
+                  {activeSignal.symbol} · {isSi ? activeSignal.marketNameSi : activeSignal.marketName}
+                </span>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((dig) => {
+                  const pct = activeSignal.freq100?.[dig] ?? 0;
+                  const isZero = pct === 0;
+                  const isLow = pct > 0 && pct <= 6;
+                  const isHigh = pct >= 14;
+                  const cellClass = isZero
+                    ? "border-amber-500/45 bg-amber-500/15 text-amber-200"
+                    : isLow
+                      ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-200"
+                      : isHigh
+                        ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-200"
+                        : "border-white/[0.07] bg-[#070a12] text-slate-200";
+                  return (
+                    <div
+                      key={dig}
+                      className={`rounded-lg border py-2 text-center font-mono tabular-nums ${cellClass}`}
+                    >
+                      <div className="text-sm font-bold">{dig}</div>
+                      <div className="text-[10px] opacity-85">
+                        {pct.toFixed(0)}%
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {/* Last 10 Minutes Most-Wins Market Card */}

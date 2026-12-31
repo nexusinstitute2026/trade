@@ -615,81 +615,131 @@ export function AiRuleAnalyzerPanel({
             </button>
           </div>
 
-          {/* Optional Metrics Inputs */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 text-[11px]">
-            <input
-              type="number"
-              value={d1Trades}
-              onChange={(e) => setD1Trades(e.target.value)}
-              placeholder="Days1-60 trades (opt)"
-              className="rounded-lg border border-white/[0.07] bg-[#070a12] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
-            />
-            <input
-              type="number"
-              step="0.01"
-              value={d1Win}
-              onChange={(e) => setD1Win(e.target.value)}
-              placeholder="Days1-60 win% (opt)"
-              className="rounded-lg border border-white/[0.07] bg-[#070a12] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
-            />
-            <input
-              type="number"
-              value={d61Trades}
-              onChange={(e) => setD61Trades(e.target.value)}
-              placeholder="Days61-90 trades (opt)"
-              className="rounded-lg border border-white/[0.07] bg-[#070a12] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
-            />
-            <input
-              type="number"
-              step="0.01"
-              value={d61Win}
-              onChange={(e) => setD61Win(e.target.value)}
-              placeholder="Days61-90 win% (opt)"
-              className="rounded-lg border border-white/[0.07] bg-[#070a12] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
-            />
-            <input
-              type="number"
-              step="0.01"
-              value={d61Pnl}
-              onChange={(e) => setD61Pnl(e.target.value)}
-              placeholder="Days61-90 P&L $ (opt)"
-              className="rounded-lg border border-white/[0.07] bg-[#070a12] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
-            />
-          </div>
+          {/* Optional Metrics Inputs (progressive disclosure) */}
+          <details className="rounded-lg border border-white/[0.07] bg-[#070a12] px-3 py-2 text-[11px]">
+            <summary className="cursor-pointer select-none font-medium text-slate-400 hover:text-slate-200">
+              {isSi
+                ? "+ අමතර Backtest අගයන් (Days 1–60 / Days 61–90)"
+                : "+ Optional Backtest Overrides (Days 1–60 / Days 61–90)"}
+            </summary>
+            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <input
+                type="number"
+                value={d1Trades}
+                onChange={(e) => setD1Trades(e.target.value)}
+                placeholder="D1-60 trades"
+                className="rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
+              />
+              <input
+                type="number"
+                step="0.01"
+                value={d1Win}
+                onChange={(e) => setD1Win(e.target.value)}
+                placeholder="D1-60 win%"
+                className="rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
+              />
+              <input
+                type="number"
+                value={d61Trades}
+                onChange={(e) => setD61Trades(e.target.value)}
+                placeholder="D61-90 trades"
+                className="rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
+              />
+              <input
+                type="number"
+                step="0.01"
+                value={d61Win}
+                onChange={(e) => setD61Win(e.target.value)}
+                placeholder="D61-90 win%"
+                className="rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none"
+              />
+              <input
+                type="number"
+                step="0.01"
+                value={d61Pnl}
+                onChange={(e) => setD61Pnl(e.target.value)}
+                placeholder="D61-90 P&L $"
+                className="col-span-2 rounded-lg border border-white/[0.07] bg-[#0b101b] px-2.5 py-1.5 text-white placeholder:text-slate-600 focus:outline-none sm:col-span-1"
+              />
+            </div>
+          </details>
 
-          {/* Instant AI Analysis Output Card */}
+          {/* Instant AI Analysis Output Card (with SVG Radial Confidence Ring) */}
           {analyzedSingle && (
             <div className="rounded-xl border border-white/[0.08] bg-[#070a12] p-3.5 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-white">
-                      {analyzedSingle.market}
-                    </span>
-                    <span
-                      className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${contractBadgeClasses(
-                        analyzedSingle.contract
-                      )}`}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* Radial Confidence Gauge */}
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                    <svg
+                      viewBox="0 0 64 64"
+                      className="h-14 w-14 -rotate-90"
+                      aria-hidden="true"
                     >
-                      {analyzedSingle.contract} ({analyzedSingle.contractType}{" "}
-                      {analyzedSingle.barrier})
-                    </span>
-                    <span
-                      className={`rounded border px-2 py-0.5 text-[11px] font-bold ${verdictBadgeClasses(
-                        analyzedSingle.analysis.verdict
-                      )}`}
-                    >
-                      {analyzedSingle.analysis.verdict} ·{" "}
-                      {analyzedSingle.analysis.score}/100
-                    </span>
-                    <span className="rounded border border-white/[0.08] bg-[#0b101b] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-                      {analyzedSingle.analysis.providerUsed === "groq"
-                        ? `Groq (${analyzedSingle.analysis.modelUsed ?? "AI"})`
-                        : "Inbuilt AI"}
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="26"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.08)"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="26"
+                        fill="none"
+                        stroke={
+                          analyzedSingle.analysis.verdict === "STRONG"
+                            ? "#34d399"
+                            : analyzedSingle.analysis.verdict === "MODERATE"
+                              ? "#22d3ee"
+                              : analyzedSingle.analysis.verdict === "CAUTION"
+                                ? "#fbbf24"
+                                : "#f43f5e"
+                        }
+                        strokeWidth="6"
+                        strokeDasharray={163.36}
+                        strokeDashoffset={
+                          163.36 * (1 - Math.min(100, Math.max(0, analyzedSingle.analysis.score)) / 100)
+                        }
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span className="absolute font-mono text-sm font-bold text-white tabular-nums">
+                      {analyzedSingle.analysis.score}
                     </span>
                   </div>
-                  <div className="font-mono text-xs text-cyan-200">
-                    {analyzedSingle.ruleText}
+
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-sm font-bold text-white">
+                        {analyzedSingle.market}
+                      </span>
+                      <span
+                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${contractBadgeClasses(
+                          analyzedSingle.contract
+                        )}`}
+                      >
+                        {analyzedSingle.contract} ({analyzedSingle.contractType}{" "}
+                        {analyzedSingle.barrier})
+                      </span>
+                      <span
+                        className={`rounded border px-2 py-0.5 text-[11px] font-bold ${verdictBadgeClasses(
+                          analyzedSingle.analysis.verdict
+                        )}`}
+                      >
+                        {analyzedSingle.analysis.verdict}
+                      </span>
+                      <span className="rounded border border-white/[0.08] bg-[#0b101b] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                        {analyzedSingle.analysis.providerUsed === "groq"
+                          ? `Groq (${analyzedSingle.analysis.modelUsed ?? "AI"})`
+                          : "Inbuilt AI"}
+                      </span>
+                    </div>
+                    <div className="truncate font-mono text-xs text-cyan-200">
+                      {analyzedSingle.ruleText}
+                    </div>
                   </div>
                 </div>
 
