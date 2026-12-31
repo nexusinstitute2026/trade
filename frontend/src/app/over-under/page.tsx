@@ -641,6 +641,7 @@ export default function OverUnderPage() {
   const [rtdbLoading, setRtdbLoading] = useState(false);
   const [rtdbConnected, setRtdbConnected] = useState(false);
   const [rtdbError, setRtdbError] = useState<string | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<"MAIN" | "CUSTOM">("MAIN");
 
   // Auto-Trainer & Rule Discovery State (persisted to Firebase RTDB)
   const [trainingState, setTrainingState] = useState<TrainingModelState | null>(null);
@@ -3480,6 +3481,59 @@ export default function OverUnderPage() {
             );
           })()}
 
+          {/* Focused Workspace Switcher: Main XML vs Custom AI Rules */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/[0.08] bg-[#0b101b] p-2">
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setWorkspaceTab("MAIN")}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  workspaceTab === "MAIN"
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                    : "border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                }`}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                <span>
+                  {isSi ? "Main · XML 5-Min Trader" : "Main · XML 5-Min Trader"}
+                </span>
+                {autoEnabled && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setWorkspaceTab("CUSTOM")}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  workspaceTab === "CUSTOM"
+                    ? "bg-purple-500/20 text-purple-200 border border-purple-500/40"
+                    : "border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>
+                  {isSi
+                    ? `Custom · AI Rules Trader (${activeCustomRules.length})`
+                    : `Custom · AI Rules Trader (${activeCustomRules.length})`}
+                </span>
+                {customAutoExecute && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
+                )}
+              </button>
+            </div>
+
+            <span className="px-2 text-[11px] text-slate-500">
+              {workspaceTab === "MAIN"
+                ? isSi
+                  ? "Custom AI Rules background එකේ ක්‍රියාත්මක වේ — tab මාරු කළාට නතර නොවේ."
+                  : "Custom AI Rules stay running in the background while viewing Main."
+                : isSi
+                  ? "XML 5-Min Bot background එකේ ක්‍රියාත්මක වේ — tab මාරු කළාට නතර නොවේ."
+                  : "XML 5-Min Bot stays running in the background while viewing Custom."}
+            </span>
+          </div>
+
           {/* Statistical Honesty Strip */}
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-950/15 px-3.5 py-2.5 text-[11px] text-amber-200/90">
             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -3493,6 +3547,8 @@ export default function OverUnderPage() {
             </div>
           </div>
 
+          {/* === MAIN WORKSPACE: XML 5-MIN DEMO AUTO-TRADER === */}
+          <div className={workspaceTab === "MAIN" ? "space-y-4" : "hidden"}>
           {/* Deriv OAuth Account Bar & 5-Min Demo Auto-Trader */}
           <div className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -4039,6 +4095,36 @@ export default function OverUnderPage() {
             )}
           </div>
 
+          </div>
+          {/* === END MAIN TOP === */}
+
+          {/* === CUSTOM WORKSPACE: AI RULE ANALYZER & CUSTOM RULE DEMO AUTO-TRADER === */}
+          <div className={workspaceTab === "CUSTOM" ? "space-y-4" : "hidden"}>
+          {/* Shared Deriv Account Bar inside Custom Workspace */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-500/25 bg-[#0b101b] px-4 py-3">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-purple-200">
+                {isSi
+                  ? "Custom AI Rules · Demo Workspace"
+                  : "Custom AI Rules · Demo Workspace"}
+              </div>
+              <div className="text-[11px] text-slate-400">
+                {isSi
+                  ? "Deriv Demo ගිණුමෙන් සෘජුවම AI rule conditions මත trade කරන්න."
+                  : "Analyze, auto-train, save to Firebase RTDB, and auto-trade custom rules strictly on their own conditions."}
+              </div>
+            </div>
+            <DerivAuthWidget
+              session={oauthSession}
+              demoOnly={true}
+              isSi={isSi}
+              loading={oauthLoading}
+              onLogin={() => void handleDerivLogin()}
+              onLogout={handleDerivLogout}
+              onSelectAccount={handleSelectOAuthAccount}
+            />
+          </div>
+
           {/* Inbuilt AI Rule Analyzer & Firebase Saved Rules */}
           <AiRuleAnalyzerPanel
             savedRules={savedRules}
@@ -4215,6 +4301,18 @@ export default function OverUnderPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={syncingResults}
+                      onClick={() => void syncOpenContractsFromDeriv()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#070a12] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/40 disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${syncingResults ? "animate-spin" : ""}`}
+                      />
+                      <span>{isSi ? "Sync Wins" : "Sync Wins"}</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => setReportOpen(true)}
@@ -4555,6 +4653,11 @@ export default function OverUnderPage() {
             );
           })()}
 
+          </div>
+          {/* === END CUSTOM WORKSPACE === */}
+
+          {/* === MAIN WORKSPACE: DIGIT REGIME MAP, 10M WINS & 19 MARKETS SCANNER === */}
+          <div className={workspaceTab === "MAIN" ? "space-y-4" : "hidden"}>
           {/* V2 Digit Regime Map (100t) for Selected Market */}
           {activeSignal && (
             <section className="rounded-xl border border-white/[0.08] bg-[#0b101b] p-4 space-y-2.5">
@@ -5290,6 +5393,8 @@ export default function OverUnderPage() {
               )}
             </section>
           </div>
+          </div>
+          {/* === END MAIN WORKSPACE === */}
         </main>
       </div>
 
