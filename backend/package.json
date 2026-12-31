@@ -11,7 +11,10 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "sync:drive": "tsx src/scripts/syncDriveHistory.ts",
-    "cron:scan": "tsx src/scripts/cronScanAndAlert.ts"
+    "cron:scan": "tsx src/scripts/cronScanAndAlert.ts",
+    "research:search90": "npm run build && node dist/scripts/search90DayRules.js",
+    "research:import90": "npm run build && node dist/scripts/importValidatedRulesToRtdb.js",
+    "research:import90:dry": "npm run build && node dist/scripts/importValidatedRulesToRtdb.js --dry-run"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",
