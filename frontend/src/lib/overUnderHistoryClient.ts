@@ -48,9 +48,12 @@ async function fetchTicksHistory(
   appId: string
 ): Promise<{ prices: number[]; times: number[]; pipSize: number }> {
   const safeCount = Math.min(5000, Math.max(100, count));
+  const isNumericLegacyId = /^\d+$/.test((appId || "").trim());
   const endpoints = [
     "wss://api.derivws.com/trading/v1/options/ws/public",
-    `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`,
+    ...(isNumericLegacyId
+      ? [`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId.trim())}`]
+      : []),
   ];
 
   let lastErr: Error | null = null;

@@ -127,9 +127,12 @@ async function fetch1000TicksForCustomRuleMarket(
   symbol: string,
   appId: string
 ): Promise<CustomRuleTickBuffer> {
+  const isNumericLegacyId = /^\d+$/.test(appId.trim());
   const endpoints = [
     "wss://api.derivws.com/trading/v1/options/ws/public",
-    `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId || "1089")}`,
+    ...(isNumericLegacyId
+      ? [`wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId.trim())}`]
+      : []),
   ];
   let lastErr: Error | null = null;
   for (const url of endpoints) {
@@ -1656,11 +1659,16 @@ export default function OverUnderPage() {
       const uniqueSymbols = Array.from(new Set(symbols));
       if (uniqueSymbols.length === 0) return;
 
+      const isNumericLegacyId = /^\d+$/.test((settings.derivAppId || "").trim());
       const endpoints = [
         "wss://api.derivws.com/trading/v1/options/ws/public",
-        `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(
-          settings.derivAppId
-        )}`,
+        ...(isNumericLegacyId
+          ? [
+              `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(
+                settings.derivAppId.trim()
+              )}`,
+            ]
+          : []),
       ];
 
       const connect = (idx: number) => {
@@ -2856,11 +2864,16 @@ export default function OverUnderPage() {
       if (cancelled) return;
 
       // 2. Single multiplexed public WS subscription for all active-rule markets
+      const isNumericLegacyId = /^\d+$/.test((settings.derivAppId || "").trim());
       const endpoints = [
         "wss://api.derivws.com/trading/v1/options/ws/public",
-        `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(
-          settings.derivAppId || "1089"
-        )}`,
+        ...(isNumericLegacyId
+          ? [
+              `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(
+                settings.derivAppId.trim()
+              )}`,
+            ]
+          : []),
       ];
 
       const connectMultiplexed = (idx: number) => {
