@@ -737,18 +737,10 @@ export function useScannerEngine() {
       }
     };
 
-    const appId = (settingsRef.current.derivAppId || "1089").trim();
-    const isNumericLegacyId = /^\d+$/.test(appId);
     const customUrl = process.env.NEXT_PUBLIC_DERIV_WS_URL?.trim();
     const endpoints = [
       ...(customUrl ? [customUrl] : []),
       "wss://api.derivws.com/trading/v1/options/ws/public",
-      ...(isNumericLegacyId
-        ? [
-            `wss://ws.derivws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`,
-            `wss://ws.binaryws.com/websockets/v3?app_id=${encodeURIComponent(appId)}`,
-          ]
-        : []),
     ];
 
     const connect = () => {
